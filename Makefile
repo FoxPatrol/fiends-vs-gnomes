@@ -3,8 +3,7 @@ export THORNHOLD_PORT
 
 .PHONY: up local down logs status
 up:
-	docker compose up --build --wait --wait-timeout 100
-	@echo "Play Thornhold at http://127.0.0.1:$(THORNHOLD_PORT)/"
+	docker compose up --build
 
 local: export THORNHOLD_MODE = local
 local: up

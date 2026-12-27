@@ -7,6 +7,7 @@ import { Game } from '../sim/game.ts'
 import { loadMap } from '../sim/map.ts'
 import { hz, maps, mobility, support, start } from '../shared/balance.ts'
 import type { Command, Config } from '../shared/model.ts'
+import { TEXT } from '../shared/text.ts'
 
 const worlds = maps.map((_, i) => loadMap(i))
 const dev = process.argv.includes('--dev')
@@ -215,5 +216,7 @@ for (const host of new Set(
     .map((h) => h.trim())
     .filter(Boolean),
 )) {
-  serve().listen(port, host, () => console.log('Play Thornhold at http://' + host + ':' + port))
+  serve().listen(port, host, () =>
+    console.log(TEXT.server.play(process.env.PLAY_URL || 'http://' + host + ':' + port)),
+  )
 }

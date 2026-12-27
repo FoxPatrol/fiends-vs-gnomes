@@ -148,8 +148,8 @@ The client builds the invite link from the room's `invite` origin (`url` in `src
 | `local` | Runtime: `package.json`, `node_modules`, `dist-room`, `maps`, `src/shared`, `src/sim`, `src/server`. `HOST=0.0.0.0`, `PORT=5173`. Runs `src/server/main.ts`. No tunnel. |
 | `friends` | `local`, plus the pinned cloudflared binary from the `connector` image and `tools/friends.mjs`. Runs `tools/friends.mjs --container`. |
 
-- `compose.yaml` builds `${THORNHOLD_MODE:-friends}`, publishes `127.0.0.1:${THORNHOLD_PORT:-5181}` to 5173, and sets `init: true` and `restart: on-failure:3`. Its health check fetches `/ready` with a 60 s start period.
-- `Makefile`: `make` runs `friends`. `make local` sets `THORNHOLD_MODE=local`. `make up` waits up to 100 s for healthy.
+- `compose.yaml` builds `${THORNHOLD_MODE:-friends}`, publishes `127.0.0.1:${THORNHOLD_PORT:-5181}` to 5173, and sets `init: true` and `restart: "no"`, so neither a crash nor opening Docker Desktop starts it again. Its health check fetches `/ready` with a 60 s start period.
+- `Makefile`: `make` runs `friends`. `make local` sets `THORNHOLD_MODE=local`. Both run `docker compose up --build` in the foreground: logs show in the terminal and Ctrl+C stops the container. `compose.yaml` sets `PLAY_URL` so the server logs the host's link, not its address inside the container (`0.0.0.0:5173`).
 - `.dockerignore` keeps only `src`, `maps`, `index.html`, `package*.json`, `tsconfig.json` and `tools/friends.mjs`. So `test/` is absent during the build's `npm run check`. I did not run a Docker build to confirm it passes.
 - The server never imports `src/client/` (checked by grep), which is why `local` copies only server runtime folders.
 - `src/sim/map.ts` reads maps relative to the working directory. Every entry point therefore starts in the app root.
@@ -162,6 +162,7 @@ The client builds the invite link from the room's `invite` origin (`url` in `src
 | `PORT` | `main.ts` (`port`), `friends.mjs`, `private.mjs` | `5173` (`5180` in the tools) | Port for each host listener |
 | `HOST` | `main.ts` (listen loop), `friends.mjs`, `private.mjs` | `127.0.0.1` | Comma-separated bind addresses. `friends.mjs` uses `0.0.0.0` with `--container`. |
 | `INVITE_ORIGIN` | `main.ts` (`Rooms` constructor), `private.mjs` | unset | Origin used for invites and `/ready`. Unset means no invite service. `friends.mjs` deletes it, and the tunnel sets the invite at runtime. |
+| `PLAY_URL` | `main.ts` (listen loop) | `http://<host>:<port>` | Play link to log. `compose.yaml` sets it to the published port. |
 | `CLIENT_DIST` | `main.ts` (`handle`), `friends.mjs` | `dist-room` | Folder with the built client |
 | `CLOUDFLARED` | `friends.mjs` (`connector`) | downloaded binary | Path to a cloudflared executable |
 
@@ -175,7 +176,7 @@ Compose and Make read `THORNHOLD_MODE` and `THORNHOLD_PORT`, not the server. Fla
 
 ## Gotchas
 
-- **Risk (not reproduced): no error boundary in the pulse.** `pulse()` has no try/catch and the process has no `uncaughtException` handler. An exception from `game.step()`, `rooms.tick()` or `stepSolo` ends the process and every running match. Docker restarts it up to three times.
+- **Risk (not reproduced): no error boundary in the pulse.** `pulse()` has no try/catch and the process has no `uncaughtException` handler. An exception from `game.step()`, `rooms.tick()` or `stepSolo` ends the process and every running match. Docker does not restart it (`restart: "no"`).
 - **The roster keeps the name on a timeout takeover.** After 60 s offline a bot plays the seat, but `room.roster` still shows the player, who can reclaim the seat. Only an explicit `leave` renames it to `Bot …`.
 - **Loadouts are for Wardens.** `Rooms.launch` applies `support` and `mobility` to human Wardens only, because the Ravager has its own abilities. Bot Wardens always get `Snare` and `Fleet`.
 - **Limitation: drops are silent.** Over budget, over the command cap or queue cap, the server sends no error. Snapshots dropped for backpressure are not re-sent. The next snapshot fixes the view.
@@ -183,7 +184,7 @@ Compose and Make read `THORNHOLD_MODE` and `THORNHOLD_PORT`, not the server. Fla
 - **Limitation: `skip` blocks the event loop.** It runs the whole pre-start simulation in one call, so other sockets wait.
 - **Trap: with nobody connected, `Rooms.migrate` picks an offline host.** It falls back to `room.seats[0]`.
 - **Trap: Docker health depends on mode.** In `friends` mode the check fails until the tunnel registers. `local` has no tunnel, so its check only shows that the server listens.
-- **Mismatch with plan.md section 6.** The plan says `restart: unless-stopped` (the code uses `on-failure:3`) and a tunnel service with a token in `.env` (the code starts a tokenless quick tunnel inside `friends`).
+- **Mismatch with plan.md section 6.** The plan says `restart: unless-stopped` (the code uses `restart: "no"`) and a tunnel service with a token in `.env` (the code starts a tokenless quick tunnel inside `friends`).
 
 ## Decisions
 

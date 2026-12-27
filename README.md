@@ -12,14 +12,14 @@ Start Docker Desktop with Linux containers and Ubuntu integration enabled, or us
 make
 ```
 
-Open **[Thornhold on port 5181](http://127.0.0.1:5181/)** once the command prints the play link. The game runs in the background, so you can close the terminal. The first build needs internet access to download the images and dependencies. Docker builds the browser client, installs Node dependencies, and starts the game server and public invite connector in one container. There is no separate database, Node installation, Cloudflare account, or configuration file to set up.
+Open **[Thornhold on port 5181](http://127.0.0.1:5181/)** once the logs print the play link. Logs stay in the terminal. Press Ctrl+C to stop the container; closing the terminal can stop it too. It never starts on its own when Docker Desktop opens. The first build needs internet access to download the images and dependencies. Docker builds the browser client, installs Node dependencies, and starts the game server and public invite connector in one container. There is no separate database, Node installation, Cloudflare account, or configuration file to set up.
 
 **Public invites are enabled by default.** The host page is bound to this computer. The temporary HTTPS link exposes the guest page and multiplayer connection. To play without opening a tunnel, use `make local` instead.
 
 If Make is unavailable, including in PowerShell, use the equivalent Compose command from the project directory.
 
 ```sh
-docker compose up --build --wait --wait-timeout 100
+docker compose up --build
 ```
 
 | Task | Command in Ubuntu |
@@ -27,13 +27,13 @@ docker compose up --build --wait --wait-timeout 100
 | Start or rebuild with public invites | `make` |
 | Start or rebuild for local play only | `make local` |
 | Check whether the container is healthy | `make status` |
-| Follow startup logs, then press Ctrl+C to exit the log view | `make logs` |
+| Follow the logs from a second terminal (Ctrl+C only exits the log view) | `make logs` |
 | Stop and remove the container and its network | `make down` or `docker compose down` |
 | Use a different local port if 5181 is busy | `make THORNHOLD_PORT=5190` |
 
 Stopping, replacing or switching the container clears its in-memory rooms. Rebuild between matches and share a fresh invite after a restart. The Docker host on port 5181 and standalone Node servers use separate rooms.
 
-If startup times out, check `make logs`. The [health check](http://127.0.0.1:5181/health) answers when the game server is running. The [readiness check](http://127.0.0.1:5181/ready) also waits for the public tunnel in friends mode. If the connector cannot reach Cloudflare, you can still start a local session with `make local`.
+If the page does not open, check the logs in the terminal. The [health check](http://127.0.0.1:5181/health) answers when the game server is running. The [readiness check](http://127.0.0.1:5181/ready) also waits for the public tunnel in friends mode. If the connector cannot reach Cloudflare, you can still start a local session with `make local`.
 
 ## Run without Docker
 

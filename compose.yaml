@@ -6,6 +6,9 @@ services:
     init: true
     ports:
       - "127.0.0.1:${THORNHOLD_PORT:-5181}:5173"
+    environment:
+      # The server only knows its address inside the container.
+      PLAY_URL: "http://127.0.0.1:${THORNHOLD_PORT:-5181}/"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
@@ -13,4 +16,4 @@ services:
       start_period: 60s
       start_interval: 2s
       retries: 3
-    restart: "on-failure:3"
+    restart: "no"
