@@ -16,6 +16,7 @@
     "play": "npm run build && npm start",
     "test:multiplayer": "node tools/multi.mjs",
     "test:duel": "node tools/duel.mjs",
+    "assets": "vite --port 5390 --strictPort",
     "friends": "node tools/friends.mjs"
   },
   "dependencies": {

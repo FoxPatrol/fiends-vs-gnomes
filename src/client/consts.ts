@@ -13,4 +13,8 @@ export const UPGRADE_GAP = 0.32
 // A Sellsword shot starts within this many tiles of its shooter
 export const SELLSWORD_SHOT_RANGE = 1
 // Models that still have their old file name until the art in art/rebrand.md is done.
-export const MODEL_FILES: Record<string, string> = { gnome: 'warden', spirit: 'shade', imp: 'thrall', mole: 'mote', mint: 'hearth', burrow: 'depot', 'pit-pillar': 'den-pillar' }
+export const MODEL_FILES: Record<string, string> = { gnome: 'warden', spirit: 'shade', mole: 'mote', mint: 'hearth', burrow: 'depot', 'pit-pillar': 'den-pillar' }
+// A Hound's look is an index into this list. Each body has a <name>-claws file with his worn items.
+export const HOUND_MODELS = ['hellhound', 'mastiff', 'two-heads']
+// Levels before a worn item changes its look.
+export const LEVELS_PER_FORM = 6

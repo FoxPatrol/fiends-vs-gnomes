@@ -109,10 +109,10 @@ The Fiend takes slot 0 and gnomes take slots 1 and up. Gnomes get the spells the
 
 ### Chat
 
-- Channels are `Lobby`, `Gnomes` and `Hunters` (`Channel` in `src/shared/rooms.ts`). `side()` picks a seat's channel. In a match, a Fiend or Imp unit means `Hunters` and anything else means `Gnomes`. The unit kind comes from `hunter()` in `src/shared/model.ts`.
+- Channels are `Lobby`, `Gnomes` and `Hunters` (`Channel` in `src/shared/rooms.ts`). `side()` picks a seat's channel. In a match, a Fiend or Hound unit means `Hunters` and anything else means `Gnomes`. The unit kind comes from `hunter()` in `src/shared/model.ts`.
 - A line reaches only seats on the same channel. Lobby lines go to `room.lobby`, match lines to each seat's history, each capped at 50.
 - Each seat may send 6 messages per 5 s. Text is cleaned and cut to 240 characters. Names are cut to 20.
-- **Imp change.** A Gnome that becomes an Imp moves to `Hunters`. The next `Rooms.tick` clears its old-channel history.
+- **Hound change.** A Gnome that becomes a Hound moves to `Hunters`. The next `Rooms.tick` clears its old-channel history.
 
 ### Command validation
 

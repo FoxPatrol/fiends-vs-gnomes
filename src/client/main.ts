@@ -349,7 +349,7 @@ function spiritChoice() {
       '<div class="info"><b>Afterlife</b><small>' + TEXT.hud.chooseAfterlife(time(wait)) + '</small></div>'
     )
   const spirit = TEXT.hud.spiritLabel,
-    imp = TEXT.hud.impLabel
+    hound = TEXT.hud.houndLabel
   return (
     '<div class="info"><b>Afterlife</b><small>' +
     (wait > 0 ? 'Unlocks in ' + time(wait) : 'Permanent choice') +
@@ -361,15 +361,15 @@ function spiritChoice() {
       '',
       'spirit',
     ) +
-    (s.imps < spirits.maxImps
+    (s.hounds < spirits.maxHounds
       ? btn(
-          (wait > 0 ? 'practice:' : 'revive:') + 'Imp',
-          (wait > 0 ? 'Try ' : '') + imp,
+          (wait > 0 ? 'practice:' : 'revive:') + 'Hound',
+          (wait > 0 ? 'Try ' : '') + hound,
           'Earn gold for damage, shop and recall',
           '',
-          'imp',
+          'hound',
         )
-      : '<span>' + TEXT.game.impSlotsFull + '</span>') +
+      : '<span>' + TEXT.game.houndSlotsFull + '</span>') +
     (multi.playing ? '' : btn('again', 'Restart'))
   )
 }
@@ -468,10 +468,10 @@ function inspection() {
       html += s.riding === a.id ? btn('cart:exit', 'Leave cart') : btn('cart:board', 'Board')
       if (a.owner === s.me) html += btn('cart:load', 'Load nearby') + btn('cart:unload', 'Unload all') + btn('jump', 'Jump · ' + (wait > 0 ? wait + 's' : '10 tiles')) + btn('cart:stop', 'Stop')
     }
-    if ((s.role === 'Fiend' && a.kind === 'Imp') || (builder() && a.kind === 'Gnome' && a.owner !== s.me))
+    if ((s.role === 'Fiend' && a.kind === 'Hound') || (builder() && a.kind === 'Gnome' && a.owner !== s.me))
       html += btn('give:gold', 'Send 100g') + btn('give:resource', s.hunter ? 'Send 1 marrow' : 'Send 10 crystal')
-    const gearItems = a.kind === 'Fiend' ? (a.id === s.me && s.hunter ? s.items : s.fiendItems ?? []) : []
-    return html + (a.kind === 'Fiend' ? '<div class="inspect-items"><b>Equipment · ' + gearItems.length + ' / ' + itemSlots + '</b>' + gearItems.map((item) => '<span>' + item.name + ' ' + item.level + ' · ' + item.label + '</span>').join('') + ('<span>' + TEXT.hud.emptySlot + '</span>').repeat(itemSlots - gearItems.length) + '</div>' : '')
+    const gearItems = a.kind === 'Hound' ? a.items ?? [] : a.kind === 'Fiend' ? (a.id === s.me && s.hunter ? s.items : s.fiendItems ?? []) : []
+    return html + (hunter(a) ? '<div class="inspect-items"><b>Equipment · ' + gearItems.length + ' / ' + itemSlots + '</b>' + gearItems.map((item) => '<span>' + item.name + ' ' + item.level + ' · ' + item.label + '</span>').join('') + ('<span>' + TEXT.hud.emptySlot + '</span>').repeat(itemSlots - gearItems.length) + '</div>' : '')
   }
   if (inspectedTile) {
     const kind = board.w.rows[inspectedTile.y]?.[inspectedTile.x]
@@ -559,7 +559,7 @@ function deck() {
       abilityBar() +
       '</div>'
     )
-  if ((s.role === 'Fiend' && a.kind === 'Imp') || (builder() && a.kind === 'Gnome' && !own)) {
+  if ((s.role === 'Fiend' && a.kind === 'Hound') || (builder() && a.kind === 'Gnome' && !own)) {
     html +=
       btn('give:gold', 'Send 100g') + btn('give:resource', s.hunter ? 'Send 1 marrow' : 'Send 10 crystal')
   } else if (!s.hunter) {
@@ -618,7 +618,7 @@ function popup() {
     body =
       '<p>' +
       (hero() && inside(mid(hero()!), board.w.pit)
-        ? 'Sell for a full refund. Only the best Gloves and Armour count.'
+        ? TEXT.hud.sellRefund
         : TEXT.hud.returnPit) +
       '</p>' +
       levels(14) +
@@ -900,7 +900,7 @@ function act(id: string) {
           (builder() ? btn('practice:cart', 'Try cart') : '') +
           (s.remaining > 1 || dead()
             ? btn('practice:Spirit', TEXT.hud.trySpirit) +
-              (s.imps < spirits.maxImps ? btn('practice:Imp', TEXT.hud.tryImp) : '')
+              (s.hounds < spirits.maxHounds ? btn('practice:Hound', TEXT.hud.tryHound) : '')
             : '') +
           '</div>' +
           '<p>' + TEXT.hud.retireGnome + '</p>'

@@ -59,7 +59,7 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 - One document-level click listener finds the nearest `button` and reads its `data-act`. The value has the form `action` or `action:key`. It goes to `act()`, which splits it with `split(':')`.
 - `act()` is the only dispatcher for buttons. It handles the room-only and solo-only early returns, then runs one branch per action, then calls `hud()`. Buttons built with `onclick` instead (for example `#play`, `#create`, `#join`) bypass it.
 - `btn(id, label, hint, key, cls)` builds the markup. Its fourth argument is shown as a `<kbd>` hint.
-- Keys are handled in `window.onkeydown`. It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Arrow keys pan the camera through `board.keys`. In the build panel, the `hotkeys` string picks a building. Otherwise `qwer` picks a spell slot. Space toggles camera follow, Escape cancels or opens the menu, and P, J, X, U and S map to pause, jump, sell, upgrade and stop. B opens the build panel for a Gnome and the shop for a Fiend or Imp. Enter opens team chat in a room. Right-clicks are blocked globally.
+- Keys are handled in `window.onkeydown`. It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Arrow keys pan the camera through `board.keys`. In the build panel, the `hotkeys` string picks a building. Otherwise `qwer` picks a spell slot. Space toggles camera follow, Escape cancels or opens the menu, and P, J, X, U and S map to pause, jump, sell, upgrade and stop. B opens the build panel for a Gnome and the shop for a Fiend or Hound. Enter opens team chat in a room. Right-clicks are blocked globally.
 
 Commands sent by the UI, grouped by purpose. The server accepts game actions only from the `allowed` set in `src/server/rooms.ts`. Session actions such as `start`, `speed`, `skip` and `practice` are handled in `src/server/main.ts`.
 
@@ -76,6 +76,7 @@ Commands sent by the UI, grouped by purpose. The server accepts game actions onl
 
 - The avatar button shows `board.follow` through `aria-pressed`. Panning, dragging or a minimap click turns follow off, and the next snapshot redraws the button. Pressing it while following only turns follow off. Pressing it otherwise reselects the hero and follows.
 - `cancel()` keeps the shop open, so moving, selecting and casting do not close it. Escape, the × button, B and a role change close it, through `cancel(true)` or the panel toggle.
+- The Fiend and the Hounds see the same item names, taken from `gear` in `balance.ts`. The inspection panel lists a Hound's equipment for every viewer.
 - The shop keeps one size on every tier and with any inventory. A gear line with no item at a tier leaves an empty cell, the inventory always shows `itemSlots` cells, and `.shop-grid` has fixed column widths. The equipment list in the inspection panel is padded the same way.
 - There is no "Go to plot" button. The minimap marks your suggested plot in white, and a right-click there walks to it.
 
@@ -182,7 +183,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 
 ## Gotchas
 
-- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Blade and Armour lines of `gear`, 8 matches `moles` and 11 matches `swords`, but none is derived from the arrays), the `64,000g` marrow price (the simulation has the same number), the bulk market formula `s.price * 20 + 950` (it matches the simulation's sum, but it is a copy), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
+- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Claw and Armour lines of `gear`, 8 matches `moles` and 11 matches `swords`, but none is derived from the arrays), the `64,000g` marrow price (the simulation has the same number), the bulk market formula `s.price * 20 + 950` (it matches the simulation's sum, but it is a copy), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
 - **Limitation:** `update()` parses HTML for every HUD region. This is safe only while server messages avoid player text (see Escaping).
 - **By design:** an `error` during a reconnect forgets the seat (`Multiplayer.receive`). The server answers a failed `resume` only when the room or seat no longer exists. A dropped socket sends no `error`, so it keeps retrying.
 - **Limitation:** `w` is both the Wall hotkey and the second spell slot. The build panel is checked first, so `w` means Wall while the panel is open.

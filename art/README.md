@@ -28,7 +28,7 @@ Start with Warden, Wall, Tower and Hearth for an opening encounter. The other br
 
 ## Scope and integration
 
-This pass covers every study except the finished Ravager. The Den uses four copies of one pillar and a painted floor. Shaft builders are a Depot counter. Upgrades share silhouettes. Keep UI, floor markings, particles, icons and sound separate.
+This pass covers every study except the finished Ravager. The Den uses four copies of one pillar and a painted floor. Shaft builders are a Depot counter. Upgrades share silhouettes in these studies; [refresh-plan.md](refresh-plan.md) replaces that with a new form every six levels. Keep UI, floor markings, particles, icons and sound separate.
 
 For a later integration change, follow [ravager.ts](../src/client/ravager.ts) and [board.ts](../src/client/board.ts). Load each GLB once. Clone skinned hierarchies independently, share immutable geometry, instance static assets and keep procedural fallbacks while loading or on failure. Preserve simulation positions, picking, fog, visibility, time scaling and restart behavior. Dispose resources on teardown.
 

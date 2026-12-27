@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
-import { carts, hz, spirits, jump } from '../src/shared/balance.ts'
+import { carts, gear, hz, spirits, jump } from '../src/shared/balance.ts'
 import { distance, gap } from '../src/shared/model.ts'
 const w = loadMap(0)
 const config = { map: 0, gnomes: 3, hunt: false, support: 'Snare', mobility: 'Blink' }
+const HIDDEN_SECONDS = 10
 function match(n = 3) {
   const g = new Game(w, { ...config, gnomes: n }, 47)
   const [r, p, q] = g.players
@@ -31,11 +32,11 @@ test('Pre-5:00 death removes the base, holds the seat and permits exactly one la
   const death = p.death
   assert.ok(p.waiting)
   assert.equal(g.own(p).length, 0)
-  g.command(p, { action: 'revive', key: 'Imp' })
+  g.command(p, { action: 'revive', key: 'Hound' })
   assert.ok(p.waiting)
   run(250)
   g.command(p, { action: 'revive', key: 'Spirit' })
-  g.command(p, { action: 'revive', key: 'Imp' })
+  g.command(p, { action: 'revive', key: 'Hound' })
   assert.equal(p.unit.kind, 'Spirit')
   assert.equal(g.view().remaining, 1)
   g.hurt(r, p.unit, 100)
@@ -90,10 +91,10 @@ test('Spirit bonus to crystal income expires when leaving the mining area', () =
   assert.ok(q.mining > 0)
   assert.equal(boosted, 1.1 * q.mining)
 })
-test('Imp shares hunter vision, equipment, donations, recall and a 60s respawn', () => {
+test('Hound shares hunter vision, equipment, donations, recall and a 60s respawn', () => {
   const { g, p, r, q, run, enter } = match()
   Object.assign(q.unit, p.plot.stand)
-  enter('Imp')
+  enter('Hound')
   assert.equal(p.unit.size, 2)
   assert.equal(p.unit.hp, 350)
   assert.equal(g.view().hunter, true)
@@ -104,7 +105,7 @@ test('Imp shares hunter vision, equipment, donations, recall and a 60s respawn',
   g.command(r, { action: 'give', id: p.id, key: 'resource' })
   assert.equal(p.gold, 140)
   assert.equal(p.crystal, 1)
-  g.command(p, { action: 'buy', key: 'Blade' })
+  g.command(p, { action: 'buy', key: 'Claw' })
   assert.equal(g.view().attack, 7)
   Object.assign(p.unit, p.plot.gate)
   Object.assign(r.unit, q.unit)
@@ -124,26 +125,60 @@ test('Imp shares hunter vision, equipment, donations, recall and a 60s respawn',
   g.step()
   assert.equal(g.winner, 'Gnomes')
 })
-test('Two Imp slots stay reserved across deaths, towers target visible hunters', () => {
-  const { g, r, p, q, run } = match(4)
-  const defender = g.players[4]
+test("A Hound's items reach only the players who see him", () => {
+  const { g, p, q, r, enter } = match()
+  enter('Hound')
+  p.gold = gear.Claw[0].g + gear.Bracers[0].g
+  g.command(p, { action: 'buy', key: 'Claw' })
+  g.command(p, { action: 'buy', key: 'Bracers' })
+  const hound = () => g.view(q.id).units.find((a) => a.id === p.unit.id)
+  Object.assign(q.unit, p.plot.stand)
+  Object.assign(p.unit, p.plot.stand)
+  assert.deepEqual(hound()?.items?.map((i) => i.name), ['Claw', 'Bracers'])
+  Object.assign(p.unit, g.players[3].plot.stand)
+  assert.ok(!g.visible(q, p.unit))
+  assert.equal(hound(), undefined)
+  assert.ok(!JSON.stringify(g.view(q.id)).includes('"Claw"'))
+  Object.assign(p.unit, p.plot.stand)
+  p.unit.hidden = g.t + HIDDEN_SECONDS
+  assert.equal(hound(), undefined)
+  assert.ok(!JSON.stringify(g.view(q.id)).includes('"Claw"'))
+  const fiend = (seat: typeof r) => g.view(seat.id).units.find((a) => a.id === r.unit.id)
+  assert.deepEqual(g.view(r.id).units.find((a) => a.id === p.unit.id)?.items?.map((i) => i.name), ['Claw', 'Bracers'])
+  assert.ok(fiend(r))
+  for (const seat of g.players) assert.equal(fiend(seat)?.items, undefined)
+})
+test('Three Hound slots and looks stay reserved across deaths, towers target visible hunters', () => {
+  const { g, r, p, q, run } = match(5)
+  const late = g.players[4]
+  const defender = g.players[5]
+  const looks = () => [p, q, g.players[3]].map((player) => player.unit.look)
   Object.assign(defender.unit, p.plot.stand)
   g.command(defender, { action: 'build', key: 'Tower', ...p.plot.towers[0] })
   run(300)
-  for (const player of [p, q, g.players[3]]) {
+  for (const player of [p, q, g.players[3], late]) {
     g.hurt(r, player.unit, 20)
     g.step()
-    g.command(player, { action: 'revive', key: 'Imp' })
+    g.command(player, { action: 'revive', key: 'Hound' })
   }
-  assert.equal(g.imps, 2)
-  assert.ok(g.players[3].waiting)
+  assert.equal(g.hounds, 3)
+  assert.ok(late.waiting)
+  assert.deepEqual(looks().sort(), [0, 1, 2])
+  const kept = p.unit.look
+  assert.equal(g.view(r.id).units.find((a) => a.id === q.unit.id)?.look, q.unit.look)
   Object.assign(p.unit, p.plot.gate)
   g.step()
   assert.equal(p.unit.hp, 349)
   g.hurt(defender, p.unit, 400)
   g.step()
-  g.command(g.players[3], { action: 'revive', key: 'Imp' })
-  assert.ok(g.players[3].waiting)
+  g.command(late, { action: 'revive', key: 'Hound' })
+  assert.ok(late.waiting)
+  run(spirits.respawn)
+  assert.ok(g.byId(p.id))
+  assert.equal(p.unit.look, kept)
+  g.command(late, { action: 'revive', key: 'Spirit' })
+  assert.equal(late.unit.kind, 'Spirit')
+  assert.equal(late.unit.look, undefined)
 })
 test('Burrow offers one of each cart size, consumes gold and validates ownership', () => {
   const { g, p, q, run } = match()

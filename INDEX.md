@@ -20,6 +20,8 @@ Design documents (what the game should be):
 - `suggestions.md`: ideas that are not adopted; don't build from it
 - `art/README.md` and `art/BLENDER.md`: asset list and the Blender workflow
 - `art/rebrand.md`: the art still to build, change or rename for the Fiends vs Gnomes rebrand
+- `art/item-looks.md`: how each Fiend item, building level and unit level should look (drafts)
+- `art/refresh-plan.md`: which models to build or change so items and levels show, and in what order
 
 Other files:
 - `AGENTS.md`: project rules, agent workflow, commands (`CLAUDE.md` imports it)

@@ -6,7 +6,7 @@
 |---|---|
 | Zealot (the hunter) | **The Fiend** |
 | Probes (the builders) | **Gnomes** |
-| Probe Spirit / Hunter (dead players) | **Spirit** / **Imp** |
+| Probe Spirit / Hunter (dead players) | **Spirit** / **Hound** |
 | Miners / mercenaries | **Moles** / **Sellswords** |
 | Generator | **Mint** |
 | Vespene / minerals (builders) | **Gold** / **Crystal** |
@@ -38,7 +38,7 @@ One Fiend hunts a handful of fragile Gnomes. Gnomes build walls, towers and an e
 
 - **Fiend wins** when no living Gnome remains.
 - **Gnomes win** when the Fiend dies. It has one life.
-- Spirits and Imps never count for either condition.
+- Spirits and Hounds never count for either condition.
 - If the Fiend and the last Gnome die on the same tick, the Gnomes win.
 
 ## 3. The world
@@ -47,7 +47,7 @@ One Fiend hunts a handful of fragile Gnomes. Gnomes build walls, towers and an e
 
 The map is a square grid of tiles. Buildings snap to it.
 
-- A **Gnome** is 1 tile wide. The **Fiend** and **Imps** are 2 tiles wide.
+- A **Gnome** is 1 tile wide. The **Fiend** and **Hounds** are 2 tiles wide.
 - So a 1-tile gap lets Gnomes through and stops the Fiend. This is the single most important rule in the game: good players leave themselves a back door.
 
 ### 3.2 Maps
@@ -99,7 +99,7 @@ Gnomes may give each other gold or crystal from 10 seconds into the match.
 |---|---|---|---|
 | **Mint** | 4x4 | 1 | Gold income, 10 levels. |
 | **Wall** | 2x2 | none | 18 tiers. From tier 6 it also reduces damage taken. |
-| **Tower** | 2x2 | none | Shoots the Fiend and Imps. 13 tiers. Very low health at every tier. |
+| **Tower** | 2x2 | none | Shoots the Fiend and Hounds. 13 tiers. Very low health at every tier. |
 | **Market** | 4x4 | | 3 tiers. Unlocks towers and Mint levels, trades gold and crystal. |
 | **Library** | 4x4 | | Unlocks the last towers and the Watch Lantern. |
 | **Mole Burrow** | 4x4 | 1 | Trains Moles, automated shaft builders and carts. |
@@ -111,7 +111,7 @@ Gnomes may give each other gold or crystal from 10 seconds into the match.
 - **Defence gates income:** higher Mint levels need a wall of a certain tier or a certain market.
 - **Markets gate firepower:** tower tiers 3+ need a Market, 5+ the second tier, 7+ the third, 10+ the Library.
 - Upgrades happen in place and take a few seconds.
-- **Selling** refunds everything spent, and the refund floats up from the building. Selling a Mint leaves a **gold cache** on the ground, larger for higher levels, that the Fiend or an Imp can walk over to collect.
+- **Selling** refunds everything spent, and the refund floats up from the building. Selling a Mint leaves a **gold cache** on the ground, larger for higher levels, that the Fiend or a Hound can walk over to collect.
 
 ### 4.4 Crowding
 
@@ -172,13 +172,15 @@ Bought at the Pit shop. **6 inventory slots.** Anything sells back for its **ful
 
 | Line | Gives | Rule |
 |---|---|---|
-| Blade | damage | stacks |
-| Gloves | attack speed | only the best counts |
+| Claw | damage | stacks |
+| Bracers | attack speed | only the best counts |
 | Armour | percentage damage reduction | only the best counts |
 | Heart | maximum health | stacks, except the last two |
 | Salve | health regeneration | stacks |
 | Boots | speed, longer spell immunity, then sight and area scans | only one pair |
 | Trinkets | a ring for sight, a cloak for longer spell immunity | do not stack |
+
+The Fiend and the Hounds buy the same lines at the same prices. **Claw** is worn over the claws and **Bracers** on the forearms. Everyone who sees a Hound sees both on him, and can read his full equipment by inspecting him.
 
 ### 5.4 Abilities
 
@@ -191,13 +193,13 @@ Bought at the Pit shop. **6 inventory slots.** Anything sells back for its **ful
 | **Spell immunity** (passive) | After an enemy spell hits, immune to further spells for a while. |
 | **Pack speed** (passive) | Allied hunters nearby move faster. |
 
-## 6. After death: Spirits and Imps
+## 6. After death: Spirits and Hounds
 
 Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until then). The choice is permanent. Both kinds respawn 60 seconds after dying. Spirits spawn near the Pit with ten seconds of stealth.
 
-| | **Spirit** (helps Gnomes) | **Imp** (helps Fiend) |
+| | **Spirit** (helps Gnomes) | **Hound** (helps Fiend) |
 |---|---|---|
-| How many | Any | At most **2** |
+| How many | Any | At most **3**, each with his own look |
 | Health | Very low | Less than the Fiend |
 | Economy | None | Earns and buys like the Fiend, can be sent gold and marrow, has Recall |
 

@@ -10,7 +10,7 @@ Units: distance in tiles, time in seconds, g = gold, C = crystal, M marrow, "M" 
 |---|---|
 | Head start | 40 s (Gnomes +2 speed) |
 | Time limit | none |
-| Spirits and Imps open | 5:00 |
+| Spirits and Hounds open | 5:00 |
 | Damage reduction | `damage * (1 - reduction)` |
 
 ## Gnomes
@@ -183,7 +183,7 @@ Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g
 
 Prices double per step: tiers 1 to 8 cost 100 g to 12,800 g. Higher tiers cost marrow.
 
-| Price | Blade (damage) | Heart (health) | Armour (reduction) | Salve (health/s) | Gloves (attack speed) |
+| Price | Claw (damage) | Heart (health) | Armour (reduction) | Salve (health/s) | Bracers (attack speed) |
 |---|---|---|---|---|---|
 | 100 g | +2 | +250 | 9% | +6 | +20% |
 | 200 g | +4 | +500 | 18% | +12 | +40% |
@@ -241,7 +241,7 @@ Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200
 | Surge | 1 s cast, +50% for 4 s, range 10, cooldown 50 |
 | Haste | +50% speed for 10 s, cooldown 45 |
 | Auras | radius 3, +10% tower damage, +10% harvest |
-| Imp | 350 health, speed 3.5, damage 5, 1.5 s per attack; Fiend's items and income rules |
+| Hound | At most 3; 350 health, speed 3.5, damage 5, 1.5 s per attack; Fiend's items and income rules |
 
 ## Solo playtest adjustments
 

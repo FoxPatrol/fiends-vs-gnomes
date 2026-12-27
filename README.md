@@ -52,7 +52,7 @@ For development, `npm run dev` serves the TypeScript client through Vite. Refres
 2. Select **Copy invite link** and send it to your friends. Their browser opens a public HTTPS page with the room code filled in. They enter a name, choose a role and click **Join room**. No account, VPN or installation is required. Anyone with the link can join an open seat, so share it privately.
 3. Choose a map and the total seat count including the Fiend. **Fill with bots** fills every empty seat at launch. Disable it for a human-only game with at least two people. A random Fiend volunteer gets the hunter seat. If nobody volunteers, the room draws from **Either**, then assigns a bot if a free bot seat exists. Everyone else starts as a Gnome.
 4. Guests choose **Ready up**. Settings changes clear readiness. The host chooses **Start match**. The first 40 seconds belong to the Gnomes. Shared games run in real time, including while a menu is open.
-5. Lobby chat reaches everyone. **Enter** opens team chat during the match and sends a typed message. **Esc** dismisses chat. Spirits stay with the Gnomes. Imps move to hunter chat and lose access to their old chat history. After victory the host can bring everyone back to the same lobby.
+5. Lobby chat reaches everyone. **Enter** opens team chat during the match and sends a typed message. **Esc** dismisses chat. Spirits stay with the Gnomes. Hounds move to hunter chat and lose access to their old chat history. After victory the host can bring everyone back to the same lobby.
 
 The client reconnects after an interruption or reload. If you closed the tab, open the same server address in the same browser profile and choose **Multiplayer → Reconnect**. Your private seat token stays in the browser. During a match the character remains vulnerable for 60 seconds before a bot takes control. You can reclaim it even after takeover. Lobby reservations expire after 60 seconds. Hosting transfers to a connected player when the host leaves or the grace period expires. **Leave room** gives up your seat immediately. A match with nobody connected expires after 15 minutes.
 
@@ -69,7 +69,7 @@ For private Tailscale play instead, use `node tools/private.mjs` on Windows with
 - Pick **Gnome** on Cinder Hollow. The Gnome count includes you. Right-click the white square on the minimap and wait until you arrive. Choose Mint, Wall, or Tower from the command bar and click an open site. Use the same hotkeys anywhere to try a different base. A central 2×2 wall closes the entrance to a Fiend and leaves space on each side for you.
 - Select your Wall and press **U** to reinforce it. Right-click it to keep repairing. Use **Q** to aim Snare at the ground near the Fiend and **W** to aim Blink if you took the default spells. Both spells take one second to cast. The Fiend can dodge the Snare projectile before it lands. Try reaching Wall 4 before the wall breaks. Then upgrade income and add more towers.
 - Pick **Fiend** and start with one Gnome. **Start hunt** simulates the 40-second opening immediately. The minimap squares mark plot entrances. Start at the gold plots, right-click behind a wall to breach it, then target the Gnome or let an idle Fiend chase a nearby visible Gnome. Channel Recall for one second with **Q**, heal in the Pit, and use **F** to buy gear.
-- The match ends when the Fiend or all Gnomes die. Spirits and Imps never count toward victory.
+- The match ends when the Fiend or all Gnomes die. Spirits and Hounds never count toward victory.
 
 ## Controls
 
@@ -97,13 +97,13 @@ Select a completed Market, Burrow, or Hall for trading and training. Moles autom
 
 ## Carts and second roles
 
-To see everything quickly in solo, start as a Gnome with at least two Gnomes total. Open **Menu** and choose **Try cart**, **Try Spirit**, or **Try Imp**. Trying a spirit permanently retires your Gnome for that match. Restart to choose again. The browser remembers both audio sliders. Set both to zero to mute the game.
+To see everything quickly in solo, start as a Gnome with at least two Gnomes total. Open **Menu** and choose **Try cart**, **Try Spirit**, or **Try Hound**. Trying a spirit permanently retires your Gnome for that match. Restart to choose again. The browser remembers both audio sliders. Set both to zero to mute the game.
 
 - **Carts** are trained at a Burrow. One cart of each size is allowed. Select one and press **Board** to walk to it. **Load nearby** takes adjacent Gnomes including bots. Right-click ground or the minimap to drive. **J** jumps up to ten tiles across obstacles. **Unload all** drops riders on nearby ground. Destruction also releases them. Only the owner can drive.
 - **Afterlife** opens at 5:00 when another Gnome survives. Earlier deaths can spectate or try a role early in practice. The choice lasts the rest of the match. Both roles respawn after 60 seconds.
 - **Spirit** returns near the Pit with ten seconds of stealth. Stay within three tiles of towers or Moles for a 10% boost. Use **Q** to Hex the visible Fiend within six tiles, **W** to hide, **E** to Surge a building and **R** for Haste.
-- **Imp** joins the hunters at the Pit. Two slots are available, including respawning Imps. You can attack, collect gold, use the shop and Recall. Travel within six tiles of the Fiend for faster movement. Towers and Sellswords can shoot you.
-- Select an allied Gnome as a Gnome, or an Imp as the Fiend, to send resources after the first ten seconds.
+- **Hound** joins the hunters at the Pit. Three slots are available, including respawning Hounds. You can attack, collect gold, use the shop and Recall. Travel within six tiles of the Fiend for faster movement. Towers and Sellswords can shoot you.
+- Select an allied Gnome as a Gnome, or a Hound as the Fiend, to send resources after the first ten seconds.
 
 ## Solo testing
 
@@ -115,7 +115,7 @@ Cycle the **1×** button up to **8×**. In the match menu, **Idle bots** stops t
 - `npm test` runs the simulation suite, including every entrance on all three maps.
 - `npm run test:bots` runs 30 seeded games with a 1,500-second observation cutoff. Add `-- --extra` for a separate 35-game set with one to seven Gnomes. R and W identify the victor, followed by game seconds. Matches have no in-game time limit.
 - `node tools/match.ts 0 2 4712 900` traces one bot game. Arguments are map index, Gnome count, seed, and duration.
-- `npm run test:browser` checks both starting roles, carts, Spirits, Imps, and sound playback in Chromium against a running server. Install the browser once with `npx playwright install chromium`. Override the address with the URL environment variable.
+- `npm run test:browser` checks both starting roles, carts, Spirits, Hounds, and sound playback in Chromium against a running server. Install the browser once with `npx playwright install chromium`. Override the address with the URL environment variable.
 
 - `npm run test:multiplayer` opens three isolated browsers and exercises lobby settings, chat isolation, mixed human and bot play, interrupted connections, tab recovery and leaving. Run against a server reachable at both the test URL and the advertised invite address.
 - `npm run test:duel` runs a real-time human-only round, checks live equipment inspection and starts a rematch on a different map. Allow about two minutes. Both multiplayer tests use the same URL override as the solo browser suite.

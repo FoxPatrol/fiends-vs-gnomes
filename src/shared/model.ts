@@ -62,6 +62,9 @@ export type Entity = Box & {
   incomeRate?: number
   moveSpeed?: number
   regenRate?: number
+  items?: Item[]
+  // Which of the Hound models he has, from 0. No two Hounds in a match share one.
+  look?: number
   stealthKind?: string
   stealthStart?: number
   incomePenalty?: number
@@ -87,7 +90,7 @@ export type Snapshot = {
   hunter: boolean
   respawn: number
   riding?: number
-  imps: number
+  hounds: number
   practice: boolean
   botsPaused: boolean
   winner: string
@@ -165,5 +168,5 @@ export function sees(w: World, a: Sight, b: Box) {
 }
 
 export function hunter(a: Entity) {
-  return a.kind === 'Fiend' || a.kind === 'Imp'
+  return a.kind === 'Fiend' || a.kind === 'Hound'
 }

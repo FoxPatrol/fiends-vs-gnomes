@@ -210,8 +210,8 @@ test('Pit purchases use six slots and fully refund, marrow is one-way', () => {
   r.gold = 64600
   g.command(r, { action: 'marrow' })
   assert.equal(r.crystal, 1)
-  for (let i = 0; i < 7; i++) g.command(r, { action: 'buy', key: 'Blade' })
-  assert.equal(r.bonus('Blade'), 12)
+  for (let i = 0; i < 7; i++) g.command(r, { action: 'buy', key: 'Claw' })
+  assert.equal(r.bonus('Claw'), 12)
   assert.equal(r.items.length, 6)
   g.command(r, { action: 'sellItem', tier: 3 })
   assert.equal(r.gold, 100)
@@ -359,10 +359,10 @@ test('Gnome inventory inspection ends as soon as the Fiend disappears', () => {
   const { g, p, r, site, run } = fixture()
   run(start)
   r.gold = 1000
-  g.command(r, { action: 'buy', key: 'Blade', tier: 1 })
+  g.command(r, { action: 'buy', key: 'Claw', tier: 1 })
   assert.equal(g.view(p.id).fiendItems, undefined)
   Object.assign(r.unit, site.gate)
-  assert.equal(g.view(p.id).fiendItems?.[0].name, 'Blade')
+  assert.equal(g.view(p.id).fiendItems?.[0].name, 'Claw')
   assert.equal(g.view(p.id).items.length, 0)
   r.unit.hidden = g.t + 3
   assert.equal(g.view(p.id).fiendItems, undefined)

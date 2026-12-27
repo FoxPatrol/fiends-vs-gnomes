@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
 import { Models, type Place } from './models.ts'
+import { HOUND_MODELS } from './consts.ts'
 import { Terrain, paintRamp, rampPoint, buildGrid, fitsBuilding } from './terrain.ts'
 import { buildings, start, jump, spirits } from '../shared/balance.ts'
 import {
@@ -124,7 +125,7 @@ function parts(a: Entity, pos: Point, t: number, me: number): Part[] {
       ['gem', x, y, 1.55 + 0.12 * Math.sin(5 * t), 0.96, 1.14, 0.91, '#b3f7ff'],
       ['box', x, y + 0.32, 1.56, 0.54, 0.12, 0.12, '#364c77'],
     ]
-  if (k === 'Imp')
+  if (k === 'Hound')
     return [
       ['ball', x, y, 0.9, 1.9, 1.77, 1.67, '#722049'],
       ['box', x, y + 0.15, 1.8, 1.35, 1.02, 1.06, '#c14761'],
@@ -226,7 +227,7 @@ export class Board {
         })
         .catch((error) => console.warn('Using fallback Fiend', error))
       for (const name of [
-        'gnome', 'spirit', 'imp', 'sellsword', 'mole', 'cart',
+        'gnome', 'spirit', ...HOUND_MODELS, 'sellsword', 'mole', 'cart',
         'mint', 'wall', 'tower', 'lantern', 'market', 'burrow', 'library', 'hall', 'granary', 'shaft', 'barrier',
         'gold-pickup', 'hunter-cache',
       ])
@@ -847,7 +848,7 @@ export class Board {
                   : ''
       if (a.id === a.owner && a.id !== s.me && this.names[a.id]) label = this.names[a.id]
       if (a.kind === 'Cart') label = 'Cart · ' + (a.passengers?.length ?? 0)
-      if (a.kind === 'Spirit' || a.kind === 'Imp') label = (a.id === s.me ? 'YOU · ' : '') + a.kind
+      if (a.kind === 'Spirit' || a.kind === 'Hound') label = (a.id === s.me ? 'YOU · ' : '') + a.kind
       if ((a.hex ?? 0) > s.t) label = 'Hexed'
       if ((a.haste ?? 0) > s.t) label = 'Haste'
       if (a.stun > s.t) label = 'Stunned'

@@ -179,7 +179,7 @@ test('An uphill tower stays hidden until it fires at a hunter below', () => {
 test('Visible Fiend inspection includes equipment and basic combat and movement stats', () => {
   const { g, r, p } = arena()
   r.gold = 200
-  g.command(r, { action: 'buy', key: 'Blade' })
+  g.command(r, { action: 'buy', key: 'Claw' })
   g.command(r, { action: 'buy', key: 'Heart' })
   Object.assign(r.unit, { x: 15, y: 20 })
   const view = g.view(p.id)
@@ -190,7 +190,7 @@ test('Visible Fiend inspection includes equipment and basic combat and movement 
   assert.ok(unit.moveSpeed && unit.moveSpeed > 0)
   assert.equal(unit.armor, 0)
   assert.equal(unit.regenRate, 0)
-  assert.deepEqual(view.fiendItems?.map((item) => item.name), ['Blade', 'Heart'])
+  assert.deepEqual(view.fiendItems?.map((item) => item.name), ['Claw', 'Heart'])
 })
 
 test('Crowded Mint exposes effective production and the original five-percent penalty', () => {

@@ -48,10 +48,10 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 |---|---|---|
 | `test/game.test.ts` | 23 | Simulation rules: gates and paths, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
 | `test/improvements.test.ts` | 16 | Abilities and purchases on the hand-made arena: Snare, Blink, Recall, Spirit, Mint crowding, height and vision, damage events, motion |
-| `test/roles.test.ts` | 8 | Pre-5:00 death and revival, Spirit, Imp, Burrow, carts, bot economy |
+| `test/roles.test.ts` | 10 | Pre-5:00 death and revival, Spirit, Hound slots and looks, who sees his items, Burrow, carts, bot economy |
 | `test/rooms.test.ts` | 8 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, host migration, expiry, rematch, public guests |
 | `test/terrain.test.ts` | 2 | Client terrain: ramps, and the placement preview agreeing with the server |
-| `test/models.test.ts` | 1 | Listed unit and building GLBs load, animate and are removed |
+| `test/models.test.ts` | 2 | Listed unit and building GLBs load, animate and are removed. All three Hound looks are covered, and each wears the right form of each item |
 | `test/fiend.test.ts` | 1 | Fiend rig: walk, swing at a gate, pause, return to idle |
 
 The total is 59 tests, all passing on 2026-12-27.
@@ -92,10 +92,10 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 
 | Script | npm script | What it covers |
 |---|---|---|
-| `tools/browser.mjs` | `test:browser` | Solo play: minimap seams, the follow toggle, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Blade purchase and sale, Recall) |
-| `tools/roles.mjs` | `test:browser` | Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Imp health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
+| `tools/browser.mjs` | `test:browser` | Solo play: minimap seams, the follow toggle, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Claw purchase and sale, Recall) |
+| `tools/roles.mjs` | `test:browser` | Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
 | `tools/multi.mjs` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
-| `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory, a live Blade purchase seen by the Gnome, victory and defeat dialogs, and a rematch on Drowned Reach |
+| `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory, a live Claw purchase seen by the Gnome, victory and defeat dialogs, and a rematch on Drowned Reach |
 
 Environment variables read by these scripts. Grep `process.env` in `tools/` to confirm the list:
 
@@ -145,7 +145,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - **Trap: slow software WebGL.** On a machine without a GPU, `browser.mjs` can take a minute to reach its first building steps, and the hunt then breaks the later ones. Run it alone, or run a copy with `--disable-webgl` to check the flows without the 3D board.
 - **Trap: fixed sleeps.** `tools/browser.mjs` waits 4650, 2800 and 8100 ms with `wait(...)`. A slow machine can miss the state a step expects. Waiting for a visible state is more reliable.
 - **Trap: the sound count.** `tools/roles.mjs` asserts exactly 24 distinct mp3 or wav responses: 8 mp3 (build, bolt, horn, spirit, magic, gold, cart, glade) and 16 wav (the pack). The `import.meta.glob` in `src/client/sound.ts` excludes `strike.mp3` and `gate.mp3`, so those two files are not counted. Adding or excluding a sound breaks this assertion.
-- **Trap: model list is hand-kept.** `test/models.test.ts` lists 17 kinds. `src/client/models/` holds 26 GLBs. The eight missing ones are `boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine` and `ramp-beacon`. The Fiend has its own test. A new building must be added to the list by hand, or it is not tested. This is a limitation.
+- **Trap: model list is hand-kept.** `test/models.test.ts` lists 17 kinds. `src/client/models/` holds 31 GLBs. The missing ones are the three `-claws` files (they have their own test), `boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine` and `ramp-beacon`. The Fiend has its own test. A new building must be added to the list by hand, or it is not tested. This is a limitation.
 - **Trap: sweep never fails.** `tools/sweep.ts` exits 0 whatever the results. A balance problem appears only if someone reads the output.
 - **Trap: a hard-coded tick rate.** `tools/match.ts` uses the literal `20` in its loop limit and its output interval, not `hz`. If the tick rate changes, the trace runs for the wrong length. `tools/sweep.ts` uses seconds for its cap, so it is not affected.
 - **Trap: the TypeScript check skips the browser scripts.** `tsconfig.json` includes `tools/*.ts`, not `tools/*.mjs`. A typo in a browser script shows up only when the script runs against a server.

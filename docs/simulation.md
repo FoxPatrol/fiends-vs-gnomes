@@ -22,7 +22,7 @@ Time is counted in ticks. `hz` is 20 ticks per second, `Game.t` is `tick / hz`, 
 Each server tick calls `Game.step`. It runs these phases in order:
 
 1. Expire old hits (0.8 s) and shots. Resolve Snare impacts that have reached their point.
-2. Respawn dead Spirits and Imps. Let bots revive dead Gnomes.
+2. Respawn dead Spirits and Hounds. Let bots revive dead Gnomes.
 3. For each player: resolve finished casts, regenerate, let bots think (every 0.5 s), let an idle Fiend attack a Gnome within 12 tiles, and move (`Game.move`). Then pick up drops.
 4. Work out whether the Fiend is detected (not hidden, or a ready Lantern within 10 tiles). Then process each unit in `Game.units` order: demolition, construction, cart driving, Barrier expiry, upgrades, patrols, Mole mining, income, and tower or Sellsword fire.
 5. For each player: call `Game.defeat` if HP is 0, and credit income once per second (when `tick % hz === 0`). Remove dead units.
@@ -46,7 +46,7 @@ Order matters in three places:
 - Spells are checked for cooldown, stun, an active cast, range and their own rules (Scan needs boots tier 8). Costs go through `Player.pay`, which changes nothing when it fails.
 - A building needs a legal footprint (`Game.free`), a Gnome within 8 tiles, room under its per-player limit, and the tiers listed in `need`.
 - Building actions need `obj.owner === p.id`. Sell is checked before the "Construction in progress" check, so a building can be sold while it is still being built or upgraded.
-- A Spirit can move, target and cast spells, but it cannot build, train, trade or buy items. A Fiend or Imp uses the hunter branch, where buying and selling items works only at the Pit.
+- A Spirit can move, target and cast spells, but it cannot build, train, trade or buy items. A Fiend or Hound uses the hunter branch, where buying and selling items works only at the Pit.
 
 Adding a command action touches three places. [AGENTS.md](../AGENTS.md) lists them, and [server-and-rooms.md](server-and-rooms.md) covers the server side.
 
@@ -54,9 +54,9 @@ Adding a command action touches three places. [AGENTS.md](../AGENTS.md) lists th
 
 An `Entity` (in `src/shared/model.ts`) is anything in the world: a unit, a building, a Cart, a Barrier or a Mole. It has a top-left tile `x` and `y`, a `size`, an `owner` seat, and `hp` and `max`. Timers are timestamps in seconds: `ready` (under construction until then), `finish` (upgrading until then), `hidden`, `stun`, `ward`, `surge`, `hex` and `haste`.
 
-A `Player` is a seat. It holds resources (`gold`, `crystal`, `items`), cooldowns, `order`, bot state, and `unit`, which points at the current character entity. When a Gnome dies and revives as a Spirit or Imp, `Player.unit` is replaced. Code should therefore check `p.unit.kind`, not a stored entity. Seat 0 is the Fiend and seats 1 to n are Gnomes. Character entities use their seat as their id. Buildings and other entities get ids from `Game.nextId`, which starts at 10.
+A `Player` is a seat. It holds resources (`gold`, `crystal`, `items`), cooldowns, `order`, bot state, and `unit`, which points at the current character entity. When a Gnome dies and revives as a Spirit or Hound, `Player.unit` is replaced. Code should therefore check `p.unit.kind`, not a stored entity. Seat 0 is the Fiend and seats 1 to n are Gnomes. Character entities use their seat as their id. Buildings and other entities get ids from `Game.nextId`, which starts at 10.
 
-Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or an Imp, and `Player.hunter` reads it from the unit. A Spirit counts as a Gnome for sight and visibility.
+Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or a Hound, and `Player.hunter` reads it from the unit. A Spirit counts as a Gnome for sight and visibility.
 
 ## Grid, clearance, pathing and elevation
 
@@ -70,12 +70,12 @@ Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or 
 
 ## Vision and fog
 
-- `Game.sight(p)` returns circles. A hunter gets a circle around each active Fiend or Imp. Its radius is 16 on maps wider than 160 tiles and 9 otherwise, plus the Ring bonus and the boots bonus. A hunter also gets a circle of radius 7 around the Pit before `start`, and a circle for each active scan. A Gnome gets a circle around each non-hunter unit. The default radius is 8, a Lantern gets 20, and a Tower gets the larger of 8 and its range.
+- `Game.sight(p)` returns circles. A hunter gets a circle around each active Fiend or Hound. Its radius is 16 on maps wider than 160 tiles and 9 otherwise, plus the Ring bonus and the boots bonus. A hunter also gets a circle of radius 7 around the Pit before `start`, and a circle for each active scan. A Gnome gets a circle around each non-hunter unit. The default radius is 8, a Lantern gets 20, and a Tower gets the larger of 8 and its range.
 - `Game.visible(p, u)` is true for units on the viewer's side. For other units it requires `sees`: a circle that covers the target's center, and at least one tile under the target that passes `seesTile`. A hidden unit (`hidden > t`) is invisible to hunters. An uphill Tower that fires at the Fiend is revealed to hunters for 2 seconds (`revealedUntil`), so they can see what is hitting them. Gnomes can see a hidden hunter only while a ready Lantern is within 10 tiles.
 - `Game.view(seat)` is the only filter for what a player receives. It keeps the visible units, drops, shots and events. Hits are sent to Gnomes always, and to hunters only when seen. Text over a standing building shows whenever the building is seen. Team events go to their side. Market trades use `team: 'gnomes'`.
 - **Hunter memory.** A hunter's `view` remembers the Gnome structures it has seen (`Player.memory`). It sends them back as `ghost: true` entries until that location is seen again. Memory changes only inside `view`. Bots and tests that never call `view` build no memory.
 
-`view` also fills in derived fields for each visible unit: `attackDamage`, `attackRate`, `armor`, `moveSpeed`, `regenRate`, `incomeRate` and `incomePenalty`. These exist only in snapshots and are never stored on entities.
+`view` also fills in derived fields for each visible unit: `attackDamage`, `attackRate`, `armor`, `moveSpeed`, `regenRate`, `incomeRate` and `incomePenalty`. A visible Hound also carries `items`, his equipment, so every player who sees him can draw and read it. These exist only in snapshots and are never stored on entities. The Fiend's equipment travels apart, in `fiendItems`.
 
 `Player.tell(msg, t)` sets the seat's `message` for 3 seconds and also stamps `refused` with `t`, unless the message is news (`news = true`, such as "under attack!" or a bounty). `Game.view` sends `refused` on the seat's own snapshot, so the client plays the error cue once per refusal.
 
@@ -85,11 +85,11 @@ Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or 
 
 A unit between two tiles finishes that step before it turns, both on a new order and on a recalculated path. The new path starts at the end of the step, unless the step is now blocked. Resetting `Player.walk` on each order instead would snap the unit back to its tile, so repeated right clicks would hold it in place.
 
-`Game.moveSpeed` sets the speed in tiles per second. A Gnome moves at 3 (plus 2 before `start`). An Imp moves at 3.5. A Fiend moves at 3.75, or 5 on maps wider than 160 tiles. A hunter within 6 tiles of another hunter gets 10% more. Fleet, Veil and Haste give a single multiplier, so they do not stack. Stun and an active cast stop movement.
+`Game.moveSpeed` sets the speed in tiles per second. A Gnome moves at 3 (plus 2 before `start`). A Hound moves at 3.5. A Fiend moves at 3.75, or 5 on maps wider than 160 tiles. A hunter within 6 tiles of another hunter gets 10% more. Fleet, Veil and Haste give a single multiplier, so they do not stack. Stun and an active cast stop movement.
 
 ## Combat
 
-- **Hunters** attack a target in reach. Damage is `5 + Blade`. The delay between attacks is `1.5 / (1 + Gloves / 100)`, and Hex makes it longer while it lasts. An attack reveals a hidden unit unless Silent Claws is active.
+- **Hunters** attack a target in reach. Damage is `5 + Claw`. The delay between attacks is `1.5 / (1 + Bracers / 100)`, and Hex makes it longer while it lasts. An attack reveals a hidden unit unless Silent Claws is active.
 - **Gnomes** repair a structure. The first repairer heals 2.5% of max HP per second and the second heals 1.25%. A third repairer adds nothing.
 - **Towers and Sellswords** fire at the nearest valid hunter in range. A hidden Fiend that is not detected cannot be targeted. Towers fire once per second, or every 0.2 seconds at tier 13. Sellswords use the same timing at level 10. A building that is being upgraded does not fire.
 - **Damage** goes through `Game.hurt`. A hunter's Armour item reduces damage, and walls have their own armour value. A unit with `ward` active takes no damage. The damage dealt is capped at the target's remaining HP.
@@ -106,18 +106,18 @@ A unit between two tiles finishes that step before it turns, both on a new order
 - **Upgrade.** The next tier's cost is paid up front and `finish` is set. When `finish` passes, `step` raises `level`, and raises `max` and `hp` by the difference.
 - **Sell.** `Game.command` sets `demolishAt` to now plus 2 seconds. `Game.demolish` then refunds every tier that was paid, including an upgrade in progress, sends the refund to the Gnomes as a `sell` event, and drops a gold cache for each Mint above level 1. A building destroyed before then gets no refund.
 - **Market.** `Game.price` starts at 155. Buying 10 crystal raises the price by 5, and selling lowers it. A 200-crystal lot runs 20 steps. Each trade sends a `buy` or `sell` event to the Gnomes.
-- **Fiend items.** Items are bought at the Pit, and marrow is bought with gold at 64,000 gold per marrow. Blade, Heart and Salve stack by sum. Every other item uses its highest value, so a lower tier alongside a higher one adds nothing. Items sell back at full price. Ring, Cloak and Boots cannot be bought twice.
+- **Fiend items.** Items are bought at the Pit, and marrow is bought with gold at 64,000 gold per marrow. Claw, Heart and Salve stack by sum. Every other item uses its highest value, so a lower tier alongside a higher one adds nothing. Items sell back at full price. Ring, Cloak and Boots cannot be bought twice.
 
 ## Carts
 
 `src/sim/transport.ts` handles carts. A Gnome boards from within reach. The rider's unit is removed from `Game.units` and listed in `cart.passengers`, so riders cannot be targeted. `drive` moves the cart along its patrol at 5 tiles per second and carries the riders with it. `disembark` puts riders on free tiles around the cart. `Game.remove` disembarks the riders when a cart dies. `cartOrder` handles boarding, loading, unloading, driving, stopping and jumping (10 tiles, 15 seconds).
 
-## Death, Spirits and Imps
+## Death, Spirits and Hounds
 
-- `Game.defeat` clears the order and removes every unit the player owns. That includes the Gnome's buildings, and nothing is refunded ([game-design.md](../game-design.md) section 4.1). A Gnome is then marked with `death`. A Spirit or Imp instead gets `respawn` set to 60 seconds ahead.
+- `Game.defeat` clears the order and removes every unit the player owns. That includes the Gnome's buildings, and nothing is refunded ([game-design.md](../game-design.md) section 4.1). A Gnome is then marked with `death`. A Spirit or Hound instead gets `respawn` set to 60 seconds ahead.
 - A Gnome killed after `start` pays the Fiend a bounty (`eliminationGold`) if another Gnome is still alive. A practice shortcut pays nothing.
-- `Game.revive` creates the new entity. A waiting Gnome chooses a side from 300 seconds on. An Imp starts with 40 gold and the Recall spell. A Spirit starts with Hex, Veil, Surge and Haste. A dead Spirit or Imp comes back as the same kind, if a living Gnome is still on the team.
-- `Player.death` stays set after the Gnome becomes a Spirit or Imp. Both win checks and the "remaining" count read it, so Spirits and Imps never count as living Gnomes.
+- `Game.revive` creates the new entity. A waiting Gnome chooses a side from 300 seconds on. A Hound starts with 40 gold and the Recall spell. A Spirit starts with Hex, Veil, Surge and Haste. A dead Spirit or Hound comes back as the same kind, if a living Gnome is still on the team. `spirits.maxHounds` caps the Hounds. A new Hound gets a random `look` (0 to 2) that no other Hound has, drawn with `Game.random()`. He keeps it when he respawns, so no two Hounds look the same.
+- `Player.death` stays set after the Gnome becomes a Spirit or Hound. Both win checks and the "remaining" count read it, so Spirits and Hounds never count as living Gnomes.
 
 ## Bots
 
@@ -155,7 +155,7 @@ A unit between two tiles finishes that step before it turns, both on a new order
 - Vision: the 9 and 16 radii, the Pit radius 7, the Lantern radii 20 and 10, and the default 8.
 - Crowding uses 5% and 12 tiles. The Spirit aura is 1.1 and is written in both `step` and `view`. The Pit heals 10%. Drops are 12 per Gnome worth 10 each. A Mint cache is worth 25 times 2 to the power of (level minus 2).
 
-**Duplicated formulas.** The attack delay, the Blade damage and the aura are written in both `Game.move` or `Game.step` and `Game.view`. Changing one copy without the other makes the snapshot report a value the game does not use.
+**Duplicated formulas.** The attack delay, the Claw damage and the aura are written in both `Game.move` or `Game.step` and `Game.view`. Changing one copy without the other makes the snapshot report a value the game does not use.
 
 **Map-width switch.** Fiend speed and vision depend on `this.w.w > 160`. In practice this selects Drowned Reach. A future map wider than 160 tiles would silently get those values. Blackbriar Basin is exactly 160 tiles wide and is not affected. This is a limitation, not a planned feature.
 
@@ -168,7 +168,7 @@ A unit between two tiles finishes that step before it turns, both on a new order
 - Wall upgrades: `balance.md` says "upgrade 4 to 5 s". The code gives every upgrade 4 s and the first build 5 s.
 - Surge: `balance.md` says "+50% speed of one building". The spell text and the code boost income or fire rate.
 
-Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft, Sellsword, item, boots, cart, Spirit and Imp rows.
+Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft, Sellsword, item, boots, cart, Spirit and Hound rows.
 
 **Stale plan claims** in [plan.md](../plan.md): towers "pick the focus target" (the code picks the nearest hunter), the Fiend "retreats below 35% health" (the code uses 32% on Standard), the grid is "up to 176x128" (Drowned Reach is 192x160), and pathing "repaths only when buildings change on the route" (the code uses a global version counter).
 

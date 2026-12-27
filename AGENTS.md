@@ -22,9 +22,10 @@ The main session is the orchestrator. It runs on the model the user chose, and i
 - **implementer**: carry out one planned slice. Give it the target files, the exact change, the new names and text, and the check to run.
 - **test-writer**: implement test cases you have already planned. You decide which files need tests and list the happy path, the important failures and the branch values for each. Give test-writer the source files and that case list.
 - **test-runner**: run tests, builds and type checks. It returns only `passed/total` and minimal details for each failure. Don't run test suites yourself.
+- **asset-maker**: make one 3D asset in Blender from an image draft, still or with a skeleton and clips. Give it a slug, the image's path (and which picture, on a sheet of several) and the size in tiles. When they apply, add a triangle limit, the clips with their lengths, the named nodes and material slots the game needs, and the place or reference model for a part that is worn or attached. If the user gave no image, ask them for one first. It returns `NEEDS IMAGE` when the image is missing: pass that question on, and never pick or draw an image yourself. Skip the implementer, tests and ponytail review for its builders; the user judges the result in the asset world.
 - **ponytail-reviewer**: review one finished slice with the `/ponytail:ponytail-review` skill. Give it the slice's files and what the slice was meant to do.
 
-**Never run a subagent on the main session's model.** Claude Code subagents run on Haiku 5.5 at high effort, and Codex subagents on gpt-6.2-sol at medium reasoning. Use the specific agent above whenever one fits: implementation always goes to **implementer**. Only when none fits, spawn a general-purpose agent on the same small model (Claude: `model: "haiku"`, `effort: "high"`).
+**Never run a subagent on the main session's model**, except asset-maker. Claude Code subagents run on Haiku 5.5 at high effort (asset-maker: Opus at medium effort, because shaping a model needs a better eye), and Codex subagents on gpt-6.2-sol at medium reasoning. Use the specific agent above whenever one fits: implementation always goes to **implementer**. Only when none fits, spawn a general-purpose agent on the same small model (Claude: `model: "haiku"`, `effort: "high"`).
 
 ### Planning in slices
 
@@ -78,6 +79,7 @@ node --test test/rooms.test.ts       # one test file
 npm run build                        # type check + client build into dist-room/
 npm run test:bots                    # 30 seeded bot matches
 node tools/match.ts 0 2 4712 900     # trace one bot match: map, Gnomes, seed, seconds
+npm run assets                       # asset viewer: http://localhost:5390/art/world.html
 python3 tools/make_maps.py           # regenerate and check maps/
 ```
 
@@ -86,7 +88,7 @@ The browser suites need a running server. Build first, start your own on a spare
 ```bash
 npm run build
 PORT=5322 npm start                                       # in the background
-URL=http://127.0.0.1:5322/ npm run test:browser           # solo play, both roles, carts, Spirits, Imps
+URL=http://127.0.0.1:5322/ npm run test:browser           # solo play, both roles, carts, Spirits, Hounds
 URL=http://127.0.0.1:5322/ npm run test:multiplayer       # lobby, chat, reconnect
 URL=http://127.0.0.1:5322/ npm run test:duel              # real-time human-only round, about two minutes
 ```

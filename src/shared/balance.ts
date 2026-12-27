@@ -121,10 +121,10 @@ function line(name: string, values: number[], unit: string, offset = 0) {
     }
   })
 }
-line('Blade', [2, 4, 8, 16, 32, 64, 128, 256, 1280, 2560, 10240, 40960, 61440, 81920], ' damage')
+line('Claw', [2, 4, 8, 16, 32, 64, 128, 256, 1280, 2560, 10240, 40960, 61440, 81920], ' damage')
 line('Heart', [250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 160000, 320000, 471000, 942000], ' health')
 line('Armour', [9, 18, 27, 36, 45, 54, 63, 72, 92, 96, 98, 99, 99.5, 99.75], '% defence')
-line('Gloves', [20, 40, 80, 100, 150, 200, 300, 400], '% attack speed')
+line('Bracers', [20, 40, 80, 100, 150, 200, 300, 400], '% attack speed')
 line('Salve', [6, 12, 24, 48, 96, 192, 384, 768, 3840, 7680, 20480], ' HP/s')
 line(
   'Boots',
@@ -135,7 +135,7 @@ line(
 line('Ring', [7], ' sight', 1)
 line('Cloak', [3], 's immunity', 1)
 
-export const spirits = { unlock: 300, respawn: 60, maxImps: 2, spiritHP: 25, impHP: 350, aura: 3 }
+export const spirits = { unlock: 300, respawn: 60, maxHounds: 3, spiritHP: 25, houndHP: 350, aura: 3 }
 export const carts = [
   { g: 1024, c: 0, hp: 100, seats: 5 },
   { g: 4096, c: 0, hp: 1000, seats: 10 },

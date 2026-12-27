@@ -144,7 +144,7 @@ test('Shared clock, individual orders and views, no solo cheats or cross-room ac
   assert.ok(!b.state.units.some((u) => u.id === a.state.me))
   assert.ok(a.state.units.some((u) => u.id === a.state.me))
 })
-test('Lobby chat becomes two team channels, and Imps lose Gnome history on conversion', () => {
+test('Lobby chat becomes two team channels, and Hounds lose Gnome history on conversion', () => {
   const { server, a, b, c, room, join, ready, launch, chat, resume } = setup()
   join(b, 'B')
   join(c, 'C', 'Fiend')
@@ -167,9 +167,9 @@ test('Lobby chat becomes two team channels, and Imps lose Gnome history on conve
   const g = room.game!
   g.tick = 301 * hz
   g.defeat(g.players[b.state.me])
-  server.receive(b, { action: 'revive', key: 'Imp' })
+  server.receive(b, { action: 'revive', key: 'Hound' })
   server.tick()
-  assert.equal(b.state.role, 'Imp')
+  assert.equal(b.state.role, 'Hound')
   assert.deepEqual(b.lines, [])
   chat(b, 'hunting')
   assert.equal(c.lines.at(-1)?.channel, 'Hunters')

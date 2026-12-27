@@ -138,7 +138,7 @@ export class Player {
   }
   bonus(name: string) {
     const values = this.items.filter((i) => i.name === name).map((i) => i.value)
-    return ['Blade', 'Heart', 'Salve'].includes(name)
+    return ['Claw', 'Heart', 'Salve'].includes(name)
       ? values.reduce((a, b) => a + b, 0)
       : Math.max(0, ...values)
   }
@@ -249,11 +249,11 @@ export class Game {
   // Solo testing controls are separate from regular player orders.
   practiceTool(tool: string) {
     const player = this.players[this.me]
-    if (tool === 'Spirit' || tool === 'Imp') {
+    if (tool === 'Spirit' || tool === 'Hound') {
       if (player.unit.kind !== 'Gnome' || !this.players.some((q) => q.id && q !== player && !q.death))
         return player.tell(TEXT.game.keepGnome, this.t)
-      if (tool === 'Imp' && this.imps >= spirits.maxImps)
-        return player.tell(TEXT.game.impSlotsFull, this.t)
+      if (tool === 'Hound' && this.hounds >= spirits.maxHounds)
+        return player.tell(TEXT.game.houndSlotsFull, this.t)
       if (!player.death) this.defeat(player, false)
       this.revive(player, tool, true)
     } else if (tool === 'cart' && player.unit.kind === 'Gnome' && player.active && !player.riding) {
@@ -285,8 +285,8 @@ export class Game {
   byId(id?: number) {
     return this.units.find((u) => u.id === id && u.hp > 0)
   }
-  get imps() {
-    return this.players.filter((a) => a.unit.kind === 'Imp').length
+  get hounds() {
+    return this.players.filter((a) => a.unit.kind === 'Hound').length
   }
   defeat(p: Player, reward = true) {
     p.order = undefined
@@ -296,7 +296,7 @@ export class Game {
       if (cart) disembark(this, cart, p.id)
     }
     for (const a of this.own(p)) this.remove(a)
-    if (p.unit.kind === 'Spirit' || p.unit.kind === 'Imp') {
+    if (p.unit.kind === 'Spirit' || p.unit.kind === 'Hound') {
       p.respawn = this.t + spirits.respawn
     } else {
       p.death = Math.max(this.t, dt)
@@ -313,23 +313,28 @@ export class Game {
     }
   }
   revive(p: Player, role: string, practice = false) {
-    if (role !== 'Spirit' && role !== 'Imp') return
+    if (role !== 'Spirit' && role !== 'Hound') return
     const first = p.waiting
     if (first) {
       if (this.t < spirits.unlock && !practice) return p.tell('Choose your side from 5:00', this.t)
-      if (role === 'Imp' && this.imps >= spirits.maxImps)
-        return p.tell(TEXT.game.bothImpSlots, this.t)
-      p.spells = role === 'Imp' ? ['Recall'] : ['Hex', 'Veil', 'Surge', 'Haste']
+      if (role === 'Hound' && this.hounds >= spirits.maxHounds)
+        return p.tell(TEXT.game.houndSlotsTaken, this.t)
+      p.spells = role === 'Hound' ? ['Recall'] : ['Hex', 'Veil', 'Surge', 'Haste']
       p.cooldown = {}
-      p.gold = role === 'Imp' ? 40 : 0
+      p.gold = role === 'Hound' ? 40 : 0
       p.memory.clear()
     } else if (!p.respawn || p.respawn > this.t || role !== p.unit.kind) return
     const ally = this.players.find((q) => q.id && !q.death && q.active)
     if (!ally) return
     const spirit = role === 'Spirit'
     const spawn = spirit ? this.pit() : this.pit()
-    const max = spirit ? spirits.spiritHP : spirits.impHP + p.bonus('Heart')
+    const max = spirit ? spirits.spiritHP : spirits.houndHP + p.bonus('Heart')
+    // A first-time Hound draws a random look no other Hound holds; a respawn keeps his.
+    const taken = this.players.map((q) => q.unit.look)
+    const free = Array.from({ length: spirits.maxHounds }, (_, i) => i).filter((i) => !taken.includes(i))
+    const look = spirit ? undefined : (p.unit.look ?? free[Math.floor(this.random() * free.length)])
     p.unit = entity(p.id, p.id, role, spawn, spirit ? 1 : 2, max)
+    p.unit.look = look
     if (spirit) {
       p.unit.hidden = this.t + 10
       p.unit.stealthUntil = this.t + 10
@@ -430,7 +435,7 @@ export class Game {
     if (action === 'give') {
       const friend = this.players[c.id ?? -1]
       if (!friend || friend === p || !friend.active || friend.hunter !== p.hunter || t < 10) return
-      if (p.hunter ? friend.unit.kind !== 'Imp' : u.kind !== 'Gnome' || friend.unit.kind !== 'Gnome')
+      if (p.hunter ? friend.unit.kind !== 'Hound' : u.kind !== 'Gnome' || friend.unit.kind !== 'Gnome')
         return
       const amount = key === 'gold' ? 100 : key === 'resource' ? (p.hunter ? 1 : 10) : 0
       if (!amount || !p.pay({ g: key === 'gold' ? amount : 0, c: key === 'resource' ? amount : 0 }, t)) return
@@ -568,7 +573,7 @@ export class Game {
         p.gold += item.g
         p.crystal += item.c
       }
-      u.max = (p.id ? spirits.impHP : this.fiendHP) + p.bonus('Heart')
+      u.max = (p.id ? spirits.houndHP : this.fiendHP) + p.bonus('Heart')
       u.hp = action === 'buy' ? u.max : Math.min(u.hp, u.max)
       return
     }
@@ -819,9 +824,9 @@ export class Game {
     } else if (p.attackAt <= t) {
       u.facing = { x: mid(target).x - mid(u).x, y: mid(target).y - mid(u).y }
       if (p.silent <= t) u.hidden = 0
-      this.hurt(p, target, 5 + p.bonus('Blade'))
+      this.hurt(p, target, 5 + p.bonus('Claw'))
       this.shots.push({ a: mid(u), b: mid(target), hunt: true, t, fiend: u.kind === 'Fiend', speed: 20 })
-      const delay = 1.5 / (1 + p.bonus('Gloves') / 100)
+      const delay = 1.5 / (1 + p.bonus('Bracers') / 100)
       p.attackAt = t + delay + Math.min(delay, Math.max(0, ((u.hex ?? 0) - t) / 2))
     }
   }
@@ -849,7 +854,7 @@ export class Game {
       if (p.waiting && p.bot && !this.botsPaused && t >= spirits.unlock)
         this.command(p, {
           action: 'revive',
-          key: this.imps < spirits.maxImps && this.random() < 0.65 ? 'Imp' : 'Spirit',
+          key: this.hounds < spirits.maxHounds && this.random() < 0.65 ? 'Hound' : 'Spirit',
         })
     }
     for (const p of this.players) {
@@ -1047,15 +1052,16 @@ export class Game {
     const units = this.units.filter((u) => this.visible(p, u, sight)).map((a) => {
       const owner = this.players[a.owner]
       if (hunter(a)) {
-        const delay = 1.5 / (1 + owner.bonus('Gloves') / 100)
+        const delay = 1.5 / (1 + owner.bonus('Bracers') / 100)
         const hexDelay = Math.min(delay, Math.max(0, ((a.hex ?? 0) - this.t) / 2))
         return {
           ...a,
-          attackDamage: 5 + owner.bonus('Blade'),
+          attackDamage: 5 + owner.bonus('Claw'),
           attackRate: 1 / (delay + hexDelay),
           armor: owner.bonus('Armour') / 100,
           moveSpeed: this.moveSpeed(owner),
           regenRate: owner.bonus('Salve') + (this.atPit(owner) ? a.max * 0.1 : 0),
+          items: a.kind === 'Hound' ? owner.items : undefined,
         }
       }
       if (a.kind === 'Gnome' || a.kind === 'Spirit')
@@ -1100,7 +1106,7 @@ export class Game {
       role: p.unit.kind,
       hunter: p.hunter,
       respawn: p.respawn,
-      imps: this.imps,
+      hounds: this.hounds,
       riding: p.riding,
       practice: this.practice,
       botsPaused: this.botsPaused,
@@ -1142,7 +1148,7 @@ export class Game {
         p.order && (p.order.target === undefined || units.some((a) => a.id === p.order!.target && !a.ghost))
           ? mid(p.order.goal)
           : undefined,
-      attack: !p.hunter ? 0 : 5 + p.bonus('Blade'),
+      attack: !p.hunter ? 0 : 5 + p.bonus('Claw'),
       plot: p.id ? p.plot.id : 0,
       message: p.until > this.t ? p.notice : '',
       refused: p.refused,

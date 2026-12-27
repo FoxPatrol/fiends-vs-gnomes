@@ -724,7 +724,7 @@ dialog .row + .row {
   background: linear-gradient(#354362, #202441);
   color: #e8e4ff;
 }
-#deck .imp {
+#deck .hound {
   flex: 1;
   background: linear-gradient(#662b3f, #3c1e2b);
   color: #ffe7bd;

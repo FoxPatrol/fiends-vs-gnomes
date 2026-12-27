@@ -34,7 +34,7 @@ export function think(g: Game, p: Player) {
     return
   }
   if (p.hunter) {
-    const imp = u.kind === 'Imp'
+    const hound = u.kind === 'Hound'
     const sight = g.sight(p)
     const enemies = g.units.filter(
       (a) => !hunter(a) && a.hp > 0 && a.kind !== 'Barrier' && g.visible(p, a, sight),
@@ -45,17 +45,17 @@ export function think(g: Game, p: Player) {
     const victim = enemies.sort((a, b) => score(a) - score(b))[0]
     if (g.atPit(p) && (!victim || gap(victim, u) > 3)) {
       p.retreat = false
-      const plan = ['Blade', 'Heart', 'Gloves', 'Armour', 'Blade', 'Blade']
+      const plan = ['Claw', 'Heart', 'Bracers', 'Armour', 'Claw', 'Claw']
       const next = plan[p.items.length]
       if (next && p.gold >= 100) {
-        const budget = Math.max(100, p.gold * (next === 'Blade' && p.items.length === 0 ? 0.85 : 0.6))
+        const budget = Math.max(100, p.gold * (next === 'Claw' && p.items.length === 0 ? 0.85 : 0.6))
         const item = gear[next].findLast((i) => !i.c && i.g <= budget)!
         g.command(p, { action: 'buy', key: next, tier: item.level })
       } else if (!next) {
         const cheapest = p.items
           .filter((i) => i.level < 8 && i.g <= p.gold)
           .sort(
-            (a, b) => (a.name === 'Blade' ? a.g : a.g * 0.65) - (b.name === 'Blade' ? b.g : b.g * 0.65),
+            (a, b) => (a.name === 'Claw' ? a.g : a.g * 0.65) - (b.name === 'Claw' ? b.g : b.g * 0.65),
           )[0]
         if (cheapest && cheapest.g <= p.gold) {
           g.command(p, { action: 'sellItem', tier: p.items.indexOf(cheapest) + 1 })
@@ -78,14 +78,14 @@ export function think(g: Game, p: Player) {
     if (p.retreat) {
       if ((p.cooldown.Recall || 0) <= t) spell('Recall')
       else {
-        if (!imp) spell('Prowl')
+        if (!hound) spell('Prowl')
         if (p.order?.action !== 'Moving' || distance(p.order.goal, g.pit()) > 1) move(g.pit())
       }
       return
     }
     // A wall can be hit from outside tower range, so low health alone would never send it shopping.
     if (
-      !imp &&
+      !hound &&
       !easy &&
       (!victim || victim.kind === 'Wall') &&
       p.gold >= 500 &&
@@ -97,7 +97,7 @@ export function think(g: Game, p: Player) {
     }
     if (victim) {
       p.lastSeen = { x: victim.x, y: victim.y }
-      if (!imp && !easy && gap(u, victim) < 4 && u.hidden <= t && (hard || p.retreats > 0 || t > 160))
+      if (!hound && !easy && gap(u, victim) < 4 && u.hidden <= t && (hard || p.retreats > 0 || t > 160))
         spell('Silent Claws')
       target(victim)
       return
@@ -111,7 +111,7 @@ export function think(g: Game, p: Player) {
       // Reached the last known defender position; search the nearby structures before leaving.
       p.lastSeen = undefined
     }
-    if (imp && distance(u, g.fiend.unit) > 5) {
+    if (hound && distance(u, g.fiend.unit) > 5) {
       move(g.fiend.unit)
       return
     }
@@ -132,7 +132,7 @@ export function think(g: Game, p: Player) {
     }
     p.scout++
     const goal = p.route.shift()!
-    if (!easy && !imp && distance(u, goal) > 18 && u.hidden <= t) spell('Prowl')
+    if (!easy && !hound && distance(u, goal) > 18 && u.hidden <= t) spell('Prowl')
     move(goal)
     return
   }

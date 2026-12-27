@@ -2,9 +2,9 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { buildings } from '../shared/balance.ts'
+import { buildings, type Item } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
-import { MODEL_FILES } from './consts.ts'
+import { HOUND_MODELS, LEVELS_PER_FORM, MODEL_FILES } from './consts.ts'
 
 export type Place = { x: number; y: number; z: number; turn: number }
 type Actor = {
@@ -41,9 +41,10 @@ export class Models {
 
   load(name: string, ready?: () => void) {
     const urls = import.meta.glob<string>('./models/*.glb', { query: '?url', import: 'default', eager: true })
-    new GLTFLoader()
-      .loadAsync(urls['./models/' + (MODEL_FILES[name] ?? name) + '.glb'])
-      .then((asset) => {
+    const get = (file: string) => new GLTFLoader().loadAsync(urls['./models/' + file + '.glb'])
+    Promise.all([get(MODEL_FILES[name] ?? name), HOUND_MODELS.includes(name) ? get(name + '-claws') : undefined])
+      .then(([asset, gear]) => {
+        if (gear) wear(asset.scene, gear.scene)
         if (this.disposed) return release(asset.scene)
         this.assets.set(name, asset)
         ready?.()
@@ -74,7 +75,7 @@ export class Models {
 
   // False while the asset is missing, so the caller draws its placeholder.
   update(a: Entity, s: Snapshot, pos: Point, height: number, dt: number, w: World, jumping: boolean) {
-    const name = a.kind.toLowerCase(),
+    const name = a.kind === 'Hound' ? HOUND_MODELS[a.look ?? 0] : a.kind.toLowerCase(),
       asset = this.assets.get(name)
     if (!asset) return false
     let actor = this.actors.get(a.id)
@@ -93,6 +94,7 @@ export class Models {
     root.scale.set(wide, tall, wide)
     if (a.finish > s.t) root.scale.y *= 1 + Math.sin(s.t * 19) * 0.025
     this.paint(actor, a, s)
+    if (a.kind === 'Hound') this.equip(actor, a.items ?? [])
     const stealth = a.hidden > s.t || (a.stealthUntil ?? 0) > s.t
     if (stealth) this.fade(actor, 0.34 + 0.08 * Math.sin(s.t * 8))
     if (actor.lastLevel !== a.level) {
@@ -306,6 +308,23 @@ export class Models {
     actor.root.getObjectByName('Spool')!.rotation.x = -lift / 0.095
   }
 
+  // One Claw shows on the right hand, two or more on both, the best first. Only the best Bracers count.
+  private equip(actor: Actor, items: Item[]) {
+    const form = (name: string, nth = 0) => {
+      const levels = items.filter((i) => i.name === name).map((i) => i.level).sort((a, b) => b - a)
+      return levels[nth] ? Math.ceil(levels[nth] / LEVELS_PER_FORM) : 0
+    }
+    const worn = new Set([
+      'Claw' + form('Claw') + 'R',
+      'Claw' + form('Claw', 1) + 'L',
+      'Bracer' + form('Bracers') + 'R',
+      'Bracer' + form('Bracers') + 'L',
+    ])
+    actor.root.traverse((node) => {
+      if (/^(Claw|Bracer)\d[LR]$/.test(node.name)) node.visible = worn.has(node.name)
+    })
+  }
+
   private remove(id: number) {
     const actor = this.actors.get(id)
     if (actor) {
@@ -318,6 +337,18 @@ export class Models {
     }
     this.actors.delete(id)
     return undefined
+  }
+}
+
+// Hangs the Hound's Claw and Bracers on his hands and forearms. Both models are in the rest pose here,
+// and `attach` keeps each part's place although the bones are turned.
+export function wear(body: T.Object3D, gear: T.Object3D) {
+  body.updateWorldMatrix(true, true)
+  gear.updateWorldMatrix(true, true)
+  for (const part of [...gear.children]) {
+    const bone = body.getObjectByName((part.name.startsWith('Claw') ? 'Grip' : 'Elbow') + part.name.slice(-1))!
+    bone.attach(part)
+    part.visible = false
   }
 }
 

@@ -1,6 +1,6 @@
 # Art plan for the Fiends vs Gnomes rebrand
 
-The code and text use the new names. The art does not yet: every model keeps its old file name, and the game maps each unit to its old file. This plan lists what to build, what to keep and what to rename. Build models one at a time, following [BLENDER.md](BLENDER.md).
+The code and text use the new names. The art does not yet: every model keeps its old file name, and the game maps each unit to its old file. This plan lists what to build, what to keep and what to rename. Build models one at a time, following [BLENDER.md](BLENDER.md). Drafts of all five are in [refresh/rebrand.png](refresh/rebrand.png). How models change with level, and the order across all art work, are in [refresh-plan.md](refresh-plan.md).
 
 | Unit or place | Current files | Work | Order |
 |---|---|---|---|
@@ -9,11 +9,11 @@ The code and text use the new names. The art does not yet: every model keeps its
 | Mint (was Hearth) | `hearth` | Small change: coin sign | 3 |
 | Burrow (was Depot) | `depot` | Small change: mole doorway | 4 |
 | Spirit (was Shade) | `shade` | Small change: gnome hat, after the Gnome is approved | 5 |
-| Fiend (was Ravager) | `ravager` | Keep: already red, horned and heavy | |
-| Imp (was Thrall) | `thrall` | Keep: one horn, clearly the Fiend's kin | |
+| Fiend (was Ravager) | `ravager` | Keep the body. Remove his armour so items show, see [refresh-plan.md](refresh-plan.md) | |
+| Hound (was Thrall, then Imp) | `hellhound`, `mastiff`, `two-heads` | **Done:** three dogs, each with its own `-claws` file. A Hound gets one at random | |
 | Pit pillar (was Den pillar) | `den-pillar` | Keep: horns and a fire gem | |
 
-All other models stay as they are. Two choices are open, see the end.
+No other model needs a change for the rebrand. Two choices are open, see the end.
 
 ## 1. Gnome
 
@@ -35,11 +35,11 @@ All other models stay as they are. Two choices are open, see the end.
 
 **Problem today:** a floating blue crystal. It also looks like the crystals it mines.
 
-**Look:** a plump, dark-furred mole with a pink nose, two oversized pale digging claws and a small brass miner's helmet with a lamp. A small crystal basket on its back.
+**Look:** a plump, dark-furred mole with a pink nose, two oversized pale digging claws and a helmet. A small crystal basket on its back.
 
 - 1 tile wide, about 0.9 high. Low and round, so it never reads as a Gnome.
-- One model for all eight levels.
-- Keep blue and gold off the body, so it stands out against both kinds of crystal.
+- One body with a different helmet for each of the eight levels, see [item-looks.md](item-looks.md).
+- Keep blue and gold off the body, so it stands out against both kinds of crystal. Only the level 8 crown is gold.
 
 **Clips:** `Idle` 0–30 loop, `Walk` 0–24 loop, `Mine` 0–24 loop facing the crystal, with claws striking at 8 and 16. The current model glides; the game already prefers `Walk` when the clip exists.
 
@@ -47,7 +47,7 @@ All other models stay as they are. Two choices are open, see the end.
 
 ## 3. Mint
 
-**Keep** the timber house, orange roof, chimney and gold peak. Ten levels share it.
+**Keep** the timber house, orange roof and chimney for levels 1–6. Levels 7–10 get a new form, see [item-looks.md](item-looks.md).
 
 **Change:** put a large gold coin, seen from above, in place of the gold peak, and a coin emblem in place of the diamond on the door. Keep the static mesh and its tint materials unchanged.
 
@@ -74,7 +74,7 @@ All other models stay as they are. Two choices are open, see the end.
 Do this last, in one change, when the models above are approved.
 
 1. New models are built under their new names from the start: `tools/build_gnome.py`, `art/gnome/`, `src/client/models/gnome.glb`, and the same for `mole`.
-2. Rename the kept and changed ones: `ravager` to `fiend`, `thrall` to `imp`, `shade` to `spirit`, `hearth` to `mint`, `depot` to `burrow`, `den-pillar` to `pit-pillar`. Each has a builder, a preview script, an `art/` folder and a model.
+2. Rename the kept and changed ones: `ravager` to `fiend`, `shade` to `spirit`, `hearth` to `mint`, `depot` to `burrow`, `den-pillar` to `pit-pillar`. Each has a builder, a preview script, an `art/` folder and a model.
 3. Update the output paths and titles inside those scripts, then rerun them. Do not edit exported models by hand. Preview sheets still say "Thornhold", so rerunning also fixes their titles.
 4. Update `tools/drafts.mjs`, `tools/blender_mcp.py`, [README.md](README.md), [BLENDER.md](BLENDER.md), [index.html](index.html), the `BUILD.md` briefs and [maps-and-art.md](../docs/maps-and-art.md).
 5. Remove the old-name mapping from the client, and delete the unused `warden` and `mote` files.
@@ -89,5 +89,5 @@ When a new model lands before this step, point its entry in the mapping at the n
 
 ## Open choices
 
-1. **Imp size.** "Imp" suggests something small, but this unit is 2 tiles wide by the rules, which stops it slipping through 1-tile gaps. The plan keeps it big. A smaller look would mislead players about where it fits.
-2. **Gnome tool.** The plan uses a wrench. A hammer is the more common builder's tool, but the Fiend already carries one.
+1. **Hound size.** Settled: the three dogs stay about 2 tiles wide, which stops them slipping through 1-tile gaps. A smaller look would mislead players about where they fit.
+2. **Gnome tool.** The plan uses a wrench. A hammer is the more common builder's tool, but the Fiend carries one today.
