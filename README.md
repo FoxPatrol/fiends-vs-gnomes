@@ -6,7 +6,7 @@ Play solo with bots or invite friends to a private 2–8 seat room. The server s
 
 ## Start with Docker
 
-Start Docker Desktop with Linux containers and Ubuntu integration enabled, or use Docker Engine with a recent Docker Compose plugin. In the project directory (`~/troll-vs-elves` in Ubuntu), run this one command.
+Start Docker Desktop with Linux containers and Ubuntu integration enabled, or use Docker Engine with a recent Docker Compose plugin. In the project directory (`~/fiends-vs-gnomes` in Ubuntu), run this one command.
 
 ```sh
 make
