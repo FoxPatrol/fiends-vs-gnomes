@@ -34,7 +34,7 @@ One Node process, `src/server/main.ts`, serves the built browser client over HTT
 
 - Dev mode (`--dev`) sends every other path to Vite middleware, so `dist-room` is not used. `openGuestPort` throws in dev mode.
 - HTML responses get `no-store`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
-- Content types cover html, css, glb and mp3. Any other file under `/assets` is sent as `text/javascript`. The current build emits only css, glb, js and mp3, so this works today. A new asset type would get the wrong type.
+- Content types cover html, css, glb, mp3 and wav. Any other file under `/assets` is sent as `text/javascript`. The current build emits only css, glb, js, mp3 and wav, so this works today. A new asset type would get the wrong type.
 - On the guest listener only, `<html lang="en">` is replaced with `data-guest`. The client reads that attribute (`guestOnly` in `src/client/rooms.ts`) to hide host controls. The replace depends on that exact string. A changed tag in `index.html` shows host UI to guests with no error.
 
 ### Pulse loop
@@ -51,10 +51,10 @@ One Node process, `src/server/main.ts`, serves the built browser client over HTT
 
 | Action | What the server does |
 |---|---|
-| `start` | Validates the map index, wardens (1 to 7), `hunt`, `support`, `mobility` and an optional `difficulty`. Creates a `Game` seeded from `Math.random`, replacing any earlier game on the socket. |
+| `start` | Validates the map index, gnomes (1 to 7), `hunt`, `support`, `mobility` and an optional `difficulty`. Creates a `Game` seeded from `Math.random`, replacing any earlier game on the socket. |
 | `practice` | Calls `game.practiceTool(key)`. Not checked by `order()`, and not in `allowed`. |
 | `speed` | Accepts 0, 1, 2, 4 or 8. Zero pauses. |
-| `skip` | Only when the human is the Ravager (`game.me` is 0) and before `start`. Runs the simulation to `start` in one synchronous loop. |
+| `skip` | Only when the human is the Fiend (`game.me` is 0) and before `start`. Runs the simulation to `start` in one synchronous loop. |
 | Any `allowed` action | Passes `order()`, then queues on the socket (at most 24) for the next pulse. Ignored while paused. |
 
 Other actions are ignored. Closing the socket removes the game from `solos`, so a page refresh ends a solo match.
@@ -80,15 +80,15 @@ Other actions are ignored silently.
 2. **Join.** Allowed in the lobby while a seat is free. Names are unique without regard to case. After launch, only `resume` works.
 3. **Profile and ready.** A profile change clears that seat's ready flag. The host has no ready flag.
 4. **Settings (host).** Validated: seats 2 to 8, a real map, a real difficulty. Seats cannot drop below the number already in the room. Any change clears all ready flags.
-5. **Launch (host).** Every seat must be connected and every non-host seat ready. The count is the seat total if `fill` is set, else the number of people. Launch needs at least two. It creates the `Game`, sets `hunt` from the Ravager choice, and sends each seat its world and first view.
+5. **Launch (host).** Every seat must be connected and every non-host seat ready. The count is the seat total if `fill` is set, else the number of people. Launch needs at least two. It creates the `Game`, sets `hunt` from the Fiend choice, and sends each seat its world and first view.
 6. **Playing and finished.** `Rooms.tick` applies queued commands, calls `game.step()` and sends each seat its view. After a winner, commands stop and seats get `phase: 'finished'`.
 7. **Back to lobby (host, finished only).** Offline seats are dropped. Slots, ready flags, `game`, `roster` and lobby chat are reset.
 
-### Ravager selection
+### Fiend selection
 
-`Rooms.launch` picks the Ravager in this order: a random seat that prefers Ravager, then a random seat that chose Either. If neither exists and bots fill the room, there is no human Ravager. `hunt` is false and the Ravager slot is a bot. If neither exists and no bots fill the room, launch fails.
+`Rooms.launch` picks the Fiend in this order: a random seat that prefers Fiend, then a random seat that chose Either. If neither exists and bots fill the room, there is no human Fiend. `hunt` is false and the Fiend slot is a bot. If neither exists and no bots fill the room, launch fails.
 
-The Ravager takes slot 0 and wardens take slots 1 and up. Wardens get the spells they chose. The Ravager's choices are never applied (see Gotchas).
+The Fiend takes slot 0 and gnomes take slots 1 and up. Gnomes get the spells they chose. The Fiend's choices are never applied (see Gotchas).
 
 ### Seats, tokens and reconnects
 
@@ -105,14 +105,14 @@ The Ravager takes slot 0 and wardens take slots 1 and up. Wardens get the spells
 | Explicit `leave` | Immediate | Match: slot becomes a bot. Seat removed. |
 
 - **Host migration.** `Rooms.migrate` makes the first connected seat host. It runs at once when the host leaves, and after the grace time when the host is offline. With nobody connected, the host falls back to the first seat.
-- `bot()` clears the seat's order and resets its `nextThink`. It exits a cart. If the player owns a Hearth, its plot moves to the one nearest that Hearth.
+- `bot()` clears the seat's order and resets its `nextThink`. It exits a cart. If the player owns a Mint, its plot moves to the one nearest that Mint.
 
 ### Chat
 
-- Channels are `Lobby`, `Wardens` and `Hunters` (`Channel` in `src/shared/rooms.ts`). `side()` picks a seat's channel. In a match, a Ravager or Thrall unit means `Hunters` and anything else means `Wardens`. The unit kind comes from `hunter()` in `src/shared/model.ts`.
+- Channels are `Lobby`, `Gnomes` and `Hunters` (`Channel` in `src/shared/rooms.ts`). `side()` picks a seat's channel. In a match, a Fiend or Imp unit means `Hunters` and anything else means `Gnomes`. The unit kind comes from `hunter()` in `src/shared/model.ts`.
 - A line reaches only seats on the same channel. Lobby lines go to `room.lobby`, match lines to each seat's history, each capped at 50.
 - Each seat may send 6 messages per 5 s. Text is cleaned and cut to 240 characters. Names are cut to 20.
-- **Thrall change.** A Warden that becomes a Thrall moves to `Hunters`. The next `Rooms.tick` clears its old-channel history.
+- **Imp change.** A Gnome that becomes an Imp moves to `Hunters`. The next `Rooms.tick` clears its old-channel history.
 
 ### Command validation
 
@@ -148,8 +148,8 @@ The client builds the invite link from the room's `invite` origin (`url` in `src
 | `local` | Runtime: `package.json`, `node_modules`, `dist-room`, `maps`, `src/shared`, `src/sim`, `src/server`. `HOST=0.0.0.0`, `PORT=5173`. Runs `src/server/main.ts`. No tunnel. |
 | `friends` | `local`, plus the pinned cloudflared binary from the `connector` image and `tools/friends.mjs`. Runs `tools/friends.mjs --container`. |
 
-- `compose.yaml` builds `${THORNHOLD_MODE:-friends}`, publishes `127.0.0.1:${THORNHOLD_PORT:-5181}` to 5173, and sets `init: true` and `restart: "no"`, so neither a crash nor opening Docker Desktop starts it again. Its health check fetches `/ready` with a 60 s start period.
-- `Makefile`: `make` runs `friends`. `make local` sets `THORNHOLD_MODE=local`. Both run `docker compose up --build` in the foreground: logs show in the terminal and Ctrl+C stops the container. `compose.yaml` sets `PLAY_URL` so the server logs the host's link, not its address inside the container (`0.0.0.0:5173`).
+- `compose.yaml` builds `${FVG_MODE:-friends}`, publishes `127.0.0.1:${FVG_PORT:-5181}` to 5173, and sets `init: true` and `restart: "no"`, so neither a crash nor opening Docker Desktop starts it again. Its health check fetches `/ready` with a 60 s start period.
+- `Makefile`: `make` runs `friends`. `make local` sets `FVG_MODE=local`. Both run `docker compose up --build` in the foreground: logs show in the terminal and Ctrl+C stops the container. `compose.yaml` sets `PLAY_URL` so the server logs the host's link, not its address inside the container (`0.0.0.0:5173`).
 - `.dockerignore` keeps only `src`, `maps`, `index.html`, `package*.json`, `tsconfig.json` and `tools/friends.mjs`. So `test/` is absent during the build's `npm run check`. I did not run a Docker build to confirm it passes.
 - The server never imports `src/client/` (checked by grep), which is why `local` copies only server runtime folders.
 - `src/sim/map.ts` reads maps relative to the working directory. Every entry point therefore starts in the app root.
@@ -166,7 +166,7 @@ The client builds the invite link from the room's `invite` origin (`url` in `src
 | `CLIENT_DIST` | `main.ts` (`handle`), `friends.mjs` | `dist-room` | Folder with the built client |
 | `CLOUDFLARED` | `friends.mjs` (`connector`) | downloaded binary | Path to a cloudflared executable |
 
-Compose and Make read `THORNHOLD_MODE` and `THORNHOLD_PORT`, not the server. Flags: `--dev` (`main.ts`) and `--container` (`friends.mjs`).
+Compose and Make read `FVG_MODE` and `FVG_PORT`, not the server. Flags: `--dev` (`main.ts`) and `--container` (`friends.mjs`).
 
 ## Invariants and contracts
 
@@ -178,7 +178,7 @@ Compose and Make read `THORNHOLD_MODE` and `THORNHOLD_PORT`, not the server. Fla
 
 - **Risk (not reproduced): no error boundary in the pulse.** `pulse()` has no try/catch and the process has no `uncaughtException` handler. An exception from `game.step()`, `rooms.tick()` or `stepSolo` ends the process and every running match. Docker does not restart it (`restart: "no"`).
 - **The roster keeps the name on a timeout takeover.** After 60 s offline a bot plays the seat, but `room.roster` still shows the player, who can reclaim the seat. Only an explicit `leave` renames it to `Bot …`.
-- **Loadouts are for Wardens.** `Rooms.launch` applies `support` and `mobility` to human Wardens only, because the Ravager has its own abilities. Bot Wardens always get `Snare` and `Fleet`.
+- **Loadouts are for Gnomes.** `Rooms.launch` applies `support` and `mobility` to human Gnomes only, because the Fiend has its own abilities. Bot Gnomes always get `Snare` and `Fleet`.
 - **Limitation: drops are silent.** Over budget, over the command cap or queue cap, the server sends no error. Snapshots dropped for backpressure are not re-sent. The next snapshot fixes the view.
 - **Limitation: `practice` is unchecked.** `practiceTool` accepts any key on solo sockets and can grant resources or change unit state. Solo sockets are not reachable through the tunnel, and rooms ignore `practice`.
 - **Limitation: `skip` blocks the event loop.** It runs the whole pre-start simulation in one call, so other sockets wait.

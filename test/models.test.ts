@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Models } from '../src/client/models.ts'
+import { MODEL_FILES } from '../src/client/consts.ts'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 
@@ -11,10 +12,10 @@ import { loadMap } from '../src/sim/map.ts'
 test('every unit and building model draws, animates and is removed again', async () => {
   const scene = new T.Scene(),
     models = new Models(scene)
-  const kinds = 'Warden Shade Thrall Sellsword Mote Cart Hearth Wall Tower Lantern Market Depot Library Hall Granary Shaft Barrier'
+  const kinds = 'Gnome Spirit Imp Sellsword Mole Cart Mint Wall Tower Lantern Market Burrow Library Hall Granary Shaft Barrier'
   const game = new Game(
     loadMap(0),
-    { map: 0, wardens: 1, support: 'Snare', mobility: 'Blink', hunt: false },
+    { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false },
     49,
   )
   const s = game.view()
@@ -22,7 +23,7 @@ test('every unit and building model draws, animates and is removed again', async
     return { ...s.units[0], id, kind, size: kind === 'Shaft' ? 2 : 1, level: 1, ready: 0, ward: s.t + 6 }
   })
   for (const { kind } of units) {
-    const file = await readFile(new URL('../src/client/models/' + kind.toLowerCase() + '.glb', import.meta.url))
+    const file = await readFile(new URL('../src/client/models/' + (MODEL_FILES[kind.toLowerCase()] ?? kind.toLowerCase()) + '.glb', import.meta.url))
     models.assets.set(kind.toLowerCase(), await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, ''))
   }
   for (const t of [1, 1.1]) {

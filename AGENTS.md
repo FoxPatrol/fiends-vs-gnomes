@@ -1,6 +1,6 @@
-# Thornhold project rules
+# Fiends vs Gnomes project rules
 
-Thornhold is a browser RTS for 2 to 8 friends or solo play with bots: one Ravager hunts Wardens, who build walls, towers and an economy. A Node server (`src/server/`) runs the authoritative simulation (`src/sim/`) at 20 ticks per second and sends each player a fog-filtered snapshot over WebSocket. The Three.js client (`src/client/`) only draws snapshots and sends commands. Rules and types both sides need live in `src/shared/`. There is no database: rooms live in memory.
+Fiends vs Gnomes is a browser RTS for 2 to 8 friends or solo play with bots: one Fiend hunts Gnomes, who build walls, towers and an economy. A Node server (`src/server/`) runs the authoritative simulation (`src/sim/`) at 20 ticks per second and sends each player a fog-filtered snapshot over WebSocket. The Three.js client (`src/client/`) only draws snapshots and sends commands. Rules and types both sides need live in `src/shared/`. There is no database: rooms live in memory.
 
 When trading off: correct and fair simulation first (no fog or stealth leaks), then readable, polished in-world feedback, then speed and code size.
 
@@ -77,7 +77,7 @@ npm test                             # unit tests (node:test, headless)
 node --test test/rooms.test.ts       # one test file
 npm run build                        # type check + client build into dist-room/
 npm run test:bots                    # 30 seeded bot matches
-node tools/match.ts 0 2 4712 900     # trace one bot match: map, Wardens, seed, seconds
+node tools/match.ts 0 2 4712 900     # trace one bot match: map, Gnomes, seed, seconds
 python3 tools/make_maps.py           # regenerate and check maps/
 ```
 
@@ -86,7 +86,7 @@ The browser suites need a running server. Build first, start your own on a spare
 ```bash
 npm run build
 PORT=5322 npm start                                       # in the background
-URL=http://127.0.0.1:5322/ npm run test:browser           # solo play, both roles, carts, Shades, Thralls
+URL=http://127.0.0.1:5322/ npm run test:browser           # solo play, both roles, carts, Spirits, Imps
 URL=http://127.0.0.1:5322/ npm run test:multiplayer       # lobby, chat, reconnect
 URL=http://127.0.0.1:5322/ npm run test:duel              # real-time human-only round, about two minutes
 ```
@@ -131,7 +131,7 @@ Every new or changed gameplay state, ability, unit, building or upgrade must hav
 - Give spells a readable wind-up for their cast time and a distinct release or travel effect where applicable. Show ground range and area previews when targeting; a traveling area spell must be dodgeable before impact.
 - Show a decreasing overhead duration bar for timed buffs, debuffs and channels (including Prowl, Silent Claws, stun and recall). Indicate interrupted and completed casts accurately.
 - Animations and status indicators must reflect authoritative simulation state and respect player visibility, including fog, elevation, and stealth. Do not reveal hidden enemies through effects, inspection or combat text.
-- Show construction and upgrade progress in-world, as well as economic penalties such as a suppressed Hearth. Show floating combat text for damage, significant healing and shared market trades.
+- Show construction and upgrade progress in-world, as well as economic penalties such as a suppressed Mint. Show floating combat text for damage, significant healing and shared market trades.
 - Verify visual changes in the normal game client, including the relevant player roles. Run `npm run check` and `npm test` from the project root for simulation or shared-contract changes.
 
 ## Style

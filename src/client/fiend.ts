@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import type { Entity, Point, Snapshot } from '../shared/model.ts'
 
-export class Ravager {
+export class Fiend {
   readonly model: T.Group
   private mixer: T.AnimationMixer
   private idle: T.AnimationAction
@@ -21,7 +21,7 @@ export class Ravager {
     this.mixer = new T.AnimationMixer(this.model)
     const clip = (name: string) => {
       const animation = T.AnimationClip.findByName(asset.animations, name)
-      if (!animation) throw new Error('Missing Ravager animation ' + name)
+      if (!animation) throw new Error('Missing Fiend animation ' + name)
       return this.mixer.clipAction(animation)
     }
     this.idle = clip('Idle')
@@ -71,7 +71,7 @@ export class Ravager {
       model.scale.setScalar(0.9 + Math.sin(progress * Math.PI * 4) * 0.025)
     } else model.scale.setScalar(0.9)
     this.lastTime = s.t
-    const swing = s.shots.findLast((shot) => shot.ravager && shot.t > this.lastHit)
+    const swing = s.shots.findLast((shot) => shot.fiend && shot.t > this.lastHit)
     if (swing) {
       this.lastHit = swing.t
       model.rotation.y = Math.atan2(swing.b.x - swing.a.x, swing.b.y - swing.a.y)
@@ -113,7 +113,8 @@ export class Ravager {
   }
 }
 
-export async function loadRavager() {
+export async function loadFiend() {
+  // Vite needs this literal path, so the file keeps its old name until the art is done.
   const url = new URL('./models/ravager.glb', import.meta.url)
-  return new Ravager(await new GLTFLoader().loadAsync(url.href))
+  return new Fiend(await new GLTFLoader().loadAsync(url.href))
 }

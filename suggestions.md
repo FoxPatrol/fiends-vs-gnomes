@@ -4,7 +4,7 @@
 
 | Suggestion | Why |
 |---|---|
-| A time limit, with Ravager damage rising near the end | The source has none, so a turtle match can go on forever |
-| No building within 2 tiles of the Ravager | Stops it being trapped by buildings |
-| No selling a building damaged in the last 5 s | With full refunds, selling at the last moment denies the Ravager all its gold |
-| 2 lives for the Ravager | One early mistake ends the match for everyone |
+| A time limit, with Fiend damage rising near the end | The source has none, so a turtle match can go on forever |
+| No building within 2 tiles of the Fiend | Stops it being trapped by buildings |
+| No selling a building damaged in the last 5 s | With full refunds, selling at the last moment denies the Fiend all its gold |
+| 2 lives for the Fiend | One early mistake ends the match for everyone |

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const browser = await chromium.launch({ args: ['--disable-webgl'] })
 const origin = process.env.URL || 'http://127.0.0.1:5173/'
 const errors = []
-async function player(name, role = 'Warden', link = origin) {
+async function player(name, role = 'Gnome', link = origin) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await context.addInitScript(() => {
     const Native = window.WebSocket
@@ -51,7 +51,7 @@ try {
   await host.uncheck('#fill')
   await host.waitForSelector('#launch:disabled')
   const publicLink = link.hostname.endsWith('.trycloudflare.com')
-  const guest = await player('Fern <b>', 'Warden', publicLink ? link.href : origin)
+  const guest = await player('Fern <b>', 'Gnome', publicLink ? link.href : origin)
   if (publicLink) {
     assert.equal(link.protocol, 'https:')
     assert.equal(await guest.inputValue('#code'), code)
@@ -68,8 +68,8 @@ try {
   const hunter = await player('Ember', 'Either', link.href)
   assert.equal(await hunter.inputValue('#code'), code)
   await hunter.click('#join')
-  await hunter.click('#choices button:has-text("Ravager")')
-  await host.waitForSelector('#players:has-text("Ravager")')
+  await hunter.click('#choices button:has-text("Fiend")')
+  await host.waitForSelector('#players:has-text("Fiend")')
   await guest.click('#launch')
   await guest.waitForSelector('#launch:has-text("Cancel ready")')
   await host.check('#fill')
@@ -90,7 +90,6 @@ try {
   assert.equal(await hunter.locator('[data-act=skip]').count(), 0)
   await guest.waitForSelector('#deck:has-text("Ward")')
   await guest.waitForSelector('#deck:has-text("Fleet")')
-  await host.click('[data-act=plot]')
   await host.keyboard.press('Enter')
   await say(host, 'Build here')
   await guest.waitForSelector('#top .unread')

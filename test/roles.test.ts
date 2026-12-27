@@ -5,9 +5,9 @@ import { loadMap } from '../src/sim/map.ts'
 import { carts, hz, spirits, jump } from '../src/shared/balance.ts'
 import { distance, gap } from '../src/shared/model.ts'
 const w = loadMap(0)
-const config = { map: 0, wardens: 3, hunt: false, support: 'Snare', mobility: 'Blink' }
+const config = { map: 0, gnomes: 3, hunt: false, support: 'Snare', mobility: 'Blink' }
 function match(n = 3) {
-  const g = new Game(w, { ...config, wardens: n }, 47)
+  const g = new Game(w, { ...config, gnomes: n }, 47)
   const [r, p, q] = g.players
   for (const a of g.players) a.bot = false
   const run = (seconds: number) => {
@@ -31,12 +31,12 @@ test('Pre-5:00 death removes the base, holds the seat and permits exactly one la
   const death = p.death
   assert.ok(p.waiting)
   assert.equal(g.own(p).length, 0)
-  g.command(p, { action: 'revive', key: 'Thrall' })
+  g.command(p, { action: 'revive', key: 'Imp' })
   assert.ok(p.waiting)
   run(250)
-  g.command(p, { action: 'revive', key: 'Shade' })
-  g.command(p, { action: 'revive', key: 'Thrall' })
-  assert.equal(p.unit.kind, 'Shade')
+  g.command(p, { action: 'revive', key: 'Spirit' })
+  g.command(p, { action: 'revive', key: 'Imp' })
+  assert.equal(p.unit.kind, 'Spirit')
   assert.equal(g.view().remaining, 1)
   g.hurt(r, p.unit, 100)
   g.step()
@@ -48,13 +48,13 @@ test('Pre-5:00 death removes the base, holds the seat and permits exactly one la
   assert.equal(p.death, death)
   g.hurt(r, q.unit, 20)
   g.step()
-  assert.equal(g.winner, 'Ravager')
+  assert.equal(g.winner, 'Fiend')
 })
-test('Shade magic, tower aura, visibility, no economy or construction', () => {
+test('Spirit magic, tower aura, visibility, no economy or construction', () => {
   const { g, p, r, q, run, enter } = match()
   Object.assign(q.unit, p.plot.stand)
   g.command(q, { action: 'build', key: 'Tower', ...p.plot.towers[0] })
-  enter('Shade')
+  enter('Spirit')
   Object.assign(p.unit, p.plot.stand)
   Object.assign(r.unit, p.plot.gate)
   g.command(p, { action: 'spell', key: 'Hex', id: r.id, x: r.unit.x, y: r.unit.y })
@@ -67,33 +67,33 @@ test('Shade magic, tower aura, visibility, no economy or construction', () => {
   assert.ok(!g.visible(r, p.unit))
   assert.equal(p.cooldown.Veil, g.t + 45)
   assert.equal(p.unit.haste, g.t + 10)
-  g.command(p, { action: 'build', key: 'Hearth', ...p.plot.home })
+  g.command(p, { action: 'build', key: 'Mint', ...p.plot.home })
   run(0.8)
   assert.equal(g.own(p).length, 1)
   assert.equal(p.gold, 0)
   assert.ok(r.unit.hp < 500 && r.unit.hp > 490)
 })
-test('Shade bonus to crystal income expires when leaving the mining area', () => {
+test('Spirit bonus to crystal income expires when leaving the mining area', () => {
   const { g, p, q, run, enter } = match()
   Object.assign(q.unit, p.plot.stand)
   q.gold = 3000
-  g.command(q, { action: 'build', key: 'Depot', ...p.plot.home })
-  enter('Shade')
-  g.command(q, { action: 'train', key: 'Mote', tier: 2, id: g.own(q, 'Depot')[0].id })
+  g.command(q, { action: 'build', key: 'Burrow', ...p.plot.home })
+  enter('Spirit')
+  g.command(q, { action: 'train', key: 'Mole', tier: 2, id: g.own(q, 'Burrow')[0].id })
   run(15)
-  const m = g.own(q, 'Mote')[0]
+  const m = g.own(q, 'Mole')[0]
   Object.assign(p.unit, { x: m.x, y: m.y })
   g.step()
   const boosted = q.mining
-  Object.assign(p.unit, g.den())
+  Object.assign(p.unit, g.pit())
   g.step()
   assert.ok(q.mining > 0)
   assert.equal(boosted, 1.1 * q.mining)
 })
-test('Thrall shares hunter vision, equipment, donations, recall and a 60s respawn', () => {
+test('Imp shares hunter vision, equipment, donations, recall and a 60s respawn', () => {
   const { g, p, r, q, run, enter } = match()
   Object.assign(q.unit, p.plot.stand)
-  enter('Thrall')
+  enter('Imp')
   assert.equal(p.unit.size, 2)
   assert.equal(p.unit.hp, 350)
   assert.equal(g.view().hunter, true)
@@ -113,7 +113,7 @@ test('Thrall shares hunter vision, equipment, donations, recall and a 60s respaw
   assert.ok(!r.order)
   g.command(p, { action: 'spell', key: 'Recall' })
   run(1)
-  assert.ok(g.atDen(p))
+  assert.ok(g.atPit(p))
   g.hurt(q, p.unit, 500)
   g.step()
   run(60)
@@ -122,9 +122,9 @@ test('Thrall shares hunter vision, equipment, donations, recall and a 60s respaw
   assert.ok(p.cooldown.Recall > g.t)
   g.hurt(q, r.unit, 9999)
   g.step()
-  assert.equal(g.winner, 'Wardens')
+  assert.equal(g.winner, 'Gnomes')
 })
-test('Two Thrall slots stay reserved across deaths, towers target visible hunters', () => {
+test('Two Imp slots stay reserved across deaths, towers target visible hunters', () => {
   const { g, r, p, q, run } = match(4)
   const defender = g.players[4]
   Object.assign(defender.unit, p.plot.stand)
@@ -133,29 +133,29 @@ test('Two Thrall slots stay reserved across deaths, towers target visible hunter
   for (const player of [p, q, g.players[3]]) {
     g.hurt(r, player.unit, 20)
     g.step()
-    g.command(player, { action: 'revive', key: 'Thrall' })
+    g.command(player, { action: 'revive', key: 'Imp' })
   }
-  assert.equal(g.thralls, 2)
+  assert.equal(g.imps, 2)
   assert.ok(g.players[3].waiting)
   Object.assign(p.unit, p.plot.gate)
   g.step()
   assert.equal(p.unit.hp, 349)
   g.hurt(defender, p.unit, 400)
   g.step()
-  g.command(g.players[3], { action: 'revive', key: 'Thrall' })
+  g.command(g.players[3], { action: 'revive', key: 'Imp' })
   assert.ok(g.players[3].waiting)
 })
-test('Depot offers one of each cart size, consumes gold and validates ownership', () => {
+test('Burrow offers one of each cart size, consumes gold and validates ownership', () => {
   const { g, p, q, run } = match()
   Object.assign(p.unit, p.plot.stand)
-  g.command(p, { action: 'build', key: 'Depot', ...p.plot.home })
-  assert.equal(g.own(p, 'Depot').length, 0)
+  g.command(p, { action: 'build', key: 'Burrow', ...p.plot.home })
+  assert.equal(g.own(p, 'Burrow').length, 0)
   p.gold = 40000
-  g.command(p, { action: 'build', key: 'Depot', ...p.plot.home })
+  g.command(p, { action: 'build', key: 'Burrow', ...p.plot.home })
   run(5)
-  const depot = g.own(p, 'Depot')[0]
+  const burrow = g.own(p, 'Burrow')[0]
   for (let tier = 1; tier <= 3; tier++) {
-    const order = { action: 'train', key: 'Cart', tier, id: depot.id }
+    const order = { action: 'train', key: 'Cart', tier, id: burrow.id }
     g.command(p, order)
     g.command(p, order)
     g.command(q, order)
@@ -167,9 +167,9 @@ test('Depot offers one of each cart size, consumes gold and validates ownership'
   assert.equal(p.gold, 40000 - 256 - 1024 - 4096 - 20480)
   assert.equal(g.own(q, 'Cart').length, 0)
 })
-test('Cart boards five Wardens, rejects hijack, jumps, drives, and ejects on destruction', () => {
+test('Cart boards five Gnomes, rejects hijack, jumps, drives, and ejects on destruction', () => {
   const { p, q, g, r, run } = match(7)
-  const den = g.den()
+  const pit = g.pit()
   g.makeCart(p, p.unit, 1, true)
   const cart = g.own(p, 'Cart')[0]
   for (const a of g.players.slice(1)) {
@@ -187,11 +187,11 @@ test('Cart boards five Wardens, rejects hijack, jumps, drives, and ejects on des
   assert.ok(!cart.jumpAt)
   g.command(p, order)
   assert.equal(cart.jumpAt, g.t + jump.cooldown)
-  g.command(p, { ...order, ...den })
+  g.command(p, { ...order, ...pit })
   assert.equal(distance(cart, dest), 0)
-  g.command(p, { action: 'cart', key: 'drive', id: cart.id, ...den })
+  g.command(p, { action: 'cart', key: 'drive', id: cart.id, ...pit })
   run(6)
-  assert.equal(distance(cart, den), 0)
+  assert.equal(distance(cart, pit), 0)
   assert.equal(distance(p.unit, cart), 0)
   g.command(q, { action: 'cart', key: 'exit', id: cart.id })
   assert.ok(g.byId(q.id))
@@ -209,11 +209,24 @@ test('Bots build a working economy on every starting plot', () => {
   for (const index of [0, 1, 2]) {
     const world = loadMap(index)
     for (const plot of world.plots) {
-      const g = new Game(world, { ...config, map: index, hunt: true, wardens: 1 }, 9999)
+      const g = new Game(world, { ...config, map: index, hunt: true, gnomes: 1 }, 9999)
       const bot = g.players[1]
       bot.plot = plot
       for (let i = 0; i < 280 * hz; i++) g.step()
       assert.ok(g.own(bot, 'Market').length, world.name + ' #' + plot.id + ' ' + bot.notice)
     }
   }
+})
+test('A refused order stamps refused for that seat only, and news does not', () => {
+  const { g, p, q, r, run } = match(2)
+  run(1)
+  g.command(p, { action: 'build', key: 'Wall', x: 0, y: 0 })
+  assert.ok(g.view(p.id).message)
+  assert.equal(g.view(p.id).refused, g.t)
+  assert.equal(g.view(q.id).refused, 0)
+  Object.assign(q.unit, q.plot.stand)
+  g.command(q, { action: 'build', key: 'Wall', ...q.plot.gate })
+  g.hurt(r, g.own(q, 'Wall')[0], 1)
+  assert.match(g.view(q.id).message, /under attack!$/)
+  assert.equal(g.view(q.id).refused, 0)
 })

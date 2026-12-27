@@ -1,19 +1,19 @@
-# Thornhold: Maps
+# Fiends vs Gnomes: Maps
 
-Three original maps in one style: a lopsided grid of walled **plots** (base sites) separated by open lanes, with the Ravager's Den near the middle. [tools/make_maps.py](tools/make_maps.py) generates and checks them.
+Three original maps in one style: a lopsided grid of walled **plots** (base sites) separated by open lanes, with the Fiend's Pit near the middle. [tools/make_maps.py](tools/make_maps.py) generates and checks them.
 
-**Legend for the pictures:** green = inside a plot, grey = lane, dark grey or water = impassable, orange = gold crystals, blue = blue crystals, red = the Den, yellow dots = Warden starts, numbers = sites (ordered by closeness to the middle).
+**Legend for the pictures:** green = inside a plot, grey = lane, dark grey or water = impassable, orange = gold crystals, blue = blue crystals, red = the Pit, yellow dots = Gnome starts, numbers = sites (ordered by closeness to the middle).
 
 ## Rules every map follows
 
 - **Not symmetrical.** Plots differ in size, shape, entrances and neighbours.
 - **Crystals line the inside wall** of each plot, facing away from the main entrance.
-- **Gold crystals are in the plots nearest the Den** and give Motes twice as much. The richest ground is the most dangerous.
-- **Every plot has exactly one entrance, 4 tiles wide.** A wall in the middle keeps the Ravager out and leaves a 1-tile gap on each side for a Warden.
-- **A gold plot's entrance faces the Den**, with the gold far from it. The Ravager never has to walk around to get in.
-- More plots than Wardens. Wardens may share a plot, at a cost ([game-design.md](game-design.md) 4.4).
+- **Gold crystals are in the plots nearest the Pit** and give Moles twice as much. The richest ground is the most dangerous.
+- **Every plot has exactly one entrance, 4 tiles wide.** A wall in the middle keeps the Fiend out and leaves a 1-tile gap on each side for a Gnome.
+- **A gold plot's entrance faces the Pit**, with the gold far from it. The Fiend never has to walk around to get in.
+- More plots than Gnomes. Gnomes may share a plot, at a cost ([game-design.md](game-design.md) 4.4).
 
-The script checks, for every plot: the Ravager can reach it, a wall in the entrance keeps the Ravager out, a Warden can still slip past it, there is room to build, and it is within reach during the head start. No gold plot may be a longer walk from the Den than the typical plot.
+The script checks, for every plot: the Fiend can reach it, a wall in the entrance keeps the Fiend out, a Gnome can still slip past it, there is room to build, and it is within reach during the head start. No gold plot may be a longer walk from the Pit than the typical plot.
 
 | Map | Size (tiles) | Plots | Gold | Shapes | Players | Feel |
 |---|---|---|---|---|---|---|
@@ -37,6 +37,6 @@ The script checks, for every plot: the Ravager can reach it, a wall in the entra
 
 - Are gold plots worth the danger, or does nobody take them?
 - Can one wall in the single entrance turn a plot into an unbeatable turtle?
-- Are the lanes wide enough for towers and a fleeing Warden to matter?
+- Are the lanes wide enough for towers and a fleeing Gnome to matter?
 - Is room for 4x4 buildings enough? Every plot on the current maps fits at least 6, but the script does not check this.
 - No map has been played.

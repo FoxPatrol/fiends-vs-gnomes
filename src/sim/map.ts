@@ -17,14 +17,14 @@ export function loadMap(index: number): World {
   const rows = readFileSync(file + '.txt', 'utf8')
     .trim()
     .split(/\r?\n/)
-  const { den, sites } = JSON.parse(readFileSync(file + '.json', 'utf8'))
+  const { den: pit, sites } = JSON.parse(readFileSync(file + '.json', 'utf8'))
   const w: World = {
     name,
     rows,
     heights: [],
     w: rows[0].length,
     h: rows.length,
-    den: { x: den[0], y: den[1], size: den[2] },
+    pit: { x: pit[0], y: pit[1], size: pit[2] },
     plots: [],
     spawns: [],
     mines: [],
@@ -224,11 +224,4 @@ export class Grid {
     for (let i = best; i !== start; i = via[i]) path.push({ x: i % w, y: Math.floor(i / w) })
     return { path: path.reverse(), score: score / 10 }
   }
-}
-
-export function heightAt(world: World, point: Point) {
-  const x = Math.max(0, Math.min(world.w - 1, Math.floor(point.x)))
-  const y = Math.max(0, Math.min(world.h - 1, Math.floor(point.y)))
-  const tile = world.heights[y]?.[x] ?? '.'
-  return tile === 'H' ? 2 : tile === 'R' ? 1 : 0
 }

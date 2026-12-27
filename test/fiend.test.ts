@@ -2,22 +2,22 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { Ravager } from '../src/client/ravager.ts'
+import { Fiend } from '../src/client/fiend.ts'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 import { hz, start } from '../src/shared/balance.ts'
 import { mid } from '../src/shared/model.ts'
 
-test('Ravager rig walks, swings at a real gate, pauses and returns to idle', async () => {
+test('Fiend rig walks, swings at a real gate, pauses and returns to idle', async () => {
   const file = await readFile(new URL('../src/client/models/ravager.glb', import.meta.url))
   const asset = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
   assert.deepEqual(asset.animations.map((a) => a.name).sort(), ['Hit', 'Idle', 'Walk'])
-  const actor = new Ravager(asset)
+  const actor = new Fiend(asset)
   const thigh = actor.model.getObjectByName('ThighL')!
   const shoulder = actor.model.getObjectByName('ShoulderL')!
   const game = new Game(
     loadMap(0),
-    { map: 0, wardens: 1, support: 'Snare', mobility: 'Blink', hunt: true },
+    { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: true },
     49,
   )
   for (const player of game.players) player.bot = false
@@ -25,17 +25,17 @@ test('Ravager rig walks, swings at a real gate, pauses and returns to idle', asy
   Object.assign(p.unit, p.plot.stand)
   game.command(p, { action: 'build', key: 'Wall', ...p.plot.gate })
   for (let i = 0; i < start * hz; i++) game.step()
-  const draw = () => actor.update(game.view(), mid(game.rav.unit), 0, 1 / hz)
+  const draw = () => actor.update(game.view(), mid(game.fiend.unit), 0, 1 / hz)
   draw()
-  game.command(game.rav, { action: 'move', ...p.plot.stand })
+  game.command(game.fiend, { action: 'move', ...p.plot.stand })
   let walked = false
-  for (let i = 0; i < 10 * hz && !game.shots.some((s) => s.ravager); i++) {
+  for (let i = 0; i < 10 * hz && !game.shots.some((s) => s.fiend); i++) {
     game.step()
     draw()
     walked ||= Math.abs(thigh.rotation.x) > 0.1
   }
   assert.ok(walked)
-  assert.ok(game.view().shots.some((s) => s.ravager))
+  assert.ok(game.view().shots.some((s) => s.fiend))
   game.step()
   draw()
   assert.ok(Math.abs(shoulder.rotation.x) > 1)

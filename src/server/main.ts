@@ -46,7 +46,9 @@ const handle: http.RequestListener = async (req, res) => {
               ? 'model/gltf-binary'
               : file.endsWith('.mp3')
                 ? 'audio/mpeg'
-                : 'text/javascript',
+                : file.endsWith('.wav')
+                  ? 'audio/wav'
+                  : 'text/javascript',
       )
       if (file.endsWith('.html')) {
         res.setHeader('Cache-Control', 'no-store')
@@ -163,9 +165,9 @@ ws.on('connection', (client, req) => {
       if (
         !Number.isInteger(c.map) ||
         !worlds[c.map] ||
-        !Number.isInteger(c.wardens) ||
-        c.wardens < 1 ||
-        c.wardens > 7 ||
+        !Number.isInteger(c.gnomes) ||
+        c.gnomes < 1 ||
+        c.gnomes > 7 ||
         typeof c.hunt !== 'boolean' ||
         !support.includes(c.support) ||
         !mobility.includes(c.mobility)

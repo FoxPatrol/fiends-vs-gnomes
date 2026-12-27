@@ -1,9 +1,9 @@
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 
-const results = { Ravager: 0, Wardens: 0, unfinished: 0 }
+const results = { Fiend: 0, Gnomes: 0, unfinished: 0 }
 const check = process.argv.includes('--extra')
-for (const [map, wardens] of [
+for (const [map, gnomes] of [
   [0, 1],
   [0, 2],
   [0, 3],
@@ -17,16 +17,16 @@ for (const [map, wardens] of [
   for (let j = 0; j < (check ? 5 : 6); j++) {
     const g = new Game(
       w,
-      { map, wardens, hunt: true, support: 'Snare', mobility: 'Blink' },
+      { map, gnomes, hunt: true, support: 'Snare', mobility: 'Blink' },
       check ? 439799 + j * 10814037 : 4712 + j * 1815654,
     )
-    g.rav.bot = true
+    g.fiend.bot = true
     while (!g.winner && g.t < 1500) g.step()
-    if (g.winner === 'Ravager') results.Ravager++
-    else if (g.winner === 'Wardens') results.Wardens++
+    if (g.winner === 'Fiend') results.Fiend++
+    else if (g.winner === 'Gnomes') results.Gnomes++
     else results.unfinished++
     out.push([g.winner[0] || '-', Math.round(g.t)].join(''))
   }
-  console.log(w.name, wardens, out)
+  console.log(w.name, gnomes, out)
 }
 console.log(results)

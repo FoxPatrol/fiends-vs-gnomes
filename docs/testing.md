@@ -5,6 +5,7 @@ covers:
   - test/*
   - tools/match.ts
   - tools/sweep.ts
+  - tools/chromium.mjs
   - tools/browser.mjs
   - tools/roles.mjs
   - tools/multi.mjs
@@ -19,7 +20,7 @@ covers:
 
 ## Purpose
 
-Thornhold has four kinds of check. Unit tests in `test/` run the simulation and the client helpers without a browser, in about four seconds. Two bot tools play seeded matches: `tools/match.ts` traces one match, and `tools/sweep.ts` runs the balance sweep. Four browser scripts in `tools/` drive Chromium against a server that is already running. The exact commands and the rule for which check a change needs are in [AGENTS.md](../AGENTS.md#commands). This doc explains how the checks work and where they mislead.
+Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulation and the client helpers without a browser, in about four seconds. Two bot tools play seeded matches: `tools/match.ts` traces one match, and `tools/sweep.ts` runs the balance sweep. Four browser scripts in `tools/` drive Chromium against a server that is already running. The exact commands and the rule for which check a change needs are in [AGENTS.md](../AGENTS.md#commands). This doc explains how the checks work and where they mislead.
 
 ## How it works
 
@@ -29,31 +30,31 @@ Thornhold has four kinds of check. Unit tests in `test/` run the simulation and 
 
 Each test file builds its own fixtures. There is no shared helper module, so the helpers are copied between files. The setup patterns are the same in every file:
 
-1. **Build a game.** `new Game(loadMap(0), config, seed)`. `config` has the fields of `Config` in `src/shared/model.ts`: `map`, `wardens`, `hunt`, `support` and `mobility`. The seed is the third argument.
-2. **Choose the seat.** `players[0]` is the Ravager (`g.rav`). `players[1]` and up are Wardens. With `hunt: true`, the viewer is the Ravager. Players other than the viewer start as bots, so tests that send their own orders set `p.bot = false` first.
+1. **Build a game.** `new Game(loadMap(0), config, seed)`. `config` has the fields of `Config` in `src/shared/model.ts`: `map`, `gnomes`, `hunt`, `support` and `mobility`. The seed is the third argument.
+2. **Choose the seat.** `players[0]` is the Fiend (`g.fiend`). `players[1]` and up are Gnomes. With `hunt: true`, the viewer is the Fiend. Players other than the viewer start as bots, so tests that send their own orders set `p.bot = false` first.
 3. **Advance time.** Call `g.step()` once per tick, and `g.t` gives the time in seconds. The helpers loop `for (let i = 0; i < Math.round(s * hz); i++) g.step()`, where `hz` is 20 ticks per second in `src/shared/balance.ts`.
-4. **Place a unit.** Move a Warden with `Object.assign(p.unit, p.plot.stand)` and the Ravager with `Object.assign(r.unit, { x, y })`. Positions are whole tiles.
+4. **Place a unit.** Move a Gnome with `Object.assign(p.unit, p.plot.stand)` and the Fiend with `Object.assign(r.unit, { x, y })`. Positions are whole tiles.
 5. **Issue orders.** `g.command(player, { action, ... })`, the same entry point the server uses. Read results with `g.own(p, kind)`, `g.byId(id)` and `g.view()`.
 6. **Skip the opening.** `improvements.test.ts` sets `g.tick = start * hz - 1` and steps once, which moves the match past its opening (`start` is in `balance.ts`).
 7. **Hand-made maps.** `improvements.test.ts` builds a small 40 by 40 `World` literal in `arena()`, with one plot and optionally a second.
 
 The rooms tests use a fake client instead of sockets. `Client` in `test/rooms.test.ts` implements the `Peer` interface and stores what the server sends it. A `setup()` helper creates a room with three clients. Time is passed in milliseconds as an argument: `Rooms.receive`, `Rooms.disconnect` and `Rooms.tick` each take a `now` value that defaults to `Date.now()`. The tests pass explicit values to check the grace period boundary (`server.tick(60999)` and `server.tick(61000)`).
 
-The model and Ravager tests do not need a browser. They read the `.glb` file with `readFile`, parse it with `GLTFLoader.parseAsync`, and check the scene graph that `Models` or `Ravager` builds. Nothing is rendered.
+The model and Fiend tests do not need a browser. They read the `.glb` file with `readFile`, parse it with `GLTFLoader.parseAsync`, and check the scene graph that `Models` or `Fiend` builds. Nothing is rendered.
 
 ### Test files
 
 | File | Tests | What it owns |
 |---|---|---|
-| `test/game.test.ts` | 23 | Simulation rules: gates and paths, costs and income, placement, damage, repairs, towers, fog, spells, market, Den, demolition, bot match outcomes |
-| `test/improvements.test.ts` | 13 | Abilities and purchases on the hand-made arena: Snare, Blink, Recall, Shade, Hearth crowding, height and vision, damage events, motion |
-| `test/roles.test.ts` | 8 | Pre-5:00 death and revival, Shade, Thrall, Depot, carts, bot economy |
+| `test/game.test.ts` | 23 | Simulation rules: gates and paths, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
+| `test/improvements.test.ts` | 16 | Abilities and purchases on the hand-made arena: Snare, Blink, Recall, Spirit, Mint crowding, height and vision, damage events, motion |
+| `test/roles.test.ts` | 8 | Pre-5:00 death and revival, Spirit, Imp, Burrow, carts, bot economy |
 | `test/rooms.test.ts` | 8 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, host migration, expiry, rematch, public guests |
 | `test/terrain.test.ts` | 2 | Client terrain: ramps, and the placement preview agreeing with the server |
 | `test/models.test.ts` | 1 | Listed unit and building GLBs load, animate and are removed |
-| `test/ravager.test.ts` | 1 | Ravager rig: walk, swing at a gate, pause, return to idle |
+| `test/fiend.test.ts` | 1 | Fiend rig: walk, swing at a gate, pause, return to idle |
 
-The total is 56 tests, all passing on 2026-12-27.
+The total is 59 tests, all passing on 2026-12-27.
 
 ### Example: a new simulation test
 
@@ -66,8 +67,8 @@ import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 import { hz } from '../src/shared/balance.ts'
 
-test('A Warden can raise a Wall at its gate', () => {
-  const g = new Game(loadMap(0), { map: 0, wardens: 1, hunt: false, support: 'Snare', mobility: 'Blink' }, 49)
+test('A Gnome can raise a Wall at its gate', () => {
+  const g = new Game(loadMap(0), { map: 0, gnomes: 1, hunt: false, support: 'Snare', mobility: 'Blink' }, 49)
   const p = g.players[1]
   p.bot = false
   Object.assign(p.unit, p.plot.stand)
@@ -79,9 +80,9 @@ test('A Warden can raise a Wall at its gate', () => {
 
 ### Bot matches
 
-`tools/match.ts` plays one match with the Ravager as a bot. Its arguments are `map`, `wardens`, `seed` and `seconds`, in that order, with defaults `0 3 10 900`. Example: `node tools/match.ts 0 2 4712 900`. Every 400 ticks (20 game seconds), it prints one line: the time, the Ravager's position, health, gold, scout state, target, path length and items, then each Warden's buildings as the first letter of the kind and its level, separated by `/`. The last line is the winner (empty if nobody won) and the final time. The loop stops after `seconds * 20` ticks.
+`tools/match.ts` plays one match with the Fiend as a bot. Its arguments are `map`, `gnomes`, `seed` and `seconds`, in that order, with defaults `0 3 10 900`. Example: `node tools/match.ts 0 2 4712 900`. Every 400 ticks (20 game seconds), it prints one line: the time, the Fiend's position, health, gold, scout state, target, path length and items, then each Gnome's buildings as the first letter of the kind and its level, separated by `/`. The last line is the winner (empty if nobody won) and the final time. The loop stops after `seconds * 20` ticks.
 
-`tools/sweep.ts` runs through `npm run test:bots`. By default it plays 30 matches: five combinations of map and Warden count, six seeds each. `--extra` (pass it as `npm run test:bots -- --extra`) adds two combinations and uses five seeds for each of seven, which makes 35 matches. A match stops when someone wins or after 1500 game seconds. Each line of output gives the map, the Warden count, and one result per seed. A result such as `R512` means the Ravager won at 512 seconds, `W903` means the Wardens won, and `-1500` means no winner before the cap. The last line gives the counts for `Ravager`, `Wardens` and `unfinished`. The script always exits with code 0 and has no assertions, so the win split and match lengths must be read by hand. AGENTS.md asks for the win split in any balance or bot report.
+`tools/sweep.ts` runs through `npm run test:bots`. By default it plays 30 matches: five combinations of map and Gnome count, six seeds each. `--extra` (pass it as `npm run test:bots -- --extra`) adds two combinations and uses five seeds for each of seven, which makes 35 matches. A match stops when someone wins or after 1500 game seconds. Each line of output gives the map, the Gnome count, and one result per seed. A result such as `R512` means the Fiend won at 512 seconds, `W903` means the Gnomes won, and `-1500` means no winner before the cap. The last line gives the counts for `Fiend`, `Gnomes` and `unfinished`. The script always exits with code 0 and has no assertions, so the win split and match lengths must be read by hand. AGENTS.md asks for the win split in any balance or bot report.
 
 Seeds are fixed, so the same code gives the same output. Changing the order or number of `Game.random()` calls changes the results.
 
@@ -91,10 +92,10 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 
 | Script | npm script | What it covers |
 |---|---|---|
-| `tools/browser.mjs` | `test:browser` | Solo play: minimap seams, building a Hearth, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop, Blade purchase and sale, Recall) |
-| `tools/roles.mjs` | `test:browser` | Veteran difficulty, Warden and Ravager decks, cart seats and jump, Shade with Hex, Thrall health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
+| `tools/browser.mjs` | `test:browser` | Solo play: minimap seams, the follow toggle, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Blade purchase and sale, Recall) |
+| `tools/roles.mjs` | `test:browser` | Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Imp health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
 | `tools/multi.mjs` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
-| `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Warden against a Ravager: head start, inventory, a live Blade purchase seen by the Warden, victory and defeat dialogs, and a rematch on Drowned Reach |
+| `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory, a live Blade purchase seen by the Gnome, victory and defeat dialogs, and a rematch on Drowned Reach |
 
 Environment variables read by these scripts. Grep `process.env` in `tools/` to confirm the list:
 
@@ -103,7 +104,7 @@ Environment variables read by these scripts. Grep `process.env` in `tools/` to c
 - `PORT` is not read by the suites. It is read by the server (`src/server/main.ts`), and AGENTS.md uses it to start a spare server.
 - `INVITE_ORIGIN` is not read by the suites. The server reads it (`src/server/main.ts`), and it decides the invite the multiplayer suite copies.
 
-Chromium flags. `browser.mjs` and `roles.mjs` pass `--enable-unsafe-swiftshader`, which lets Chromium fall back to SwiftShader, a software WebGL renderer, so the 3D board can draw without a GPU. `multi.mjs` and `duel.mjs` pass `--disable-webgl`, so they check the DOM and game state, not the 3D picture. `roles.mjs` also adds an init script that counts `AudioBufferSourceNode.start` calls.
+Chromium flags. `browser.mjs` and `roles.mjs` start the browser through `tools/chromium.mjs::launch`: always headless and muted. In WSL it draws on the Windows graphics card, through Mesa's `d3d12` driver. It has to drop Playwright's default `--enable-unsafe-swiftshader`, or Chromium silently picks SwiftShader, a software renderer. Elsewhere it falls back to SwiftShader. `multi.mjs` and `duel.mjs` pass `--disable-webgl`, so they check the DOM and game state, not the 3D picture. `roles.mjs` also adds an init script that counts `AudioBufferSourceNode.start` calls.
 
 Timeouts are 7.5 seconds in `browser.mjs`, `roles.mjs` and `duel.mjs`, and 15 seconds in `multi.mjs`. Some waits are longer, such as up to 55 seconds for the head start in `duel.mjs`.
 
@@ -134,16 +135,17 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests and in the sweep, so rerun `npm run test:bots` after such a change.
 - Tests import a few constants from `src/shared/balance.ts` (`hz`, `start`, `spirits`, `carts`, `jump`), but many assertions hold literal costs, income and damage. A tuning change can therefore break tests that are still logically right: update the expected number, not the rule.
 - The rooms tests use explicit millisecond clocks. Within one test, keep every `receive`, `disconnect` and `tick` on one clock. A call without `now` uses the real wall clock, and that makes every timer in the test look expired.
-- The model test and the Ravager test depend on names in the GLB files: animation clips `Hit`, `Idle` and `Walk`, and bones `ThighL` and `ShoulderL` (`test/ravager.test.ts`). Renaming them in Blender breaks the tests on purpose.
+- The model test and the Fiend test depend on names in the GLB files: animation clips `Hit`, `Idle` and `Walk`, and bones `ThighL` and `ShoulderL` (`test/fiend.test.ts`). Renaming them in Blender breaks the tests on purpose.
 - The browser suites check the text the client shows (`#objective`, `#inspect`, `#deck`, `#top`, `#popup`) and collect every `pageerror`. Each suite ends by asserting that the error list is empty.
 
 ## Gotchas
 
 - **Trap: the default port is the dev port.** All four browser scripts default to `http://127.0.0.1:5173/` (`tools/browser.mjs`, `tools/roles.mjs`, `tools/multi.mjs`, `tools/duel.mjs`). That is the port of the user's own game. Always set `URL` to your own server on a spare port, as AGENTS.md shows.
 - **Trap: fixed screen positions.** The suites click fixed pixel positions, such as `page.mouse.click(683, 321)` in `tools/browser.mjs`. `tools/duel.mjs` also builds its clicks from a camera `zoom` and `tilt`. These assume a 1366 by 768 viewport, the Cinder Hollow layout and the current camera. A change to any of these moves the clicks.
+- **Trap: slow software WebGL.** On a machine without a GPU, `browser.mjs` can take a minute to reach its first building steps, and the hunt then breaks the later ones. Run it alone, or run a copy with `--disable-webgl` to check the flows without the 3D board.
 - **Trap: fixed sleeps.** `tools/browser.mjs` waits 4650, 2800 and 8100 ms with `wait(...)`. A slow machine can miss the state a step expects. Waiting for a visible state is more reliable.
-- **Trap: the sound count.** `tools/roles.mjs` asserts exactly 9 distinct mp3 responses. `src/client/sounds/` holds 10 files, but the `import.meta.glob` in `src/client/sound.ts` excludes `strike.mp3`, so 9 is the current count. Adding or excluding a sound breaks this assertion.
-- **Trap: model list is hand-kept.** `test/models.test.ts` lists 17 kinds. `src/client/models/` holds 26 GLBs. The eight missing ones are `boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine` and `ramp-beacon`. The Ravager has its own test. A new building must be added to the list by hand, or it is not tested. This is a limitation.
+- **Trap: the sound count.** `tools/roles.mjs` asserts exactly 24 distinct mp3 or wav responses: 8 mp3 (build, bolt, horn, spirit, magic, gold, cart, glade) and 16 wav (the pack). The `import.meta.glob` in `src/client/sound.ts` excludes `strike.mp3` and `gate.mp3`, so those two files are not counted. Adding or excluding a sound breaks this assertion.
+- **Trap: model list is hand-kept.** `test/models.test.ts` lists 17 kinds. `src/client/models/` holds 26 GLBs. The eight missing ones are `boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine` and `ramp-beacon`. The Fiend has its own test. A new building must be added to the list by hand, or it is not tested. This is a limitation.
 - **Trap: sweep never fails.** `tools/sweep.ts` exits 0 whatever the results. A balance problem appears only if someone reads the output.
 - **Trap: a hard-coded tick rate.** `tools/match.ts` uses the literal `20` in its loop limit and its output interval, not `hz`. If the tick rate changes, the trace runs for the wrong length. `tools/sweep.ts` uses seconds for its cap, so it is not affected.
 - **Trap: the TypeScript check skips the browser scripts.** `tsconfig.json` includes `tools/*.ts`, not `tools/*.mjs`. A typo in a browser script shows up only when the script runs against a server.
@@ -158,9 +160,12 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - **Not covered: Docker and tunnels.** `Dockerfile`, `compose.yaml` and the Cloudflare setup have no tests.
 - **Not covered: snapshot filtering.** No test checks every `Snapshot` field against `Game.view`. Only tests that read a field exercise its filter. AGENTS.md's rule about `Game.view` relies on review.
 
+- **Trap: the solo suite races the match clock.** `tools/browser.mjs` plays in real time against a bot Fiend. If drawing is slow, the match ends first and the "Defeat" dialog blocks the next click, which shows up as a timeout. On software drawing this happened in most runs. On the graphics card it passes in about 45 seconds.
+
 ## Decisions
 
 - 2026-12-27: Checks are scaled to the change. Every change runs `npm run check` and `npm test`. Visible changes add the browser suite. Rooms and server changes add the multiplayer and duel suites. Balance and bot changes add the bot sweep. Because running everything every time is slow. Rejected: running all suites on every change (chosen by the user).
+- 2026-12-27: Browser suites run headless, muted and on the graphics card. Chosen by the user, because windows and sound interrupt their work. Rejected: a visible window, which was the first way found to reach the card.
 - 2026-12-27: No formatter or linter is configured, so `.claude/hooks/format_edits.mjs` does nothing. The project had none when the hooks were set up.
 - From plan.md, date unknown: Unit tests use `node:test` and `tsc --noEmit`, built into Node and TypeScript (plan.md, section 1 and section 5). Still true.
 - From plan.md, date unknown: Headless bot matches run at full speed to find crashes and stalls and to get first win-rate numbers. They do not replace human playtests (plan.md, section 5). Still true.
@@ -174,6 +179,6 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 - [Simulation](simulation.md): the rules the unit tests check, and the determinism they depend on
 - [Server and rooms](server-and-rooms.md): the `Rooms` API, grace periods and invites that the rooms tests and multiplayer suite use
-- [Rendering](rendering.md): the models and Ravager rig that the model tests load
+- [Rendering](rendering.md): the models and Fiend rig that the model tests load
 - [Client UI](client-ui.md): the screens and text that the browser suites read
 - [AGENTS.md](../AGENTS.md#commands): the exact commands and the rule for which checks a change needs

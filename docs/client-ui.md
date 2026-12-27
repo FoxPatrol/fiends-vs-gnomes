@@ -7,6 +7,8 @@ covers:
   - src/client/rooms.ts
   - src/client/art.ts
   - src/client/sound.ts
+  - src/client/consts.ts
+  - src/shared/text.ts
   - src/client/*.css
   - src/client/sounds/*
 ---
@@ -43,7 +45,7 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 
 ### Snapshots become HUD updates
 
-1. `receiveGame(msg)` receives every game message. A message with `world` starts a new board. It resets selection to `msg.seat`, or to seat 0 for a Ravager and seat 1 for a Warden in solo. Seat 0 is always the Ravager, in rooms too. It also clears the open panel.
+1. `receiveGame(msg)` receives every game message. A message with `world` starts a new board. It resets selection to `msg.seat`, or to seat 0 for a Fiend and seat 1 for a Gnome in solo. Seat 0 is always the Fiend, in rooms too. It also clears the open panel.
 2. For a snapshot, the handler keeps the previous one as `board.state`. It calls `listen` first, which plays sounds from the difference between the two snapshots.
 3. If the role, riding state, respawn or own death changed, the handler calls `cancel()` and refocuses the hero. A newly spawned cart is selected and opened in the inspection panel.
 4. `board.impacts(s)` runs, then `board.state = s`. Unless `holding` is set, `hud()` runs.
@@ -57,7 +59,7 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 - One document-level click listener finds the nearest `button` and reads its `data-act`. The value has the form `action` or `action:key`. It goes to `act()`, which splits it with `split(':')`.
 - `act()` is the only dispatcher for buttons. It handles the room-only and solo-only early returns, then runs one branch per action, then calls `hud()`. Buttons built with `onclick` instead (for example `#play`, `#create`, `#join`) bypass it.
 - `btn(id, label, hint, key, cls)` builds the markup. Its fourth argument is shown as a `<kbd>` hint.
-- Keys are handled in `window.onkeydown`. It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Arrow keys pan the camera through `board.keys`. In the build panel, the `hotkeys` string picks a building. Otherwise `qwer` picks a spell slot. Space centres the camera, Escape cancels or opens the menu, and P, J, B, F, X, U and S map to pause, jump, build, shop, sell, upgrade and stop. Enter opens team chat in a room. Right-clicks are blocked globally.
+- Keys are handled in `window.onkeydown`. It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Arrow keys pan the camera through `board.keys`. In the build panel, the `hotkeys` string picks a building. Otherwise `qwer` picks a spell slot. Space toggles camera follow, Escape cancels or opens the menu, and P, J, X, U and S map to pause, jump, sell, upgrade and stop. B opens the build panel for a Gnome and the shop for a Fiend or Imp. Enter opens team chat in a room. Right-clicks are blocked globally.
 
 Commands sent by the UI, grouped by purpose. The server accepts game actions only from the `allowed` set in `src/server/rooms.ts`. Session actions such as `start`, `speed`, `skip` and `practice` are handled in `src/server/main.ts`.
 
@@ -70,14 +72,21 @@ Commands sent by the UI, grouped by purpose. The server accepts game actions onl
 | Session | `start`, `speed`, `skip`, `practice` (solo only) |
 | Room | `settings`, `profile`, `ready`, `launch`, `chat`, `leave`, `heartbeat`, `lobby` |
 
+### Follow button and shop panel
+
+- The avatar button shows `board.follow` through `aria-pressed`. Panning, dragging or a minimap click turns follow off, and the next snapshot redraws the button. Pressing it while following only turns follow off. Pressing it otherwise reselects the hero and follows.
+- `cancel()` keeps the shop open, so moving, selecting and casting do not close it. Escape, the × button, B and a role change close it, through `cancel(true)` or the panel toggle.
+- The shop keeps one size on every tier and with any inventory. A gear line with no item at a tier leaves an empty cell, the inventory always shows `itemSlots` cells, and `.shop-grid` has fixed column widths. The equipment list in the inspection panel is padded the same way.
+- There is no "Go to plot" button. The minimap marks your suggested plot in white, and a right-click there walks to it.
+
 ### Selection, targeting and placement
 
 The `#overlay` canvas receives the pointer events. `overlay.onpointerdown` checks these cases in order:
 
 1. A middle-button press is ignored. Middle-drag pans, in `overlay.onpointermove`.
-2. A right-click cancels any active build, skill or panel first. Without one, it becomes a command for the selected unit. The order is cart drive, Mote mine, Sellsword send, attack or repair on an enemy or own building, then move.
+2. A right-click cancels any active build, skill or panel first, except the shop, which stays open. Without one, it becomes a command for the selected unit. The order is cart drive, Mole mine, Sellsword send, attack or repair on an enemy or own building, then move.
 3. With `board.build` set, a left-click sends `build` at the ghost position from `board.ghost()`. Shift keeps the mode open, and otherwise the mode is cancelled.
-4. With `board.skill` set, a left-click sends `spell` (or `cart` jump). Hex needs a visible, non-ghost Ravager under the cursor. Barrier uses the ghost position.
+4. With `board.skill` set, a left-click sends `spell` (or `cart` jump). Hex needs a visible, non-ghost Fiend under the cursor. Barrier uses the ghost position.
 5. Otherwise a left-click selects the unit under the cursor, or the crystal seam on the tile, and opens the inspection panel.
 
 Spell buttons in `act()` decide whether the spell needs a preview. Blink, Long Blink, Ward, Surge, Barrier, Rally, Scan, Hex and Snare go to `board.skill` and set `board.preview` with range, radius and target type. The range and radius values are written into `act()` itself. Long Blink and Scan are also sent from the minimap. Other spells are sent at once.
@@ -110,16 +119,17 @@ Names and chat are untrusted. The rules below keep them safe.
 ### Art (`art.ts`)
 
 - `landscape(canvas)` paints the menu backdrop with Canvas 2D, from a fixed seed. It downloads nothing. `window.onresize` calls it only while the menu is visible. In game it calls `board.resize()` instead.
-- `portrait(hunt)` returns an inline SVG string for the Warden or Ravager. The role buttons use it, and so does the HUD avatar in `deck()`.
+- `portrait(hunt)` returns an inline SVG string for the Gnome or Fiend. The role buttons use it, and so does the HUD avatar in `deck()`.
 
 ### Sound (`sound.ts`)
 
-- Cues are the `gains` keys: gate, build, bolt, horn, spirit, magic, gold and cart. Their files are loaded by `import.meta.glob` from `src/client/sounds/`, which excludes `strike.mp3`. That file is not referenced anywhere, so it is unused. `glade.mp3` is the looping music bed.
+- Cues are the `gains` keys: build, bolt, horn, spirit, magic, gold, cart, and the pack cues alarm, hunt_start, win, lose, claw_hit, building_break, tower_shot, upgrade_done, stun and error. Files are loaded by `import.meta.glob` from `src/client/sounds/`, as mp3 or wav. A file's cue is its name without extension and without a trailing `_NN`, so `claw_hit_03.wav` is a variant of `claw_hit`. `activate()` loads every variant and `play()` picks one at random. The glob excludes `strike.mp3` and `gate.mp3`; neither is referenced anywhere, and claw_hit replaced gate. `glade.mp3` is the looping music bed, not a cue.
+- The ten pack WAVs are generated from `audio-source/sfx/build.py`. Change the script, not the WAV files.
 - `AudioContext` is created only inside `activate()`. It runs on a user gesture: Start match, Create or Join, Reconnect, or the first pointerdown when resuming. Until then no sound plays.
 - The graph is: cue gain, master gain (effects volume), a `DynamicsCompressor`, then the output. Music has its own gain and is muted when `document.hidden` becomes true.
 - `play(name, delay, pitch)` returns early when muted, when the tab is hidden, or when the same cue played less than `delay` seconds ago. Each play gets a small random pitch change.
 - Volume is stored in `localStorage` as `thornhold-volume` (default 55) and music as `thornhold-music` (default 18). The sliders live in `soundSlider()`. Moving the effects slider previews a gold cue on release.
-- `listen(s, last, cam)` runs once per snapshot. It compares the two snapshots. It plays a horn on victory and at the start of the hunt, a spirit cue on role changes, a cart cue on boarding, a gate or bolt cue for hits and shots within 21 tiles of the camera, and a build cue when an own building's level rises. It also plays a gold cue on gold gains above a threshold and a magic cue when a cooldown starts. A snapshot whose `t` is lower than the last one is ignored, which covers a new match.
+- `listen(s, last, cam)` runs once per snapshot. It compares the two snapshots. It plays win or lose at the end of the match (same winner rule as `result()` in `main.ts`), hunt_start when the hunt begins, and a spirit cue on role changes. Building hits within `HEARING_RANGE` of the camera play claw_hit. A hit building that vanishes plays building_break; demolition makes no hit, so it stays silent. A hit on an own building plays alarm at any distance. Shots in range play claw_hit (Fiend), bolt (spells or Sellsword shots) or tower_shot. A hit on an own unit plays horn, a new stun plays stun when near or own, a higher `refused` plays error, and a cart cue marks boarding. A build cue marks a new own building and upgrade_done a rising level. Gold and magic cues stay as before. A snapshot whose `t` is lower than the last one is ignored, which covers a new match. Gaps and gains for these cues are in `src/client/consts.ts`.
 
 ### Minimap
 
@@ -142,7 +152,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 | Hotkey | A key check in `window.onkeydown`, and the key hint as the fourth argument of `btn()`. Check the `hotkeys` string and the `qwer` spell slots for clashes. |
 | Solo menu setting | A field in `config` and a control in `menu()` plus `index.html` `#setup`. `refresh()` saves it to `sessionStorage` `setup`. Read it on the server in the `start` handler (`src/server/main.ts`). |
 | Room setting | The `settings` object in the `Multiplayer` constructor, the control in `index.html` `#match-options`, a branch in `lobby()`, and the server `settings` parser in `src/server/rooms.ts`. |
-| Sound cue | An mp3 in `src/client/sounds/`, a name and gain in `gains`, and a `play()` call in `listen()` or the code that owns the event. |
+| Sound cue | A file in `src/client/sounds/` named `cue.mp3` or `cue_NN.wav` (the variants share the cue), a name and gain in `gains`, and a `play()` call in `listen()` or the code that owns the event. |
 | HUD region | An element in `index.html`, a call to `update(id, html)` in `hud()`, and a builder function for its HTML. |
 
 ## Key files
@@ -165,14 +175,14 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 
 - The UI never decides results. It reads `Snapshot` (`src/shared/model.ts`) and sends commands. Client-side checks such as range, cost or cooldown only shape the display. The server checks everything again.
 - `receiveGame` is the only place that stores a new snapshot in `board.state`. Compare old and new snapshots before that swap, as `listen` and the role-change check do.
-- Local UI state (`panel`, `board.build`, `board.skill`, `inspectionOpen`, `inspectedTile`, `shopTier`) is reset in several places: `cancel()`, the world branch of `receiveGame`, and the panel buttons. Check all of them when you add state, or stale controls survive a role change or a new match.
+- Local UI state (`panel`, `board.build`, `board.skill`, `inspectionOpen`, `inspectedTile`, `shopTier`) is reset in several places: `cancel()` (which keeps the shop open unless called with `true`), the world branch of `receiveGame`, and the panel buttons. Check all of them when you add state, or stale controls survive a role change or a new match.
 - The UI draws only what the snapshot contains. Inspection, minimap and sound all read the same snapshot, so hidden enemies stay hidden as long as the server filters the snapshot.
 - Names and chat are text, never HTML. See the escaping section above.
 - These storage keys are a contract. Renaming one silently drops saved state: `thornhold-volume`, `thornhold-music`, `thornhold-name`, `thornhold-active`, `thornhold-last`, `seat-<code>`, and the session keys `setup` and `room-message`.
 
 ## Gotchas
 
-- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Blade and Armour lines of `gear`, 8 matches `motes` and 11 matches `swords`, but none is derived from the arrays), the `64,000g` marrow price (the simulation has the same number), the bulk market formula `s.price * 20 + 950` (it matches the simulation's sum, but it is a copy), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
+- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Blade and Armour lines of `gear`, 8 matches `moles` and 11 matches `swords`, but none is derived from the arrays), the `64,000g` marrow price (the simulation has the same number), the bulk market formula `s.price * 20 + 950` (it matches the simulation's sum, but it is a copy), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
 - **Limitation:** `update()` parses HTML for every HUD region. This is safe only while server messages avoid player text (see Escaping).
 - **By design:** an `error` during a reconnect forgets the seat (`Multiplayer.receive`). The server answers a failed `resume` only when the room or seat no longer exists. A dropped socket sends no `error`, so it keeps retrying.
 - **Limitation:** `w` is both the Wall hotkey and the second spell slot. The build panel is checked first, so `w` means Wall while the panel is open.
@@ -182,13 +192,13 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 ## Decisions
 
 - 2026-12-27: New user-facing text goes in `src/shared/text.ts` as `TEXT.section.key`, not inline, to keep the game ready for translation. Existing inline strings move only when their text changes. The file is created with its first string. Chosen by the user. Rejected: inline strings everywhere, which is the current state.
-- 2026-12-27: New non-gameplay constants go in `src/client/consts.ts`, created when the first one is needed. Chosen by the user. Rejected: inline numbers in client files. Neither `text.ts` nor `consts.ts` exists yet. When `text.ts` is created, add it to `covers`.
+- 2026-12-27: New non-gameplay constants go in `src/client/consts.ts`, created when the first one is needed. Chosen by the user. Rejected: inline numbers in client files. `consts.ts` exists since the sound pack.
 - from plan.md, date unknown: HUD and menus are HTML and CSS over the canvas, so buttons, the shop, chat and browser accessibility come for free. Still true.
 - from plan.md, date unknown: the client only draws, with no client-side prediction in version 1. Still true as far as `main.ts` shows.
 - from plan.md, date unknown: the room seat is kept by a random token in `localStorage`, so a reconnect maps the browser back to its seat. Still true (`Multiplayer`).
 - from plan.md, date unknown: room names are escaped and chat is text only. Still true, with the limits in Escaping.
 - from plan.md, date unknown: no database and no accounts, so the browser keeps only preferences and reconnect tokens. Still true.
-- from plan.md, date unknown: 2 to 8 players with one Ravager. The lobby seat counts run 2 to 8. Still true.
+- from plan.md, date unknown: 2 to 8 players with one Fiend. The lobby seat counts run 2 to 8. Still true.
 - from plan.md, date unknown: minimap bottom-left, resources top-right. Still true. The command deck now sits beside the minimap, not bottom-centre (`#deck` in `style.css`).
 
 ## Related

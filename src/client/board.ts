@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Ravager, loadRavager } from './ravager.ts'
+import { Fiend, loadFiend } from './fiend.ts'
+import { TEXT } from '../shared/text.ts'
 import { Models, type Place } from './models.ts'
 import { Terrain, paintRamp, rampPoint, buildGrid, fitsBuilding } from './terrain.ts'
 import { buildings, start, jump, spirits } from '../shared/balance.ts'
@@ -8,6 +9,7 @@ import {
   distance,
   mid,
   overlaps,
+  seesTile,
   type Point,
   type Box,
   type BuildingHit,
@@ -19,15 +21,15 @@ import {
 const color: Record<string, string> = {
   Wall: '#ced5d1',
   Tower: '#6cdee6',
-  Hearth: '#ffb552',
+  Mint: '#ffb552',
   Market: '#ed9753',
-  Depot: '#68aafa',
+  Burrow: '#68aafa',
   Library: '#bb8ced',
   Lantern: '#ffff83',
   Hall: '#ee725e',
   Shaft: '#dcac6a',
   Granary: '#ddd68d',
-  Mote: '#5ccfff',
+  Mole: '#5ccfff',
   Sellsword: '#efede2',
   Barrier: '#ac8cff',
 }
@@ -116,20 +118,20 @@ function parts(a: Entity, pos: Point, t: number, me: number): Part[] {
         [-0.39, 0.39].map((i) => ['ball', x + i, y + side * 0.53, 0.34, 0.54, 0.67, 0.24, '#38312d'] as Part),
       ),
     ]
-  if (k === 'Shade')
+  if (k === 'Spirit')
     return [
       ['cone', x, y, 0.91, 1.1, 1.2, 1.1, '#7684da'],
       ['gem', x, y, 1.55 + 0.12 * Math.sin(5 * t), 0.96, 1.14, 0.91, '#b3f7ff'],
       ['box', x, y + 0.32, 1.56, 0.54, 0.12, 0.12, '#364c77'],
     ]
-  if (k === 'Thrall')
+  if (k === 'Imp')
     return [
       ['ball', x, y, 0.9, 1.9, 1.77, 1.67, '#722049'],
       ['box', x, y + 0.15, 1.8, 1.35, 1.02, 1.06, '#c14761'],
       ['box', x, y + 0.7, 1.89, 1, 0.18, 0.1, '#ffd66c'],
       ['cone', x, y, 2.52, 0.46, 0.88, 0.49, '#ffb56a'],
     ]
-  if (k === 'Ravager')
+  if (k === 'Fiend')
     return [
       ['ball', x, y, 1, 2.1, 2, 1.8, '#982c38'],
       ['ball', x, y + 0.2, 2, 1.3, 1.2, 1.4, '#ed5a3f'],
@@ -141,7 +143,7 @@ function parts(a: Entity, pos: Point, t: number, me: number): Part[] {
       ['pillar', x + 1.23, y + 0.6, 1.1, 0.18, 2.1, 0.18, '#553c32'],
       ['box', x + 1.23, y + 0.6, 2.1, 0.94, 0.64, 0.6, '#ac9490'],
     ]
-  if (k === 'Warden' || k === 'Sellsword')
+  if (k === 'Gnome' || k === 'Sellsword')
     return [
       ['cone', x, y, 0.6, 1.23, 1.45, 1.1, base],
       ['ball', x, y, 1.35, 0.96, 1, 0.92, k === 'Sellsword' ? stone : a.owner === me ? '#56e7ad' : '#90aaff'],
@@ -150,7 +152,7 @@ function parts(a: Entity, pos: Point, t: number, me: number): Part[] {
       ['pillar', x - 0.61, y, 1, 0.094, 1.86, 0.1, '#744425'],
       ['gem', x - 0.61, y, 2, 0.4, 0.68, 0.44, gold],
     ]
-  if (k === 'Mote') return [['gem', x, y, 0.88 + 0.15 * Math.sin(t * 5), 0.85, 0.99, 0.85, blue]]
+  if (k === 'Mole') return [['gem', x, y, 0.88 + 0.15 * Math.sin(t * 5), 0.85, 0.99, 0.85, blue]]
   const out: Part[] = [['box', x, y, 0.24, s - 0.07, 0.48, s - 0.07, base]]
   if (k === 'Wall' || k === 'Barrier') {
     out.push(
@@ -170,7 +172,7 @@ function parts(a: Entity, pos: Point, t: number, me: number): Part[] {
       ['box', x, y, 1 * h, s * 0.8, 1.25 * h, s * 0.8, stone],
       ['cone', x, y, 2 * h + 0.28, s * 1.07, 1.76 * h, s * 1.07, top, Math.PI / 4],
       ['box', x, y + s * 0.407, 0.84 * h, s * 0.28, 1, 0.14, base],
-      ['gem', x, y, 3 * h, 0.64, 1, 0.64, k === 'Hearth' ? '#ffeb92' : base],
+      ['gem', x, y, 3 * h, 0.64, 1, 0.64, k === 'Mint' ? '#ffeb92' : base],
     )
   }
   return out
@@ -195,7 +197,7 @@ export class Board {
   scene = new T.Scene()
   camera = new T.OrthographicCamera()
   renderer?: T.WebGLRenderer
-  private ravager?: Ravager
+  private fiend?: Fiend
   private disposed = false
   private models = new Models(this.scene)
   land = new T.Group()
@@ -211,21 +213,21 @@ export class Board {
   constructor(w: World) {
     this.w = w
     this.ground = new Terrain(w)
-    this.cam = mid(w.den)
+    this.cam = mid(w.pit)
     const canvas3d = canvas('terrain')
     if (canvas3d.getContext('webgl2', { antialias: true })) {
       this.renderer = new T.WebGLRenderer({ canvas: canvas3d, antialias: true })
       this.renderer.setClearColor('#102029')
-      loadRavager()
+      loadFiend()
         .then((actor) => {
           if (this.disposed) return actor.dispose()
-          this.ravager = actor
+          this.fiend = actor
           this.scene.add(actor.model)
         })
-        .catch((error) => console.warn('Using fallback Ravager', error))
+        .catch((error) => console.warn('Using fallback Fiend', error))
       for (const name of [
-        'warden', 'shade', 'thrall', 'sellsword', 'mote', 'cart',
-        'hearth', 'wall', 'tower', 'lantern', 'market', 'depot', 'library', 'hall', 'granary', 'shaft', 'barrier',
+        'gnome', 'spirit', 'imp', 'sellsword', 'mole', 'cart',
+        'mint', 'wall', 'tower', 'lantern', 'market', 'burrow', 'library', 'hall', 'granary', 'shaft', 'barrier',
         'gold-pickup', 'hunter-cache',
       ])
         this.models.load(name)
@@ -335,7 +337,7 @@ export class Board {
           ])
         }
     }
-    const center = mid(w.den)
+    const center = mid(w.pit)
     c.strokeStyle = '#ed955e'
     c.lineWidth = 1.5
     for (const r of [2.4, 4.6, 5]) {
@@ -345,7 +347,7 @@ export class Board {
     }
     for (const i of [-5, 5])
       for (const j of [-5, 5])
-        stand('den-pillar', { x: center.x + i, y: center.y + j, z: 0, turn: 0 }, [
+        stand('pit-pillar', { x: center.x + i, y: center.y + j, z: 0, turn: 0 }, [
           ['pillar', center.x + i, center.y + j, 0.88, 1.18, 1.76, 1.18, '#402c38'],
           ['gem', center.x + i, center.y + j, 2.38, 0.85, 1.5, 0.85, '#ff8338'],
         ])
@@ -504,7 +506,7 @@ export class Board {
   dispose() {
     cancelAnimationFrame(this.frame)
     this.disposed = true
-    this.ravager?.dispose()
+    this.fiend?.dispose()
     for (const mesh of this.land.children.flatMap((g) => g.children)) (mesh as T.InstancedMesh).dispose()
     this.models.dispose()
     this.actors.dispose()
@@ -583,14 +585,14 @@ export class Board {
     ctx.clearRect(0, 0, w, h)
     const corner = this.screen({ x: 0, y: 0 })
     if (!this.renderer) ctx.drawImage(this.floor, corner.x, corner.y, this.w.w * z, this.w.h * z * tilt)
-    let drewRavager = false
+    let drewFiend = false
     const modelled = new Set<number>()
     for (const a of s.units) {
       const pos = this.positions.get(a.id)!
       if (this.renderer) {
-        if (a.kind === 'Ravager' && this.ravager) {
-          this.ravager.update(s, pos, this.ground.at(pos.x, pos.y), delta, a)
-          drewRavager = true
+        if (a.kind === 'Fiend' && this.fiend) {
+          this.fiend.update(s, pos, this.ground.at(pos.x, pos.y), delta, a)
+          drewFiend = true
           continue
         }
         const height = this.ground.at(pos.x, pos.y) + (this.jumps.get(a.id)?.height ?? 0)
@@ -612,7 +614,7 @@ export class Board {
         ctx.globalAlpha = 1
       }
     }
-    if (!drewRavager && this.ravager) this.ravager.model.visible = false
+    if (!drewFiend && this.fiend) this.fiend.model.visible = false
     this.actors.finish()
     if (this.renderer) this.models.finish(s, modelled, (i, j) => this.ground.at(i, j))
     this.renderer?.render(this.scene, camera)
@@ -630,10 +632,10 @@ export class Board {
       const gradient = fc.createRadialGradient(p.x, p.y / tilt, r * 0.78, p.x, p.y / tilt, r * 1.1)
       gradient.addColorStop(0, 'black')
       gradient.addColorStop(1, 'transparent')
-      const clipped = a.height !== undefined && a.height < 2
+      const clipped = a.height < 2
       if (clipped) {
-        // Clip each sight disk to terrain at or below its observer. This leaves
-        // raised shelves in fog when a scout is looking from the low ground.
+        // Clip each sight disk to the tiles its observer sees. This leaves raised
+        // shelves in fog, past their first tiles, for a scout on the low ground.
         fc.save()
         fc.beginPath()
         const key = [Math.floor(a.x), Math.floor(a.y), a.radius.toFixed(2), a.height].join(':')
@@ -644,9 +646,7 @@ export class Board {
           const y0 = Math.max(0, Math.floor(a.y - a.radius)), y1 = Math.min(this.w.h - 1, Math.ceil(a.y + a.radius))
           for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
             const center = { x: tx + 0.5, y: ty + 0.5 }
-            const tile = this.w.heights[ty][tx]
-            const height = tile === 'H' ? 2 : tile === 'R' ? 1 : 0
-            if (distance(center, a) <= a.radius + 0.72 && height <= a.height!) tiles.push({ x: tx, y: ty })
+            if (distance(center, a) <= a.radius + 0.72 && seesTile(this.w, a.height, tx, ty)) tiles.push({ x: tx, y: ty })
           }
           if (this.sightTiles.size > 256) this.sightTiles.clear()
           this.sightTiles.set(key, tiles)
@@ -706,8 +706,8 @@ export class Board {
       ctx.lineWidth = 2
       ctx.stroke()
     }
-    const den = this.screen(mid(this.w.den))
-    if (s.t < start || distance(this.cam, mid(this.w.den)) > 6) text(den.x, den.y + 4, 'THE DEN', gold)
+    const pit = this.screen(mid(this.w.pit))
+    if (s.t < start || distance(this.cam, mid(this.w.pit)) > 6) text(pit.x, pit.y + 4, TEXT.board.pit, gold)
     for (const drop of s.drops) {
       const pt = mid({ ...drop, size: 1 }),
         p = this.screen(pt)
@@ -815,7 +815,7 @@ export class Board {
       const col = hunter(a) !== s.hunter ? red : a.owner === s.me ? green : blue
       if (this.selected === a.id) {
         ring(pos, a.size * 0.7, '#fff6b8')
-        if (a.kind === 'Shade') ring(pos, spirits.aura, '#adbeffcc')
+        if (a.kind === 'Spirit') ring(pos, spirits.aura, '#adbeffcc')
         if (a.kind === 'Tower') ring(pos, buildings.Tower[a.level - 1].range, '#ffdd9b99')
       }
       if (a.ghost) continue
@@ -824,7 +824,7 @@ export class Board {
           z *
             (0.57 * (this.jumps.get(a.id)?.height ?? 0) +
               Math.max(
-                a.size * 0.43 + (a.kind === 'Tower' ? 1.72 : a.kind === 'Ravager' ? 1.42 : 1.04),
+                a.size * 0.43 + (a.kind === 'Tower' ? 1.72 : a.kind === 'Fiend' ? 1.42 : 1.04),
                 0.57 * this.models.top(a.id) + a.size * 0.2,
               )),
         len = clamp(z * a.size, 32, 90)
@@ -838,16 +838,16 @@ export class Board {
           ? Math.ceil(wait) + 's'
           : a.id === s.me
             ? 'YOU'
-            : a.kind === 'Ravager'
-              ? 'Ravager'
-              : a.kind === 'Warden'
-                ? 'Warden ' + a.owner
+            : a.kind === 'Fiend'
+              ? TEXT.game.fiend
+              : a.kind === 'Gnome'
+                ? TEXT.board.gnome(a.owner)
                 : a.level > 1
                   ? 'Lv ' + a.level
                   : ''
       if (a.id === a.owner && a.id !== s.me && this.names[a.id]) label = this.names[a.id]
       if (a.kind === 'Cart') label = 'Cart · ' + (a.passengers?.length ?? 0)
-      if (a.kind === 'Shade' || a.kind === 'Thrall') label = (a.id === s.me ? 'YOU · ' : '') + a.kind
+      if (a.kind === 'Spirit' || a.kind === 'Imp') label = (a.id === s.me ? 'YOU · ' : '') + a.kind
       if ((a.hex ?? 0) > s.t) label = 'Hexed'
       if ((a.haste ?? 0) > s.t) label = 'Haste'
       if (a.stun > s.t) label = 'Stunned'
@@ -868,7 +868,7 @@ export class Board {
       if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (buildings[a.kind]?.[a.level]?.seconds ?? 6)])
       if (a.ready > s.t) bars.push(['ready', a.ready, '#ffc477', a.ready - (buildings[a.kind]?.[a.level - 1]?.seconds ?? 6)])
       let barY = yy + 11
-      if (a.kind === 'Hearth' && (a.incomePenalty ?? 0) > 0) {
+      if (a.kind === 'Mint' && (a.incomePenalty ?? 0) > 0) {
         text(p.x, barY + 9, '−' + Math.round(a.incomePenalty! * 100) + '% income', '#ffbc87')
         barY += 13
       }

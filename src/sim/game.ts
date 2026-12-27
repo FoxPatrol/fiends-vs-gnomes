@@ -6,21 +6,25 @@ import {
   buildings,
   gear,
   hz,
-  motes,
+  itemSlots,
+  moles,
   spells,
   start,
   swords,
   type Tier,
   type Item,
 } from '../shared/balance.ts'
+import { TEXT } from '../shared/text.ts'
 import {
   hunter,
   distance,
   gap,
+  heightAt,
   inside,
   legalGround,
   mid,
   overlaps,
+  sees,
   type Box,
   type BuildingHit,
   type CombatEvent,
@@ -35,7 +39,7 @@ import {
   type Snapshot,
   type World,
 } from '../shared/model.ts'
-import { Grid, heightAt } from './map.ts'
+import { Grid } from './map.ts'
 import { think } from './bots.ts'
 
 const dt = 1 / hz
@@ -43,7 +47,7 @@ export function structure(u: Entity) {
   return !!buildings[u.kind] || u.kind === 'Barrier'
 }
 function stat(u: Entity) {
-  return (buildings[u.kind] ?? (u.kind === 'Mote' ? motes : swords))[u.level - 1]
+  return (buildings[u.kind] ?? (u.kind === 'Mole' ? moles : swords))[u.level - 1]
 }
 function entity(id: number, owner: number, kind: string, pos: Point, size: number, max: number): Entity {
   return {
@@ -97,7 +101,7 @@ export class Player {
     return hunter(this.unit)
   }
   get waiting() {
-    return !!this.death && this.unit.kind === 'Warden'
+    return !!this.death && this.unit.kind === 'Gnome'
   }
   get active() {
     return this.unit.hp > 0 && !this.waiting && !this.respawn
@@ -106,10 +110,11 @@ export class Player {
   earned = 0
   income = 0
   mining = 0
-  scan?: Sight & { end: number }
+  scan?: Omit<Sight, 'height'> & { end: number }
   memory = new Map<number, Entity>()
   builders: number[] = []
   notice = ''
+  refused = 0
   until = 0
   scout = 0
   route: Point[] = []
@@ -140,9 +145,10 @@ export class Player {
   get boots() {
     return this.items.find((i) => i.name === 'Boots')?.level || 0
   }
-  tell(msg: string, t: number) {
+  tell(msg: string, t: number, news = false) {
     this.notice = msg
     this.until = t + 3
+    if (!news) this.refused = t
   }
   credit(n: number) {
     this.gold += n
@@ -175,7 +181,7 @@ export class Game {
   me: number
   multiplayer = false
   tick = 0
-  readonly ravHP = 500
+  readonly fiendHP = 500
   difficulty = 'Standard'
   price = 155
   winner = ''
@@ -215,9 +221,9 @@ export class Game {
       const j = 1 + Math.floor(this.random() * i)
       ;[plots[i], plots[j]] = [plots[j], plots[i]]
     }
-    for (let i = 0; i <= c.wardens; i++) {
-      const spawn = i ? w.spawns[(i - 1) % 4] : this.den()
-      const u = entity(i, i, i ? 'Warden' : 'Ravager', spawn, i ? 1 : 2, i ? 10 : this.ravHP)
+    for (let i = 0; i <= c.gnomes; i++) {
+      const spawn = i ? w.spawns[(i - 1) % 4] : this.pit()
+      const u = entity(i, i, i ? 'Gnome' : 'Fiend', spawn, i ? 1 : 2, i ? 10 : this.fiendHP)
       const abilities = i
         ? i === this.me
           ? [c.support, c.mobility]
@@ -227,7 +233,7 @@ export class Game {
       this.players[i].tactic = this.random()
       if (i) this.units.push(u)
     }
-    for (let i = 0; i < 12 * c.wardens; i++) {
+    for (let i = 0; i < 12 * c.gnomes; i++) {
       const x = Math.floor(this.random() * w.w),
         y = Math.floor(this.random() * w.h)
       if (w.rows[y][x] === '.') this.drops.push({ x, y, value: 10, cache: false })
@@ -243,14 +249,14 @@ export class Game {
   // Solo testing controls are separate from regular player orders.
   practiceTool(tool: string) {
     const player = this.players[this.me]
-    if (tool === 'Shade' || tool === 'Thrall') {
-      if (player.unit.kind !== 'Warden' || !this.players.some((q) => q.id && q !== player && !q.death))
-        return player.tell('Keep at least one other Warden alive', this.t)
-      if (tool === 'Thrall' && this.thralls >= spirits.maxThralls)
-        return player.tell('Thrall slots full', this.t)
+    if (tool === 'Spirit' || tool === 'Imp') {
+      if (player.unit.kind !== 'Gnome' || !this.players.some((q) => q.id && q !== player && !q.death))
+        return player.tell(TEXT.game.keepGnome, this.t)
+      if (tool === 'Imp' && this.imps >= spirits.maxImps)
+        return player.tell(TEXT.game.impSlotsFull, this.t)
       if (!player.death) this.defeat(player, false)
       this.revive(player, tool, true)
-    } else if (tool === 'cart' && player.unit.kind === 'Warden' && player.active && !player.riding) {
+    } else if (tool === 'cart' && player.unit.kind === 'Gnome' && player.active && !player.riding) {
       this.makeCart(player, player.unit, 1, true)
     } else if (tool === 'bots') {
       this.botsPaused = !this.botsPaused
@@ -264,14 +270,14 @@ export class Game {
   get t() {
     return this.tick / hz
   }
-  get rav() {
+  get fiend() {
     return this.players[0]
   }
-  den() {
-    return { x: this.w.den.x + 5, y: this.w.den.y + 5 }
+  pit() {
+    return { x: this.w.pit.x + 5, y: this.w.pit.y + 5 }
   }
-  atDen(p: Player) {
-    return inside(mid(p.unit), this.w.den)
+  atPit(p: Player) {
+    return inside(mid(p.unit), this.w.pit)
   }
   own(p: Player, kind?: string) {
     return this.units.filter((u) => u.owner === p.id && (!kind || u.kind === kind))
@@ -279,8 +285,8 @@ export class Game {
   byId(id?: number) {
     return this.units.find((u) => u.id === id && u.hp > 0)
   }
-  get thralls() {
-    return this.players.filter((a) => a.unit.kind === 'Thrall').length
+  get imps() {
+    return this.players.filter((a) => a.unit.kind === 'Imp').length
   }
   defeat(p: Player, reward = true) {
     p.order = undefined
@@ -290,7 +296,7 @@ export class Game {
       if (cart) disembark(this, cart, p.id)
     }
     for (const a of this.own(p)) this.remove(a)
-    if (p.unit.kind === 'Shade' || p.unit.kind === 'Thrall') {
+    if (p.unit.kind === 'Spirit' || p.unit.kind === 'Imp') {
       p.respawn = this.t + spirits.respawn
     } else {
       p.death = Math.max(this.t, dt)
@@ -300,31 +306,31 @@ export class Game {
         p.spells = []
         if (this.t >= start && this.players.some((q) => q.id && !q.death && q.active) && reward) {
           const bounty = eliminationGold(this.players.length - 1)
-          this.rav.credit(bounty)
-          this.rav.tell('Warden eliminated · +' + bounty + ' gold', this.t)
+          this.fiend.credit(bounty)
+          this.fiend.tell(TEXT.game.eliminated(bounty), this.t, true)
         }
       }
     }
   }
   revive(p: Player, role: string, practice = false) {
-    if (role !== 'Shade' && role !== 'Thrall') return
+    if (role !== 'Spirit' && role !== 'Imp') return
     const first = p.waiting
     if (first) {
       if (this.t < spirits.unlock && !practice) return p.tell('Choose your side from 5:00', this.t)
-      if (role === 'Thrall' && this.thralls >= spirits.maxThralls)
-        return p.tell('Both Thrall slots are taken', this.t)
-      p.spells = role === 'Thrall' ? ['Recall'] : ['Hex', 'Veil', 'Surge', 'Haste']
+      if (role === 'Imp' && this.imps >= spirits.maxImps)
+        return p.tell(TEXT.game.bothImpSlots, this.t)
+      p.spells = role === 'Imp' ? ['Recall'] : ['Hex', 'Veil', 'Surge', 'Haste']
       p.cooldown = {}
-      p.gold = role === 'Thrall' ? 40 : 0
+      p.gold = role === 'Imp' ? 40 : 0
       p.memory.clear()
     } else if (!p.respawn || p.respawn > this.t || role !== p.unit.kind) return
     const ally = this.players.find((q) => q.id && !q.death && q.active)
     if (!ally) return
-    const shade = role === 'Shade'
-    const spawn = shade ? this.den() : this.den()
-    const max = shade ? spirits.shadeHP : spirits.thrallHP + p.bonus('Heart')
-    p.unit = entity(p.id, p.id, role, spawn, shade ? 1 : 2, max)
-    if (shade) {
+    const spirit = role === 'Spirit'
+    const spawn = spirit ? this.pit() : this.pit()
+    const max = spirit ? spirits.spiritHP : spirits.impHP + p.bonus('Heart')
+    p.unit = entity(p.id, p.id, role, spawn, spirit ? 1 : 2, max)
+    if (spirit) {
       p.unit.hidden = this.t + 10
       p.unit.stealthUntil = this.t + 10
       p.unit.stealthKind = 'Spawn'
@@ -358,7 +364,7 @@ export class Game {
   sight(p: Player): Sight[] {
     if (p.hunter) {
       const areas: Sight[] = []
-      if (this.t < start) areas.push({ ...mid(this.w.den), radius: 7 })
+      if (this.t < start) areas.push({ ...mid(this.w.pit), radius: 7, height: heightAt(this.w, mid(this.w.pit)) })
       for (const q of this.players) {
         if (!q.hunter || !q.active || (!q.id && this.t < start)) continue
         const radius =
@@ -386,16 +392,20 @@ export class Game {
         !this.units.some((a) => a.kind === 'Lantern' && a.ready <= this.t && distance(mid(a), center) <= 10))
     )
       return false
-    return areas.some((a) => distance(a, center) <= a.radius && (a.height ?? heightAt(this.w, a)) >= heightAt(this.w, center))
+    return areas.some((a) => sees(this.w, a, u))
   }
   free(b: Box) {
     return legalGround(this.w, b) && !this.units.some((u) => overlaps(u, b))
   }
   order(p: Player, goal: Box, action = 'Moving', target?: number) {
-    p.walk = 0
-    p.unit.motion = undefined
+    // Keep the step in progress, or every click would snap the unit back to its tile.
+    const step = p.unit.motion && p.order?.path[0]
+    if (!step) {
+      p.walk = 0
+      p.unit.motion = undefined
+    }
     p.unit.repairing = undefined
-    p.order = { goal, action, target, path: [], version: -1 }
+    p.order = { goal, action, target, path: step ? [step] : [], version: -1 }
   }
   command(p: Player, c: Command) {
     if (this.winner) return
@@ -420,13 +430,13 @@ export class Game {
     if (action === 'give') {
       const friend = this.players[c.id ?? -1]
       if (!friend || friend === p || !friend.active || friend.hunter !== p.hunter || t < 10) return
-      if (p.hunter ? friend.unit.kind !== 'Thrall' : u.kind !== 'Warden' || friend.unit.kind !== 'Warden')
+      if (p.hunter ? friend.unit.kind !== 'Imp' : u.kind !== 'Gnome' || friend.unit.kind !== 'Gnome')
         return
       const amount = key === 'gold' ? 100 : key === 'resource' ? (p.hunter ? 1 : 10) : 0
       if (!amount || !p.pay({ g: key === 'gold' ? amount : 0, c: key === 'resource' ? amount : 0 }, t)) return
       if (key === 'gold') friend.gold += amount
       else friend.crystal += amount
-      p.tell('Sent supplies to ' + friend.unit.kind + ' ' + friend.id, t)
+      p.tell('Sent supplies to ' + friend.unit.kind + ' ' + friend.id, t, true)
       return
     }
     if (action === 'stop') {
@@ -441,7 +451,7 @@ export class Game {
     }
     if (action === 'target' && obj && this.visible(p, obj)) {
       if (p.hunter && !hunter(obj)) this.order(p, obj, 'Attacking', obj.id)
-      if (u.kind === 'Warden' && structure(obj)) this.order(p, obj, 'Repairing', obj.id)
+      if (u.kind === 'Gnome' && structure(obj)) this.order(p, obj, 'Repairing', obj.id)
       return
     }
     if (action === 'spell' && p.spells.includes(key)) {
@@ -458,7 +468,7 @@ export class Game {
           break
         case 'Prowl':
         case 'Veil':
-          if (u.kind === 'Shade') cd = 45
+          if (u.kind === 'Spirit') cd = 45
           u.hidden = t + 10
           u.stealthKind = key
           u.stealthStart = t
@@ -478,13 +488,13 @@ export class Game {
           break
         case 'Hex':
         case 'Snare': {
-          const r = this.rav
+          const r = this.fiend
           if (t < start) return
           if (key === 'Hex') {
             const target = this.byId(c.id)
             if (!target || target.id !== r.unit.id || !this.visible(p, target) || !reach(target, 6))
-              return fail('Select the visible Ravager within 6 tiles')
-            if (r.immune > t) return fail('Ravager is immune')
+              return fail(TEXT.game.selectFiend)
+            if (r.immune > t) return fail(TEXT.game.fiendImmune)
             const aimed = mid(target)
             u.cast = { key, start: t, end: t + 1, target: target.id, x: aimed.x, y: aimed.y }
           } else {
@@ -515,8 +525,8 @@ export class Game {
           break
         }
         case 'Rally':
-          if (!obj?.owner || obj.kind !== 'Warden' || obj === u || !reach(obj, 40))
-            return fail('Target an allied Warden within 40 tiles')
+          if (!obj?.owner || obj.kind !== 'Gnome' || obj === u || !reach(obj, 40))
+            return fail(TEXT.game.targetGnome)
           u.x = obj.x
           u.y = obj.y
           p.order = undefined
@@ -534,14 +544,14 @@ export class Game {
       p.cooldown[key] = t + cd
       return
     }
-    if (u.kind === 'Shade') return
+    if (u.kind === 'Spirit') return
     if (p.hunter) {
-      if (!this.atDen(p)) return fail('Return to the Den to trade')
+      if (!this.atPit(p)) return fail(TEXT.game.returnPit)
       if (action === 'marrow' && p.pay({ g: 64000, c: 0 }, t)) p.crystal++
       if (action === 'buy' && Object.hasOwn(gear, key)) {
         const item = gear[key][tier - 1]
         if (!item) return
-        if (p.items.length >= 6) return fail('Inventory full')
+        if (p.items.length >= itemSlots) return fail('Inventory full')
         if (
           p.items.some(
             (i) =>
@@ -558,7 +568,7 @@ export class Game {
         p.gold += item.g
         p.crystal += item.c
       }
-      u.max = (p.id ? spirits.thrallHP : this.ravHP) + p.bonus('Heart')
+      u.max = (p.id ? spirits.impHP : this.fiendHP) + p.bonus('Heart')
       u.hp = action === 'buy' ? u.max : Math.min(u.hp, u.max)
       return
     }
@@ -575,10 +585,10 @@ export class Game {
       if (!b) return
       const box = { ...pos, size: b.size }
       if (distance(mid(box), mid(u)) > 8) return fail('Move within 8 tiles to build')
-      if (!this.free(box)) return fail('Blocked ground or too close to the Den')
-      if (this.own(p, key).length >= ({ Hearth: 1, Depot: 1, Granary: 3 }[key] ?? Infinity))
+      if (!this.free(box)) return fail(TEXT.game.blockedPit)
+      if (this.own(p, key).length >= ({ Mint: 1, Burrow: 1, Granary: 3 }[key] ?? Infinity))
         return fail(key + ' limit reached')
-      if (key === 'Shaft' && !(p.builders[0] <= t)) return fail('Train a shaft builder at the Depot')
+      if (key === 'Shaft' && !(p.builders[0] <= t)) return fail(TEXT.game.trainBurrow)
       if (!allowed(b)) return
       const a = entity(this.nextId++, p.id, key, pos, b.size, b.hp)
       if (key === 'Shaft') {
@@ -591,7 +601,7 @@ export class Game {
       return
     }
     if (!obj || obj.owner !== p.id) return
-    if (action === 'mine' && obj.kind === 'Mote' && valid && '*$'.includes(this.w.rows[pos.y][pos.x])) {
+    if (action === 'mine' && obj.kind === 'Mole' && valid && '*$'.includes(this.w.rows[pos.y][pos.x])) {
       this.mine(obj, pos)
       return
     }
@@ -622,24 +632,24 @@ export class Game {
       if (key === 'buy' && p.pay({ g: buy, c: 0 }, t)) {
         p.crystal += 10 * lots
         this.price += 5 * lots
-        this.event('buy', mid(obj), '+' + 10 * lots + 'c -' + buy + 'g', undefined, 'wardens')
+        this.event('buy', mid(obj), '+' + 10 * lots + 'c -' + buy + 'g', undefined, 'gnomes')
       }
       if (key === 'sell' && p.pay({ g: 0, c: 10 * lots }, t)) {
         p.gold += sell
         this.price = Math.max(30, this.price - 5 * lots)
-        this.event('sell', mid(obj), '-' + 10 * lots + 'c +' + sell + 'g', undefined, 'wardens')
+        this.event('sell', mid(obj), '-' + 10 * lots + 'c +' + sell + 'g', undefined, 'gnomes')
       }
     }
     if (action === 'train') {
-      if (obj.kind === 'Depot' && key === 'Cart') return this.makeCart(p, obj, tier)
-      if (obj.kind === 'Depot' && key === 'Builder') {
+      if (obj.kind === 'Burrow' && key === 'Cart') return this.makeCart(p, obj, tier)
+      if (obj.kind === 'Burrow' && key === 'Builder') {
         if (p.builders.length >= 5) return fail('Builder limit reached')
         if (p.pay({ g: 0, c: 1 }, t)) p.builders.push(t + 5)
         return
       }
-      const mining = key === 'Mote'
-      if (mining ? obj.kind !== 'Depot' : key !== 'Sellsword' || obj.kind !== 'Hall') return
-      const b = (mining ? motes : swords)[tier - 1]
+      const mining = key === 'Mole'
+      if (mining ? obj.kind !== 'Burrow' : key !== 'Sellsword' || obj.kind !== 'Hall') return
+      const b = (mining ? moles : swords)[tier - 1]
       if (!b) return
       if (
         this.own(p, key).length >=
@@ -651,7 +661,7 @@ export class Game {
             .filter((a) => distance(a, obj) < 26)
             .sort((a, b) => distance(a, obj) - distance(b, obj))[0]
         : u
-      if (!dest) return fail('Build a Depot closer to crystals')
+      if (!dest) return fail(TEXT.game.buildBurrow)
       if (!p.pay(b, t)) return
       // Spawn outside the training building, leaving the hero selectable.
       const spawns: Point[] = []
@@ -669,11 +679,16 @@ export class Game {
   demolish(obj: Entity) {
     const p = this.players[obj.owner],
       tree = buildings[obj.kind]
+    let gold = 0,
+      crystal = 0
     for (const b of tree.slice(obj.kind === 'Shaft' ? obj.level - 1 : 0, obj.level + (obj.finish ? 1 : 0))) {
-      p.gold += b.g
-      p.crystal += b.c
+      gold += b.g
+      crystal += b.c
     }
-    if (obj.kind === 'Hearth' && obj.level > 1)
+    p.gold += gold
+    p.crystal += crystal
+    this.event('sell', mid(obj), TEXT.combat.refund(gold, crystal), undefined, 'gnomes')
+    if (obj.kind === 'Mint' && obj.level > 1)
       this.drops.push({ ...mid(obj), value: 25 * 2 ** (obj.level - 2), cache: true })
     this.remove(obj)
   }
@@ -714,7 +729,7 @@ export class Game {
         })
       p.credit(loss)
       const owner = this.players[b.owner]
-      owner.tell(b.kind + (b.hp ? ' under attack!' : ' destroyed!'), this.t)
+      owner.tell(b.kind + (b.hp ? ' under attack!' : ' destroyed!'), this.t, true)
     }
   }
   moveSpeed(p: Player) {
@@ -748,9 +763,14 @@ export class Game {
     }
     const dest = target ?? o.goal
     if (o.version !== this.grid.version || o.lastX === undefined || o.lastY === undefined || distance(dest, { x: o.lastX, y: o.lastY }) >= 1) {
-      const route = this.grid.path(u, dest, !!target)
+      // Finish a step in progress, then turn. Turning mid-step would jump sideways.
+      const step = u.motion && o.path[0] && !this.grid.blockedStep(u, o.path[0]) ? o.path[0] : undefined
+      const from = step ? { ...step, size: u.size } : u
+      const route = this.grid.path(from, dest, !!target)
       // If a wall seals the destination, follow the unobstructed route up to the breach.
-      o.path = route.score && p.hunter ? this.grid.path(u, dest, !!target, true).path : route.path
+      o.path = route.score && p.hunter ? this.grid.path(from, dest, !!target, true).path : route.path
+      if (step) o.path.unshift(step)
+      else if (u.motion) p.walk = 0
       o.version = this.grid.version
       o.lastX = dest.x
       o.lastY = dest.y
@@ -800,7 +820,7 @@ export class Game {
       u.facing = { x: mid(target).x - mid(u).x, y: mid(target).y - mid(u).y }
       if (p.silent <= t) u.hidden = 0
       this.hurt(p, target, 5 + p.bonus('Blade'))
-      this.shots.push({ a: mid(u), b: mid(target), hunt: true, t, ravager: u.kind === 'Ravager', speed: 20 })
+      this.shots.push({ a: mid(u), b: mid(target), hunt: true, t, fiend: u.kind === 'Fiend', speed: 20 })
       const delay = 1.5 / (1 + p.bonus('Gloves') / 100)
       p.attackAt = t + delay + Math.min(delay, Math.max(0, ((u.hex ?? 0) - t) / 2))
     }
@@ -809,7 +829,7 @@ export class Game {
     if (this.winner) return
     this.tick++
     const t = this.t,
-      r = this.rav
+      r = this.fiend
     if (this.tick === start * hz) this.units.push(r.unit)
     if (this.hits.length) this.hits = this.hits.filter((hit) => t - hit.t < 0.8)
     this.shots = this.shots.filter((s) => s.impactAt === undefined ? t - s.t < distance(s.a, s.b) / (s.speed || 20) + 0.15 : t - s.impactAt < 0.15)
@@ -829,7 +849,7 @@ export class Game {
       if (p.waiting && p.bot && !this.botsPaused && t >= spirits.unlock)
         this.command(p, {
           action: 'revive',
-          key: this.thralls < spirits.maxThralls && this.random() < 0.65 ? 'Thrall' : 'Shade',
+          key: this.imps < spirits.maxImps && this.random() < 0.65 ? 'Imp' : 'Spirit',
         })
     }
     for (const p of this.players) {
@@ -842,7 +862,7 @@ export class Game {
         const cast = u.cast
         u.cast = undefined
         if (cast.key === 'Recall') {
-          Object.assign(u, this.den())
+          Object.assign(u, this.pit())
           p.order = undefined
         } else if (cast.key === 'Blink' || cast.key === 'Long Blink') {
           const point = { x: cast.x ?? u.x, y: cast.y ?? u.y }
@@ -860,10 +880,10 @@ export class Game {
             this.shots.push({ a: mid(u), b: aim, hunt: false, t, spell: 'Snare', speed: 10 })
           } else {
             const target = this.byId(cast.target)
-            if (target && target.hp > 0 && this.rav.immune <= t && this.visible(p, target)) {
+            if (target && target.hp > 0 && this.fiend.immune <= t && this.visible(p, target)) {
               target.hex = t + 6
-              this.rav.attackAt += Math.max(0, this.rav.attackAt - t)
-              this.rav.immune = t + 6 + Math.max(0, this.rav.boots - 1) * 0.5 + this.rav.bonus('Cloak')
+              this.fiend.attackAt += Math.max(0, this.fiend.attackAt - t)
+              this.fiend.immune = t + 6 + Math.max(0, this.fiend.boots - 1) * 0.5 + this.fiend.bonus('Cloak')
               this.event('damage', mid(target), 'Hexed', target.id)
             }
           }
@@ -878,27 +898,27 @@ export class Game {
         if (t - u.hit > 5) {
           const before = u.hp
           u.hp = Math.min(u.max, u.hp + dt)
-          if (this.atDen(p) && u.hp > before) this.recordHeal(p, u, u.hp - before)
+          if (this.atPit(p) && u.hp > before) this.recordHeal(p, u, u.hp - before)
         }
       } else {
         p.income = 1
         const before = u.hp
-        u.hp = Math.min(u.max, u.hp + dt * (p.bonus('Salve') + (this.atDen(p) ? u.max * 0.1 : 0)))
-        if (this.atDen(p) && u.hp > before) this.recordHeal(p, u, u.hp - before)
+        u.hp = Math.min(u.max, u.hp + dt * (p.bonus('Salve') + (this.atPit(p) ? u.max * 0.1 : 0)))
+        if (this.atPit(p) && u.hp > before) this.recordHeal(p, u, u.hp - before)
       }
       if (p.bot && !this.botsPaused && p.nextThink <= t) {
         think(this, p)
         p.nextThink = t + 0.5
       }
-      if (p.hunter && !p.order && p.unit.kind === 'Ravager') {
-        const nearby = this.players.slice(1).filter((q) => q.active && q.unit.kind === 'Warden' && this.visible(p, q.unit) && distance(mid(u), mid(q.unit)) <= 12)
+      if (p.hunter && !p.order && p.unit.kind === 'Fiend') {
+        const nearby = this.players.slice(1).filter((q) => q.active && q.unit.kind === 'Gnome' && this.visible(p, q.unit) && distance(mid(u), mid(q.unit)) <= 12)
           .sort((a, b) => distance(mid(u), mid(a.unit)) - distance(mid(u), mid(b.unit)))[0]
         if (nearby) this.order(p, nearby.unit, 'Attacking', nearby.unit.id)
       }
       this.move(p, repairs)
       this.drops = this.drops.filter((d) => {
         if (
-          u.kind !== 'Shade' &&
+          u.kind !== 'Spirit' &&
           d.cache === p.hunter &&
           distance(mid(u), { x: d.x + 0.5, y: d.y + 0.5 }) < 1.6
         ) {
@@ -912,8 +932,8 @@ export class Game {
       r.unit.hidden <= t ||
       this.units.some((a) => a.kind === 'Lantern' && a.ready <= t && distance(mid(a), mid(r.unit)) <= 10)
     const targets = this.units.filter((a) => hunter(a) && (a !== r.unit || detected))
-    const shades = this.units.filter((a) => a.kind === 'Shade' && a.hp > 0)
-    const aura = (a: Entity) => (shades.some((v) => distance(mid(a), mid(v)) <= spirits.aura) ? 1.1 : 1)
+    const allSpirits = this.units.filter((a) => a.kind === 'Spirit' && a.hp > 0)
+    const aura = (a: Entity) => (allSpirits.some((v) => distance(mid(a), mid(v)) <= spirits.aura) ? 1.1 : 1)
     for (const a of this.units) {
       if (a.hp <= 0 || a.id === a.owner) continue
       if (a.demolishAt) {
@@ -944,10 +964,10 @@ export class Game {
       if (path?.length && this.canAdvance(a, path[0], 6)) {
         const step = path[0]
         if (!this.grid.blockedStep(a, step)) Object.assign(a, path.shift())
-        else if (a.kind === 'Mote') this.mine(a, this.workers.get(a.id)!)
+        else if (a.kind === 'Mole') this.mine(a, this.workers.get(a.id)!)
         else this.patrol.delete(a.id)
       }
-      if (a.kind === 'Mote') {
+      if (a.kind === 'Mole') {
         if (
           !path?.length &&
           this.tick % (hz * 3) === 0 &&
@@ -961,9 +981,9 @@ export class Game {
       }
       if (b.rate) {
         const crowd =
-          a.kind === 'Hearth'
+          a.kind === 'Mint'
             ? this.units.filter(
-                (v) => v.kind === 'Hearth' && v.owner !== a.owner && distance(mid(v), mid(a)) <= 12,
+                (v) => v.kind === 'Mint' && v.owner !== a.owner && distance(mid(v), mid(a)) <= 12,
               ).length
             : 0
         p.income += b.rate * boost * (1 - 0.05 * crowd)
@@ -1000,8 +1020,8 @@ export class Game {
       }
     }
     for (const a of this.units) if (a.hp <= 0) this.remove(a)
-    if (r.death) this.winner = 'Wardens'
-    else if (this.players.slice(1).every((p) => p.death)) this.winner = 'Ravager'
+    if (r.death) this.winner = 'Gnomes'
+    else if (this.players.slice(1).every((p) => p.death)) this.winner = 'Fiend'
   }
   recordHeal(p: Player, u: Entity, amount: number) {
     p.healEventAmount += amount
@@ -1014,7 +1034,16 @@ export class Game {
   view(seat = this.me): Snapshot {
     const p = this.players[seat],
       sight = this.sight(p)
-    const seen = (pt: Point) => sight.some((a) => distance(a, pt) <= a.radius && (a.height ?? heightAt(this.w, a)) >= heightAt(this.w, pt))
+    // A point on a tile border, like the middle of a 2x2 building, counts for every tile it touches.
+    const seen = (at: Point | Box) => {
+      const box = 'size' in at ? at : { x: at.x - 0.01, y: at.y - 0.01, size: 0.02 }
+      return sight.some((a) => sees(this.w, a, box))
+    }
+    // Text over a building shows whenever the building does, even if its middle is out of view.
+    const seenOn = (at: Point, id?: number) => {
+      const u = this.units.find((a) => a.id === id)
+      return seen(u && structure(u) ? u : at)
+    }
     const units = this.units.filter((u) => this.visible(p, u, sight)).map((a) => {
       const owner = this.players[a.owner]
       if (hunter(a)) {
@@ -1026,17 +1055,17 @@ export class Game {
           attackRate: 1 / (delay + hexDelay),
           armor: owner.bonus('Armour') / 100,
           moveSpeed: this.moveSpeed(owner),
-          regenRate: owner.bonus('Salve') + (this.atDen(owner) ? a.max * 0.1 : 0),
+          regenRate: owner.bonus('Salve') + (this.atPit(owner) ? a.max * 0.1 : 0),
         }
       }
-      if (a.kind === 'Warden' || a.kind === 'Shade')
+      if (a.kind === 'Gnome' || a.kind === 'Spirit')
         return { ...a, armor: 0, moveSpeed: this.moveSpeed(owner), regenRate: this.t - a.hit > 5 ? 1 : 0 }
       if (a.kind === 'Cart') return { ...a, armor: 0, moveSpeed: hz / 4 }
       if (a.kind === 'Barrier') return { ...a, armor: 0 }
       const tier = stat(a)
       const boost = a.surge > this.t ? 1.5 : 1
-      const aura = this.units.some((v) => v.kind === 'Shade' && v.hp > 0 && distance(mid(v), mid(a)) <= spirits.aura) ? 1.1 : 1
-      if (a.kind === 'Mote') {
+      const aura = this.units.some((v) => v.kind === 'Spirit' && v.hp > 0 && distance(mid(v), mid(a)) <= spirits.aura) ? 1.1 : 1
+      if (a.kind === 'Mole') {
         const mine = this.workers.get(a.id)
         const mining = mine && gap(a, { ...mine, size: 1 }) === 0
         const rich = mine && this.w.rows[mine.y][mine.x] === '$'
@@ -1046,24 +1075,24 @@ export class Game {
         return { ...a, armor: 0, moveSpeed: hz / 6, attackDamage: tier.dmg, attackRate: boost / (a.level >= 10 ? 0.2 : 1) }
       }
       if (structure(a)) {
-        const hearthCrowd = a.kind === 'Hearth' ? this.units.filter((v) => v.kind === 'Hearth' && v.owner !== a.owner && distance(mid(v), mid(a)) <= 12).length : 0
+        const mintCrowd = a.kind === 'Mint' ? this.units.filter((v) => v.kind === 'Mint' && v.owner !== a.owner && distance(mid(v), mid(a)) <= 12).length : 0
         const towerCrowd = a.kind === 'Tower' ? this.players.filter((q) => q.id && q !== owner && !q.death && distance(mid(q.unit), mid(a)) <= 12).length : 0
         return {
           ...a,
           armor: tier.armor,
           attackDamage: tier.dmg ? tier.dmg * (1 - 0.05 * towerCrowd) * aura : undefined,
           attackRate: tier.dmg ? boost / (a.level >= 13 ? 0.2 : 1) : undefined,
-          incomeRate: tier.rate ? a.ready > this.t || a.demolishAt ? 0 : tier.rate * boost * (1 - 0.05 * hearthCrowd) : undefined,
-          incomePenalty: 0.05 * hearthCrowd,
+          incomeRate: tier.rate ? a.ready > this.t || a.demolishAt ? 0 : tier.rate * boost * (1 - 0.05 * mintCrowd) : undefined,
+          incomePenalty: 0.05 * mintCrowd,
         }
       }
       return a
     })
     if (p.hunter) {
-      for (const [id, a] of p.memory) if (seen(mid(a))) p.memory.delete(id)
+      for (const [id, a] of p.memory) if (seen(a)) p.memory.delete(id)
       for (const a of units) if (structure(a)) p.memory.set(a.id, { ...a, ghost: true })
       const current = new Set(units.map((a) => a.id))
-      for (const a of p.memory.values()) if (!seen(mid(a)) && !current.has(a.id)) units.push(a)
+      for (const a of p.memory.values()) if (!seen(a) && !current.has(a.id)) units.push(a)
     }
     return {
       t: this.t,
@@ -1071,7 +1100,7 @@ export class Game {
       role: p.unit.kind,
       hunter: p.hunter,
       respawn: p.respawn,
-      thralls: this.thralls,
+      imps: this.imps,
       riding: p.riding,
       practice: this.practice,
       botsPaused: this.botsPaused,
@@ -1081,12 +1110,12 @@ export class Game {
       units,
       sight,
       drops: this.drops.filter((d) => seen(d)),
-      hits: this.hits.filter((hit) => !p.hunter || seen(hit)),
+      hits: this.hits.filter((hit) => !p.hunter || seenOn(hit, hit.id)),
       events: this.events.filter((e) => {
         if (this.t - e.t >= 2) return false
-        if (e.team === 'wardens') return !p.hunter
+        if (e.team === 'gnomes') return !p.hunter
         if (e.team === 'hunters') return p.hunter
-        if (!seen(e)) return false
+        if (!seenOn(e, e.entityId)) return false
         const target = e.entityId === undefined ? undefined : this.units.find((a) => a.id === e.entityId) ?? this.players.find((a) => a.id === e.entityId)?.unit
         return !target || this.visible(p, target, sight)
       }),
@@ -1101,7 +1130,7 @@ export class Game {
       mining: p.mining,
       price: this.price,
       items: p.items,
-      ravagerItems: !p.hunter && units.some((a) => a.id === 0 && !a.ghost) ? this.rav.items : undefined,
+      fiendItems: !p.hunter && units.some((a) => a.id === 0 && !a.ghost) ? this.fiend.items : undefined,
       claws: p.claws,
       builders: p.builders.filter((time) => time <= this.t).length,
       damage: p.damage,
@@ -1116,8 +1145,9 @@ export class Game {
       attack: !p.hunter ? 0 : 5 + p.bonus('Blade'),
       plot: p.id ? p.plot.id : 0,
       message: p.until > this.t ? p.notice : '',
+      refused: p.refused,
       stats: this.players.map((q) => ({
-        name: q.id ? q.unit.kind + ' ' + q.id : 'Ravager',
+        name: q.id ? q.unit.kind + ' ' + q.id : TEXT.game.fiend,
         death: q.death,
         earned: this.winner ? q.earned : 0,
         damage: this.winner ? q.damage : 0,

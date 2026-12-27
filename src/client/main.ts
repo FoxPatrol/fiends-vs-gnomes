@@ -9,9 +9,10 @@ import {
   jump,
   descriptions,
   gear,
+  itemSlots,
   maps,
   mobility,
-  motes,
+  moles,
   spells,
   start,
   support,
@@ -26,6 +27,7 @@ import {
   type World,
   type Point,
 } from '../shared/model.ts'
+import { TEXT } from '../shared/text.ts'
 import { Board } from './board.ts'
 
 const el = (id: string) => document.getElementById(id)!
@@ -34,7 +36,7 @@ const dialog = el('dialog') as HTMLDialogElement
 const config: Config = {
   difficulty: 'Standard',
   map: 0,
-  wardens: 2,
+  gnomes: 2,
   hunt: false,
   support: 'Snare',
   mobility: 'Blink',
@@ -50,11 +52,11 @@ let panel = '',
   inspectedTile: Point | undefined
 let lastHero: import('../shared/model.ts').Entity | undefined
 const actions = [
-  'Hearth',
+  'Mint',
   'Wall',
   'Tower',
   'Market',
-  'Depot',
+  'Burrow',
   'Hall',
   'Library',
   'Lantern',
@@ -68,7 +70,7 @@ const price = (cost: { g: number; c: number }, item = false) =>
   [cost.g ? num(cost.g) + 'g' : '', cost.c ? num(cost.c) + (item ? 'm' : 'c') : '']
     .filter(Boolean)
     .join(' + ') || 'Free'
-function btn(id: string, label: string, hint = '', key = '', cls = '') {
+function btn(id: string, label: string, hint = '', key = '', cls = '', pressed?: boolean) {
   return (
     '<button class="' +
     cls +
@@ -76,7 +78,9 @@ function btn(id: string, label: string, hint = '', key = '', cls = '') {
     id +
     '" title="' +
     hint +
-    '">' +
+    '"' +
+    (pressed === undefined ? '' : ' aria-pressed="' + pressed + '"') +
+    '>' +
     (key ? '<kbd>' + key + '</kbd>' : '') +
     label +
     '</button>'
@@ -102,16 +106,12 @@ function menu() {
     roles.forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === config.hunt)))
     el('loadout').hidden = config.hunt
     el('powers').hidden = !config.hunt
-    el('count').textContent = String(config.wardens)
-    ;(el('minus') as HTMLButtonElement).disabled = config.wardens === 1
-    ;(el('plus') as HTMLButtonElement).disabled = config.wardens === 7
+    el('count').textContent = String(config.gnomes)
+    ;(el('minus') as HTMLButtonElement).disabled = config.gnomes === 1
+    ;(el('plus') as HTMLButtonElement).disabled = config.gnomes === 7
     el('summary').textContent = config.hunt
-      ? 'You vs ' + config.wardens + ' Warden bot' + (config.wardens === 1 ? '' : 's')
-      : 'You' +
-        (config.wardens > 1
-          ? ' + ' + (config.wardens - 1) + ' ally bot' + (config.wardens > 2 ? 's' : '')
-          : '') +
-        ' vs 1 Ravager bot'
+      ? TEXT.setup.fiendSummary(config.gnomes)
+      : TEXT.setup.gnomeSummary(config.gnomes)
     for (const id of ['support', 'mobility']) select(id).title = spells[select(id).value][1]
     sessionStorage.setItem('setup', JSON.stringify(config))
   }
@@ -124,7 +124,7 @@ function menu() {
   })
   select('map').onchange = () => {
     config.map = select('map').selectedIndex
-    config.wardens = [2, 4, 6][config.map]
+    config.gnomes = [2, 4, 6][config.map]
     refresh()
   }
   select('support').onchange = () => {
@@ -136,11 +136,11 @@ function menu() {
     refresh()
   }
   el('minus').onclick = () => {
-    config.wardens--
+    config.gnomes--
     refresh()
   }
   el('plus').onclick = () => {
-    config.wardens++
+    config.gnomes++
     refresh()
   }
   el('play').onclick = connect
@@ -154,13 +154,13 @@ function help() {
     openHelp = true
   }
   dialog.innerHTML =
-    '<h2>How to play</h2><h3>Warden</h3><p>Kill the Ravager with towers. Click <b>Go to plot</b>, then place a free Hearth for gold. Fit a Wall in the plot entrance and a Tower just inside. Buildings must be within 8 tiles of you. Leave a one-tile escape route. Hunters cannot fit.</p>' +
-    '<p>Right-click a wall to keep repairing it. Upgrade your Hearth for income, then your walls and towers. Towers stop firing during upgrades. Click a visible Ravager to inspect equipment. Selling takes two seconds. A Market unlocks higher tiers and crystal trading. Train Motes at a Depot for crystal. Right-click a seam with a Mote selected to change its mine.</p>' +
-    '<h3>Ravager</h3><p>Kill every Warden. Scout the small squares on the minimap. Right-click a unit to pursue it, or move behind its wall to break through. Each point of building damage earns one gold. Recall to heal and buy gear in the central Den. You have one life.</p>' +
-    '<h3>Second roles</h3><p>If another Warden survives, you can choose a side at 5:00. Shades buff towers and Motes within 3 tiles. Thralls hunt alongside the Ravager. Both respawn in 60s.</p>' +
-    '<h3>Carts</h3><p>Train one at a Depot. Select the cart and board or load nearby allies. Right-click ground to drive. Jump crosses obstacles and Unload releases everyone. Try these roles and carts from Menu during a solo match.</p>' +
+    TEXT.help.gnome1 + TEXT.help.findPlot + TEXT.help.gnome2 +
+    TEXT.help.gnome3 +
+    TEXT.help.fiend +
+    TEXT.help.roles +
+    TEXT.help.carts +
     '<h3>Controls</h3><p>Left-click to select or place. Right-click to move or cancel. Click the minimap to look, right-click to travel. Pan with arrows or drag with the middle mouse button. Scroll to zoom. Space follows your hero. P pauses in solo. Enter opens team chat in multiplayer. Esc closes menus.</p>' +
-    '<p>Hover over commands for requirements and ability details. The match ends when the Ravager or all Wardens die.</p>' +
+    TEXT.help.end +
     btn('close', 'Got it', '', '', 'gold')
   dialog.showModal()
 }
@@ -206,7 +206,7 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
     board.positions.clear()
     board.jumps.clear()
     board.state = undefined
-    board.cam = mid(board.w.den)
+    board.cam = mid(board.w.pit)
     board.zoom = Math.max(21, Math.min(34, innerWidth / 42))
     cancel()
     panel = ''
@@ -226,12 +226,12 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
       s.respawn !== previous.respawn ||
       s.stats[s.me].death !== previous.stats[previous.me].death)
   ) {
-    cancel()
+    cancel(true)
     board.selected = s.riding ?? s.me
     board.follow = true
     board.positions.delete(s.me)
     if (dead()) {
-      const friend = s.units.find((a) => a.kind === (s.hunter ? 'Ravager' : 'Warden'))
+      const friend = s.units.find((a) => a.kind === (s.hunter ? 'Fiend' : 'Gnome'))
       if (friend) board.focus(mid(friend))
     }
   }
@@ -254,13 +254,13 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
 function result() {
   dialog.innerHTML =
     '<div class="label">' +
-    (s.winner === (s.hunter ? 'Ravager' : 'Wardens') ? 'Victory' : 'Defeat') +
+    (s.winner === (s.hunter ? 'Fiend' : 'Gnomes') ? 'Victory' : 'Defeat') +
     ' · ' +
     time(s.t) +
     '</div><h2>' +
     s.winner +
     ' win' +
-    (s.winner === 'Ravager' ? 's' : '') +
+    (s.winner === 'Fiend' ? 's' : '') +
     '</h2>' +
     '<table><tr><th>Player</th><th>Survived</th><th>Damage</th><th>Gold earned</th></tr>' +
     s.stats
@@ -325,8 +325,8 @@ function update(id: string, html: string) {
 }
 const hero = () => s.units.find((a) => a.id === (s.riding ?? s.me))
 const selected = () => s.units.find((a) => a.id === board.selected) ?? hero()
-const dead = () => !!s.respawn || (!!s.stats[s.me].death && s.role === 'Warden')
-const builder = () => s.role === 'Warden' && !dead() && !s.riding
+const dead = () => !!s.respawn || (!!s.stats[s.me].death && s.role === 'Gnome')
+const builder = () => s.role === 'Gnome' && !dead() && !s.riding
 const cartSelected = () => selected()?.kind === 'Cart' && selected()?.owner === s.me
 function cart(key: string, pos?: Point) {
   const id = key === 'exit' ? s.riding : selected()?.id
@@ -346,30 +346,30 @@ function spiritChoice() {
     )
   if (multi.playing && wait > 0)
     return (
-      '<div class="info"><b>Afterlife</b><small>Choose Shade or Thrall in ' + time(wait) + '</small></div>'
+      '<div class="info"><b>Afterlife</b><small>' + TEXT.hud.chooseAfterlife(time(wait)) + '</small></div>'
     )
-  const shade = 'Shade<small>Support the Wardens</small>',
-    thrall = 'Thrall<small>Join the Ravager</small>'
+  const spirit = TEXT.hud.spiritLabel,
+    imp = TEXT.hud.impLabel
   return (
     '<div class="info"><b>Afterlife</b><small>' +
     (wait > 0 ? 'Unlocks in ' + time(wait) : 'Permanent choice') +
     '</small></div>' +
     btn(
-      (wait > 0 ? 'practice:' : 'revive:') + 'Shade',
-      (wait > 0 ? 'Try ' : '') + shade,
+      (wait > 0 ? 'practice:' : 'revive:') + 'Spirit',
+      (wait > 0 ? 'Try ' : '') + spirit,
       'Hex, Veil, Surge and Haste',
       '',
       'spirit',
     ) +
-    (s.thralls < spirits.maxThralls
+    (s.imps < spirits.maxImps
       ? btn(
-          (wait > 0 ? 'practice:' : 'revive:') + 'Thrall',
-          (wait > 0 ? 'Try ' : '') + thrall,
+          (wait > 0 ? 'practice:' : 'revive:') + 'Imp',
+          (wait > 0 ? 'Try ' : '') + imp,
           'Earn gold for damage, shop and recall',
           '',
-          'thrall',
+          'imp',
         )
-      : '<span>Thrall slots full</span>') +
+      : '<span>' + TEXT.game.impSlotsFull + '</span>') +
     (multi.playing ? '' : btn('again', 'Restart'))
   )
 }
@@ -383,7 +383,7 @@ function objective() {
         : 'Choose a new role below. This choice lasts until the match ends.'
   if (s.t < start && !s.me)
     return (
-      'Wardens are building. You emerge in ' +
+      TEXT.hud.gnomesBuilding +
       Math.ceil(start - s.t) +
       's. ' +
       (multi.playing ? '' : btn('skip', 'Start hunt'))
@@ -391,9 +391,9 @@ function objective() {
   if (board.skill === 'Jump')
     return 'Left-click open ground within ' + jump.range + ' tiles · Right-click to cancel'
   if (board.skill === 'Snare')
-    return 'Click ground within 6 tiles to stun the Ravager · Right-click to cancel'
+    return TEXT.hud.snareHint
   if (board.skill === 'Hex')
-    return 'Click the visible Ravager within 6 tiles · Right-click to cancel'
+    return TEXT.hud.hexHint
   if (board.build || board.skill === 'Barrier')
     return (
       (board.build || board.skill) +
@@ -418,7 +418,7 @@ function abilityBar() {
               ? s.claws + ' left'
               : key === 'Scan' && !s.items.some((item) => item.name === 'Boots' && item.level >= 8)
                 ? 'Boots 8'
-                : (s.role === 'Shade' && key === 'Veil' ? 45 : spells[key][0]) + 's CD'
+                : (s.role === 'Spirit' && key === 'Veil' ? 45 : spells[key][0]) + 's CD'
       return btn(
         'spell:' + key,
         key + '<small>' + detail + '</small>',
@@ -438,7 +438,7 @@ function inspection() {
     details.push('Health', Math.ceil(a.hp) + ' / ' + a.max + ' HP')
     if (a.armor !== undefined) details.push('Armour', Math.round(a.armor * 100) + '%')
     else if (b?.armor !== undefined) details.push('Armour', Math.round(b.armor * 100) + '%')
-    if (a.kind !== 'Ravager') {
+    if (a.kind !== 'Fiend') {
       if (a.attackDamage !== undefined) details.push('Damage', num(a.attackDamage) + ' per hit')
       else if (b?.dmg) details.push('Damage', num(b.dmg) + ' per hit')
       if (a.attackRate !== undefined && a.attackRate) details.push('Attack rate', a.attackRate.toFixed(2) + ' /s')
@@ -448,9 +448,9 @@ function inspection() {
     if (a.regenRate !== undefined) details.push('Regeneration', '+' + num(a.regenRate) + ' HP/s')
     if (a.kind === 'Sellsword') details.push('Range', swords[Math.max(0, a.level - 1)].range + ' tiles')
     const incomeRate = a.incomeRate ?? (b?.rate || undefined)
-    if (incomeRate !== undefined) details.push(a.kind === 'Hearth' || a.kind === 'Shaft' ? 'Income' : a.kind === 'Mote' ? 'Mining' : 'Rate', '+' + num(incomeRate) + (a.kind === 'Mote' ? ' crystal/s' : ' gold/s'))
-    if (a.kind === 'Hearth' && a.incomePenalty) details.push('Crowding', '−' + Math.round(a.incomePenalty * 100) + '% income')
-    if (a.kind === 'Ravager') {
+    if (incomeRate !== undefined) details.push(a.kind === 'Mint' || a.kind === 'Shaft' ? 'Income' : a.kind === 'Mole' ? 'Mining' : 'Rate', '+' + num(incomeRate) + (a.kind === 'Mole' ? ' crystal/s' : ' gold/s'))
+    if (a.kind === 'Mint' && a.incomePenalty) details.push('Crowding', '−' + Math.round(a.incomePenalty * 100) + '% income')
+    if (a.kind === 'Fiend') {
       details.push('Attack', num(a.attackDamage ?? s.attack) + ' damage' + (a.attackRate ? ' · ' + a.attackRate.toFixed(2) + '/s' : ''))
     }
     const owner = a.owner === s.me ? 'Yours' : hunter(a) === s.hunter ? 'Ally' : 'Enemy'
@@ -458,38 +458,37 @@ function inspection() {
     for (let i = 0; i < details.length; i += 2) html += '<dt>' + details[i] + '</dt><dd>' + details[i + 1] + '</dd>'
     html += '</dl>'
     if (a.owner === s.me && !dead()) {
-      if (a.kind === 'Warden') html += btn('plot', 'Go to plot')
       if (b && buildings[a.kind]?.[a.level]) html += btn('upgrade', 'Upgrade · ' + price(buildings[a.kind][a.level]))
-      if (b && a.kind !== 'Warden') html += btn('repair', 'Repair') + btn('sell', 'Sell')
-      if (['Market', 'Depot', 'Hall'].includes(a.kind)) html += btn('manage', a.kind === 'Market' ? 'Trade' : 'Train')
+      if (b && a.kind !== 'Gnome') html += btn('repair', 'Repair') + btn('sell', 'Sell')
+      if (['Market', 'Burrow', 'Hall'].includes(a.kind)) html += btn('manage', a.kind === 'Market' ? 'Trade' : 'Train')
     }
-    if (a.kind === 'Cart' && s.role === 'Warden' && !dead()) {
+    if (a.kind === 'Cart' && s.role === 'Gnome' && !dead()) {
       const seats = carts[a.level - 1].seats, used = a.passengers?.length ?? 0, wait = Math.ceil((a.jumpAt ?? 0) - s.t)
       html += '<p>' + used + ' / ' + seats + ' seats</p>'
       html += s.riding === a.id ? btn('cart:exit', 'Leave cart') : btn('cart:board', 'Board')
       if (a.owner === s.me) html += btn('cart:load', 'Load nearby') + btn('cart:unload', 'Unload all') + btn('jump', 'Jump · ' + (wait > 0 ? wait + 's' : '10 tiles')) + btn('cart:stop', 'Stop')
     }
-    if ((s.role === 'Ravager' && a.kind === 'Thrall') || (builder() && a.kind === 'Warden' && a.owner !== s.me))
+    if ((s.role === 'Fiend' && a.kind === 'Imp') || (builder() && a.kind === 'Gnome' && a.owner !== s.me))
       html += btn('give:gold', 'Send 100g') + btn('give:resource', s.hunter ? 'Send 1 marrow' : 'Send 10 crystal')
-    const gearItems = a.kind === 'Ravager' ? (a.id === s.me && s.hunter ? s.items : s.ravagerItems ?? []) : []
-    return html + (a.kind === 'Ravager' ? '<div class="inspect-items"><b>Equipment · ' + gearItems.length + ' / 6</b>' + (gearItems.map((item) => '<span>' + item.name + ' ' + item.level + ' · ' + item.label + '</span>').join('') || '<span>Empty</span>') + '</div>' : '')
+    const gearItems = a.kind === 'Fiend' ? (a.id === s.me && s.hunter ? s.items : s.fiendItems ?? []) : []
+    return html + (a.kind === 'Fiend' ? '<div class="inspect-items"><b>Equipment · ' + gearItems.length + ' / ' + itemSlots + '</b>' + gearItems.map((item) => '<span>' + item.name + ' ' + item.level + ' · ' + item.label + '</span>').join('') + ('<span>' + TEXT.hud.emptySlot + '</span>').repeat(itemSlots - gearItems.length) + '</div>' : '')
   }
   if (inspectedTile) {
     const kind = board.w.rows[inspectedTile.y]?.[inspectedTile.x]
     if (kind === '$' || kind === '*') {
       const rich = kind === '$'
-      return '<div class="inspect-head"><span class="label">Inspection</span><button data-act="inspect:close" aria-label="Close inspection">×</button></div><h2>' + (rich ? 'Yellow crystal seam' : 'Blue crystal seam') + '</h2><p>' + (rich ? 'A rich crystal deposit. Motes mine crystal here at twice the normal rate (+100%).' : 'A crystal deposit mined by Motes for crystal at the normal rate.') + '</p>'
+      return '<div class="inspect-head"><span class="label">Inspection</span><button data-act="inspect:close" aria-label="Close inspection">×</button></div><h2>' + (rich ? 'Yellow crystal seam' : 'Blue crystal seam') + '</h2><p>' + (rich ? TEXT.hud.richSeam : TEXT.hud.seam) + '</p>'
     }
   }
   return ''
 }
 function deck() {
   if (dead()) return spiritChoice()
-  const a = s.role === 'Warden' ? s.units.find((u) => u.id === s.me) ?? lastHero ?? hero() : selected()
+  const a = s.role === 'Gnome' ? s.units.find((u) => u.id === s.me) ?? lastHero ?? hero() : selected()
   if (!a)
     return (
       '<div class="info"><b>' +
-      (dead() ? 'Spectating' : 'The Den') +
+      (dead() ? 'Spectating' : TEXT.hud.pit) +
       '</b><small>' +
       board.w.name +
       '</small></div>' +
@@ -520,7 +519,7 @@ function deck() {
                     : multi.playing
                       ? escapeName(board.names[a.owner] ?? '')
                       : a.owner
-                        ? 'Warden ' + a.owner
+                        ? TEXT.board.gnome(a.owner)
                         : 'Hunter'
   let html =
     '<div class="info"><b>' +
@@ -535,14 +534,14 @@ function deck() {
     ' HP<small>' +
     info +
     '</small></div>'
-  html += btn('center', portrait(s.hunter), 'Select and follow your hero', 'Space', 'avatar')
-  if (s.role !== 'Warden' && a.kind === 'Ravager' && s.ravagerItems) {
-    const items = s.ravagerItems
+  html += btn('center', portrait(s.hunter), 'Select and follow your hero', 'Space', 'avatar', board.follow)
+  if (s.role !== 'Gnome' && a.kind === 'Fiend' && s.fiendItems) {
+    const items = s.fiendItems
     return (
       html +
-      '<div class="equipment"><b>Ravager gear · ' +
+      '<div class="equipment"><b>' + TEXT.hud.fiendGear +
       items.length +
-      ' / 6</b><div>' +
+      ' / ' + itemSlots + '</b><div>' +
       (items
         .map((i) => '<span>' + i.name + ' ' + i.level + ' <small>' + i.label + '</small></span>')
         .join('') || 'No items equipped') +
@@ -552,27 +551,25 @@ function deck() {
     )
   }
   if (a.demolishAt) return html + '<span>Demolition in progress</span>'
-  if (s.riding && s.role !== 'Warden') return html + btn('cart:exit', 'Leave cart')
-  if (s.role === 'Shade')
+  if (s.riding && s.role !== 'Gnome') return html + btn('cart:exit', 'Leave cart')
+  if (s.role === 'Spirit')
     return (
       html +
       '<span class="ability-note">Aura · +10% tower damage and mining within 3 tiles</span><div class="abilities">' +
       abilityBar() +
       '</div>'
     )
-  if ((s.role === 'Ravager' && a.kind === 'Thrall') || (builder() && a.kind === 'Warden' && !own)) {
+  if ((s.role === 'Fiend' && a.kind === 'Imp') || (builder() && a.kind === 'Gnome' && !own)) {
     html +=
       btn('give:gold', 'Send 100g') + btn('give:resource', s.hunter ? 'Send 1 marrow' : 'Send 10 crystal')
   } else if (!s.hunter) {
-    const character = s.units.find((u) => u.id === s.me) ?? hero()
-    html += btn('character', 'Character<small>' + (character ? Math.ceil(character.hp) + ' / ' + character.max + ' HP · ' + (s.order || 'Ready') : 'Warden') + '</small>', 'Inspect your character', '', 'character-select') + (builder() ? btn('plot', 'Go to plot', 'Move to your plot') : '')
     html += btn('build', 'Build', 'Choose a building', 'B', 'primary')
   } else
     html += btn(
       'shop',
-      'Den shop<small>' + s.items.length + ' / 6 slots</small>',
-      'Buy and sell items at the Den',
-      'F',
+      TEXT.hud.buy,
+      TEXT.hud.buyAtPit,
+      'B',
       'primary',
     )
   return html + '<div class="abilities">' + abilityBar() + '</div>'
@@ -617,19 +614,20 @@ function popup() {
       ).join('') +
       '</div>'
   } else if (panel === 'shop') {
-    title = 'Den shop · ' + s.items.length + '/6'
+    title = TEXT.hud.pitShop(s.items.length + '/' + itemSlots)
     body =
       '<p>' +
-      (hero() && inside(mid(hero()!), board.w.den)
+      (hero() && inside(mid(hero()!), board.w.pit)
         ? 'Sell for a full refund. Only the best Gloves and Armour count.'
-        : 'Return to the Den to buy and sell.') +
+        : TEXT.hud.returnPit) +
       '</p>' +
       levels(14) +
-      '<div class="grid">' +
+      '<div class="grid shop-grid">' +
       Object.entries(gear)
         .map(([k, line]) => {
           const item = line[shopTier - 1]
-          if (!item) return ''
+          // Keep the cell, so every tier page has the same size.
+          if (!item) return '<span></span>'
           return btn(
             'buy:' + k,
             k + ' · ' + price(item, true) + '<small>' + item.label + '</small>',
@@ -638,8 +636,8 @@ function popup() {
         })
         .join('') +
       btn('marrow', '1 marrow<small>64,000g</small>') +
-      '</div><h3>Inventory</h3><div class="grid">' +
-      (s.items
+      '</div><h3>Inventory</h3><div class="grid shop-grid">' +
+      s.items
         .map((item, i) =>
           btn(
             'sellItem:' + (i + 1),
@@ -647,11 +645,14 @@ function popup() {
             item.label,
           ),
         )
-        .join('') || 'Empty') +
+        .join('') +
+      ('<button disabled>' + TEXT.hud.emptySlot + '<small>&nbsp;</small></button>').repeat(
+        itemSlots - s.items.length,
+      ) +
       '</div>'
   } else if (panel === 'manage') {
     const a = selected()
-    if (!a || !['Market', 'Depot', 'Hall'].includes(a.kind)) return ''
+    if (!a || !['Market', 'Burrow', 'Hall'].includes(a.kind)) return ''
     title = a.kind
     if (a.kind === 'Market') {
       const sale = Array.from({ length: 20 }, (_, i) => Math.max(20, s.price - 10 - 5 * i)).reduce(
@@ -667,24 +668,24 @@ function popup() {
         btn('bulk:sell', 'Sell 200 · ' + num(sale) + 'g') +
         '</div>'
     } else {
-      const depot = a.kind === 'Depot',
-        line = depot ? motes : swords,
+      const burrow = a.kind === 'Burrow',
+        line = burrow ? moles : swords,
         b = line[shopTier - 1] ?? line[0]
       body =
         levels(line.length) +
         '<div class="row">' +
         btn(
-          'train:' + (depot ? 'Mote' : 'Sellsword'),
-          depot
-            ? 'Mote · ' + price(b) + '<small>' + b.rate + ' crystal/s</small>'
+          'train:' + (burrow ? 'Mole' : 'Sellsword'),
+          burrow
+            ? TEXT.hud.mole + ' · ' + price(b) + '<small>' + b.rate + ' crystal/s</small>'
             : 'Sellsword · ' + price(b) + '<small>' + b.dmg + ' damage · ' + b.range + ' range</small>',
         ) +
-        (depot
+        (burrow
           ? btn('train:Builder', 'Shaft builder · 1c<small>5s · ' + s.builders + ' ready</small>') +
             btn('shafts', 'Dig shaft')
           : '') +
         '</div>' +
-        (depot
+        (burrow
           ? '<h3>Transport</h3><div class="grid">' +
             carts
               .map((spec, i) =>
@@ -705,16 +706,14 @@ function hud() {
   const clock = s.t < start ? 'Head start · ' + Math.ceil(start - s.t) + 's' : 'Hunt · ' + time(s.t)
   update(
     'top',
-    '<strong>Thornhold</strong><span>' +
+    '<strong>' + TEXT.hud.title + '</strong><span>' +
       (s.botsPaused ? 'Bots idle · ' : s.practice ? 'Practice · ' : '') +
       clock +
       '</span><span>' +
-      s.remaining +
-      ' Warden' +
-      (s.remaining === 1 ? '' : 's') +
+      TEXT.hud.gnomesLeft(s.remaining) +
       '</span>' +
-      (s.role === 'Shade'
-        ? '<span class="role-tag">Shade · Support the Wardens</span>'
+      (s.role === 'Spirit'
+        ? '<span class="role-tag">' + TEXT.hud.spiritTag + '</span>'
         : '<span class="money">◆ ' +
           num(s.gold) +
           ' gold <em>+' +
@@ -749,8 +748,9 @@ function hud() {
   el('popup').hidden = !pop
   update('popup', pop)
 }
-function cancel() {
-  panel = ''
+// The shop stays open while playing; only an explicit close or a role change shuts it.
+function cancel(closeShop = false) {
+  if (closeShop || panel !== 'shop') panel = ''
   board.build = ''
   board.skill = ''
   board.preview = undefined
@@ -884,7 +884,7 @@ function act(id: string) {
       board.w.name +
       '</h2><h3>Solo testing</h3><p>Try upgrades or stop bot orders while you build. Towers and income stay active. Restart to reset.</p><div class="row">' +
       btn('practice:bots', s.botsPaused ? 'Activate bots' : 'Idle bots') +
-      (s.role === 'Shade'
+      (s.role === 'Spirit'
         ? ''
         : btn(
             'practice:funds',
@@ -895,15 +895,15 @@ function act(id: string) {
             '+10M gold<small>' + (!s.hunter ? '+3M crystal' : '+512 marrow') + '</small>',
           )) +
       '</div>' +
-      (s.role === 'Warden'
+      (s.role === 'Gnome'
         ? '<div class="row">' +
           (builder() ? btn('practice:cart', 'Try cart') : '') +
           (s.remaining > 1 || dead()
-            ? btn('practice:Shade', 'Try Shade') +
-              (s.thralls < spirits.maxThralls ? btn('practice:Thrall', 'Try Thrall') : '')
+            ? btn('practice:Spirit', TEXT.hud.trySpirit) +
+              (s.imps < spirits.maxImps ? btn('practice:Imp', TEXT.hud.tryImp) : '')
             : '') +
           '</div>' +
-          '<p>Trying a spirit retires your Warden for the match. Another Warden must survive.</p>'
+          '<p>' + TEXT.hud.retireGnome + '</p>'
         : '') +
       soundSlider() +
       '<p>Restarting or leaving ends this match.</p><div class="row">' +
@@ -940,30 +940,22 @@ function act(id: string) {
     return
   }
   if (action === 'center') {
-    cancel()
-    board.selected = s.riding ?? s.me
-    board.follow = true
-    board.cam = mid(hero() || board.w.den)
+    if (board.follow && hero()) board.follow = false
+    else {
+      cancel()
+      board.selected = s.riding ?? s.me
+      board.follow = true
+      board.cam = mid(hero() || board.w.pit)
+    }
   }
   if (action === 'focus') {
     const target = s.units.find((a) => a.id === +key)
     if (target) board.focus(mid(target))
   }
-  if (action === 'cancel') cancel()
+  if (action === 'cancel') cancel(true)
   if (action === 'inspect') {
     inspectionOpen = false
     inspectedTile = undefined
-  }
-  if (action === 'character') {
-    inspectionOpen = true
-    inspectedTile = undefined
-    board.selected = s.me
-  }
-  if (action === 'plot') {
-    const p = board.w.plots[s.plot - 1]
-    board.follow = true
-    board.selected = s.riding ?? s.me
-    move(p.stand)
   }
   if (['shop', 'build', 'manage', 'shafts'].includes(action)) {
     const old = panel
@@ -974,7 +966,7 @@ function act(id: string) {
   if (action === 'tier')
     shopTier = Math.max(
       1,
-      Math.min(panel === 'shop' ? 14 : a?.kind === 'Depot' ? 8 : 11, shopTier + Number(key)),
+      Math.min(panel === 'shop' ? 14 : a?.kind === 'Burrow' ? 8 : 11, shopTier + Number(key)),
     )
   if (action === 'place' || action === 'shaft') {
     cancel()
@@ -990,7 +982,7 @@ function act(id: string) {
       board.preview = {
         range: ({ Blink: 8, Ward: 6, Surge: 10, Barrier: 6, Hex: 6, Snare: 6 } as Record<string, number>)[key] ?? 0,
         radius: key === 'Scan' && boots >= 8 ? [13, 14, 15, 16, 19, 22, 25][boots - 8] : key === 'Barrier' ? 1 : 0,
-        target: key === 'Hex' ? 'Ravager' : ['Ward', 'Surge'].includes(key) ? 'Building' : 'Ground',
+        target: key === 'Hex' ? 'Fiend' : ['Ward', 'Surge'].includes(key) ? 'Building' : 'Ground',
       }
       el('overlay').style.cursor = 'crosshair'
     } else send('spell', { key })
@@ -1051,7 +1043,7 @@ window.onkeydown = (e) => {
   else if (k === 'p') act('pause')
   else if (k === 'j' && cartSelected()) act('jump')
   else if (k === 'b' && builder()) act('build')
-  else if (k === 'f' && s.hunter && !dead()) act('shop')
+  else if (k === 'b' && s.hunter && !dead()) act('shop')
   else if (k === 'x') act('sell')
   else if (k === 'u') act('upgrade')
   else if (k === 's') cartSelected() ? cart('stop') : send('stop')
@@ -1079,13 +1071,13 @@ overlay.onpointerdown = (e) => {
     a = selected()
   if (e.button === 2) {
     if (!s.speed) return
-    if (board.skill || board.build || panel) {
+    if (board.skill || board.build || (panel && panel !== 'shop')) {
       cancel()
       hud()
       return
     }
     if (cartSelected()) cart('drive', tile)
-    else if (a?.owner === s.me && a.kind === 'Mote') send('mine', { id: a.id, ...tile })
+    else if (a?.owner === s.me && a.kind === 'Mole') send('mine', { id: a.id, ...tile })
     else if (a?.owner === s.me && a.kind === 'Sellsword') send('send', { id: a.id, ...tile })
     else if (obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && buildings[obj.kind])))
       send('target', { id: obj.id })
@@ -1099,7 +1091,7 @@ overlay.onpointerdown = (e) => {
     if (!s.speed) return
     if (board.skill === 'Jump') cart('jump', tile)
     else {
-      if (board.skill === 'Hex' && (!obj || obj.kind !== 'Ravager' || obj.ghost)) return
+      if (board.skill === 'Hex' && (!obj || obj.kind !== 'Fiend' || obj.ghost)) return
       const target = obj
       send('spell', { key: board.skill, id: board.skill === 'Snare' ? undefined : target?.id, ...(board.skill === 'Barrier' ? board.ghost() : tile) })
     }

@@ -5,12 +5,12 @@ import { Grid, loadMap } from '../src/sim/map.ts'
 import { hz, start } from '../src/shared/balance.ts'
 import { mid, overlaps, distance, type Point } from '../src/shared/model.ts'
 const worlds = [0, 1, 2].map(loadMap)
-const defaults = { map: 0, wardens: 1, support: 'Snare', mobility: 'Blink', hunt: false }
-function fixture(hunt = false, wardens = 1) {
-  const g = new Game(worlds[0], { ...defaults, hunt, wardens }, 49)
+const defaults = { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }
+function fixture(hunt = false, gnomes = 1) {
+  const g = new Game(worlds[0], { ...defaults, hunt, gnomes }, 49)
   for (const player of g.players) player.bot = false
   const p = g.players[1],
-    r = g.rav,
+    r = g.fiend,
     site = p.plot
   Object.assign(p.unit, site.stand)
   const build = (key: string, pos: Point) => {
@@ -28,11 +28,11 @@ test('Every marked gate seals its plot for a two-tile hunter and leaves a back d
     for (const plot of w.plots) {
       const dest = { ...plot.stand, size: 1 },
         gate = { ...plot.gate, size: 2 }
-      const den = { x: w.den.x + 5, y: w.den.y + 5, size: 2 }
-      assert.equal(grid.path(den, dest).score, 0, w.name + ' ' + plot.id)
+      const pit = { x: w.pit.x + 5, y: w.pit.y + 5, size: 2 }
+      assert.equal(grid.path(pit, dest).score, 0, w.name + ' ' + plot.id)
       grid.mark(gate, 77)
-      assert.ok(grid.path(den, dest).score > 0)
-      assert.equal(grid.path({ ...den, size: 1 }, dest).score, 0)
+      assert.ok(grid.path(pit, dest).score > 0)
+      assert.equal(grid.path({ ...pit, size: 1 }, dest).score, 0)
       grid.mark(gate, 0)
       const boxes = [gate, { ...plot.home, size: 4 }, ...plot.towers.map((a) => ({ ...a, size: 2 }))]
       for (const [i, b] of boxes.entries()) {
@@ -42,9 +42,10 @@ test('Every marked gate seals its plot for a two-tile hunter and leaves a back d
     }
   }
 })
-test('Costs, prerequisites, delayed upgrades, income, refunds and Hearth cache', () => {
+test('Costs, prerequisites, delayed upgrades, income, refunds and Mint cache', () => {
   const { g, p, r, site, build, run } = fixture()
-  const a = build('Hearth', site.home)
+  const refunds = (id: number) => g.view(id).events.filter((e) => e.kind === 'sell').map((e) => e.text)
+  const a = build('Mint', site.home)
   assert.equal(p.gold, 30)
   run(4)
   assert.equal(p.gold, 30)
@@ -68,15 +69,18 @@ test('Costs, prerequisites, delayed upgrades, income, refunds and Hearth cache',
   run(1.95)
   assert.ok(g.byId(a.id))
   assert.equal(p.gold, gold)
+  assert.deepEqual(refunds(p.id), [])
   run(0.05)
   assert.equal(g.byId(a.id), undefined)
   assert.equal(p.gold, gold + 50)
+  assert.deepEqual(refunds(p.id), ['+50g'])
+  assert.deepEqual(refunds(r.id), [])
   assert.ok(g.drops.some((d) => d.cache && d.value === 25))
 })
 test('Unbuildable terrain, units, occupied space, distance and affordability are checked', () => {
   const { g, p, site, build } = fixture()
   build('Wall', p.unit)
-  build('Wall', g.den())
+  build('Wall', g.pit())
   build('Wall', { x: 0, y: 0 })
   assert.equal(g.own(p).length, 1)
   build('Tower', site.gate)
@@ -85,7 +89,7 @@ test('Unbuildable terrain, units, occupied space, distance and affordability are
   assert.equal(g.own(p).length, 2)
   assert.equal(p.gold, 14)
 })
-test('Ravager is absent for 40s and auto-attacks a gate blocking an order', () => {
+test('Fiend is absent for 40s and auto-attacks a gate blocking an order', () => {
   const { g, r, site, run, build } = fixture(true)
   const wall = build('Wall', site.gate)
   run(start - 0.05)
@@ -100,7 +104,7 @@ test('Ravager is absent for 40s and auto-attacks a gate blocking an order', () =
   assert.equal(r.damage, 60)
   assert.equal(r.gold, 40 + 33 + 40)
 })
-test('Overkill and armour only pay actual damage, killing a Warden pays nothing', () => {
+test('Overkill and armour only pay actual damage, killing a Gnome pays nothing', () => {
   const { g, r, p, site, build } = fixture()
   const b = build('Wall', site.gate)
   b.level = 6
@@ -111,7 +115,7 @@ test('Overkill and armour only pay actual damage, killing a Warden pays nothing'
   g.hurt(r, p.unit, 99)
   g.step()
   assert.equal(r.gold, 90)
-  assert.equal(g.winner, 'Ravager')
+  assert.equal(g.winner, 'Fiend')
   assert.equal(g.own(p).length, 0)
 })
 test('Wall repairs cap at one full and one half rate', () => {
@@ -126,7 +130,7 @@ test('Wall repairs cap at one full and one half rate', () => {
   run(1)
   assert.ok(Math.abs(b.hp - 11.875) < 1e-6)
 })
-test('Tower can kill the hunter on the same tick as the last Warden dies', () => {
+test('Tower can kill the hunter on the same tick as the last Gnome dies', () => {
   const { g, p, r, site, run, build } = fixture()
   build('Tower', site.towers[0])
   run(start)
@@ -137,11 +141,11 @@ test('Tower can kill the hunter on the same tick as the last Warden dies', () =>
   g.command(r, { action: 'target', id: p.id })
   g.step()
   assert.equal(p.death, r.death)
-  assert.equal(g.winner, 'Wardens')
+  assert.equal(g.winner, 'Gnomes')
 })
 test('Fog hides an unseen base, remembers only its last sighting and forgets on a revisit', () => {
   const { g, p, r, site, run, build } = fixture(true)
-  const a = build('Hearth', site.home)
+  const a = build('Mint', site.home)
   run(start)
   assert.deepEqual(
     g.view().units.map((u) => u.id),
@@ -149,7 +153,7 @@ test('Fog hides an unseen base, remembers only its last sighting and forgets on 
   )
   Object.assign(r.unit, site.stand)
   assert.equal(g.view().units.length, 3)
-  Object.assign(r.unit, g.den())
+  Object.assign(r.unit, g.pit())
   g.command(p, { action: 'sell', id: a.id })
   run(2)
   assert.ok(g.view().units.some((u) => u.id === a.id && u.ghost))
@@ -185,22 +189,22 @@ test('Market, crystal mining, training and shaft income', () => {
   const { g, p, run, build, site } = fixture()
   p.gold = 5000
   const market = build('Market', site.market)
-  const depot = build('Depot', site.home)
+  const burrow = build('Burrow', site.home)
   run(5)
   g.command(p, { action: 'trade', key: 'buy', id: market.id })
   assert.equal(g.price, 160)
   assert.equal(p.crystal, 10)
-  g.command(p, { action: 'train', key: 'Mote', tier: 2, id: depot.id })
+  g.command(p, { action: 'train', key: 'Mole', tier: 2, id: burrow.id })
   run(18)
   assert.ok(p.crystal > 10)
   p.crystal = 33
-  g.command(p, { action: 'train', key: 'Builder', id: depot.id })
+  g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
   run(5)
   assert.ok(build('Shaft', site.towers[0]))
   run(5)
   assert.equal(p.income, 1)
 })
-test('Den purchases use six slots and fully refund, marrow is one-way', () => {
+test('Pit purchases use six slots and fully refund, marrow is one-way', () => {
   const { g, r, run, site } = fixture(true)
   run(start)
   r.gold = 64600
@@ -217,7 +221,7 @@ test('Den purchases use six slots and fully refund, marrow is one-way', () => {
 })
 test('Seeded headless matches reach both outcomes', () => {
   const results = new Set<string>()
-  for (const [map, wardens, seed] of [
+  for (const [map, gnomes, seed] of [
     [0, 1, 10],
     [0, 3, 10],
     [1, 4, 10],
@@ -225,21 +229,21 @@ test('Seeded headless matches reach both outcomes', () => {
     [0, 2, 4712],
     [1, 4, 1820366],
   ]) {
-    const g = new Game(worlds[map], { ...defaults, hunt: true, map, wardens }, seed)
-    g.rav.bot = true
-    while (!g.winner && g.t < 1200) g.step()
+    const g = new Game(worlds[map], { ...defaults, hunt: true, map, gnomes }, seed)
+    g.fiend.bot = true
+    while (!g.winner && g.t < 1500) g.step()
     assert.ok(g.winner, worlds[map].name)
     results.add(g.winner)
   }
-  assert.deepEqual(results, new Set(['Wardens', 'Ravager']))
+  assert.deepEqual(results, new Set(['Gnomes', 'Fiend']))
 })
 test('Solo test tools pause bots independently and keep granted gold out of match earnings', () => {
   const g = new Game(worlds[0], { ...defaults, hunt: true })
   g.practiceTool('bots')
   g.practiceTool('funds')
   for (let i = 0; i < 30 * hz; i++) g.step()
-  assert.equal(g.rav.gold, 1040)
-  assert.equal(g.rav.earned, 0)
+  assert.equal(g.fiend.gold, 1040)
+  assert.equal(g.fiend.earned, 0)
   assert.equal(g.own(g.players[1]).length, 1)
   g.practiceTool('bots')
   for (let i = 0; i < 30 * hz; i++) g.step()
@@ -265,7 +269,7 @@ test('Large trades charge the sum of sequential lot prices and respect the floor
 })
 test('Ward protects for six seconds, Surge multiplies income, Barrier expires', () => {
   const { p, build, site, g, r, run } = fixture()
-  const h = build('Hearth', site.home)
+  const h = build('Mint', site.home)
   run(5)
   p.spells = ['Ward', 'Surge', 'Barrier']
   g.command(p, { action: 'spell', key: 'Ward', id: h.id })
@@ -285,7 +289,7 @@ test('Ward protects for six seconds, Surge multiplies income, Barrier expires', 
 })
 test('Short Blink rejects a long jump and repeated casts', () => {
   const { p, g, site } = fixture()
-  g.command(p, { action: 'spell', key: 'Blink', ...g.den() })
+  g.command(p, { action: 'spell', key: 'Blink', ...g.pit() })
   assert.equal(p.unit.x, site.stand.x)
   g.command(p, { action: 'spell', key: 'Blink', ...site.gate })
   for (let i = 0; i < hz; i++) g.step()
@@ -293,7 +297,7 @@ test('Short Blink rejects a long jump and repeated casts', () => {
   g.command(p, { action: 'spell', key: 'Blink', ...site.stand })
   assert.equal(p.unit.x, site.gate.x)
 })
-test('Watch Lantern reveals Prowl to a tower and the Warden', () => {
+test('Watch Lantern reveals Prowl to a tower and the Gnome', () => {
   const { p, site, g, r, run, build } = fixture()
   p.gold = p.crystal = 1000
   build('Library', site.home)
@@ -327,7 +331,7 @@ test('Diagonals follow a direct line without crossing corners, for both sizes', 
 })
 test('Diagonal steps take longer than a straight step at the same speed', () => {
   const { g, p, run } = fixture()
-  const start = g.den()
+  const start = g.pit()
   Object.assign(p.unit, start)
   g.command(p, { action: 'move', x: start.x + 1, y: start.y + 1 })
   run(0.2)
@@ -351,17 +355,17 @@ test('Towers go silent throughout their upgrade and attack at the new level on c
   assert.equal(tower.level, 2)
   assert.equal(r.unit.hp, r.unit.max - 2)
 })
-test('Warden inventory inspection ends as soon as the Ravager disappears', () => {
+test('Gnome inventory inspection ends as soon as the Fiend disappears', () => {
   const { g, p, r, site, run } = fixture()
   run(start)
   r.gold = 1000
   g.command(r, { action: 'buy', key: 'Blade', tier: 1 })
-  assert.equal(g.view(p.id).ravagerItems, undefined)
+  assert.equal(g.view(p.id).fiendItems, undefined)
   Object.assign(r.unit, site.gate)
-  assert.equal(g.view(p.id).ravagerItems?.[0].name, 'Blade')
+  assert.equal(g.view(p.id).fiendItems?.[0].name, 'Blade')
   assert.equal(g.view(p.id).items.length, 0)
   r.unit.hidden = g.t + 3
-  assert.equal(g.view(p.id).ravagerItems, undefined)
+  assert.equal(g.view(p.id).fiendItems, undefined)
 })
 test('Demolition stays solid for two seconds and cannot refund a building lost in combat', () => {
   const { g, r, p, site, build, run } = fixture()

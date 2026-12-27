@@ -1,6 +1,7 @@
 import './rooms.css'
 import { activate } from './sound.ts'
 import { maps, support, mobility, spells } from '../shared/balance.ts'
+import { TEXT } from '../shared/text.ts'
 import {
   difficulties,
   preferences,
@@ -62,7 +63,7 @@ export class Multiplayer {
     options('dash', mobility)
     select('assist').value = config.support
     select('dash').value = config.mobility
-    select('preference').value = config.hunt ? 'Ravager' : 'Warden'
+    select('preference').value = config.hunt ? 'Fiend' : 'Gnome'
     field('nickname').value = localStorage.getItem('thornhold-name') ?? ''
     const query = new URLSearchParams(location.search)
     const code = query.get('room')?.toUpperCase() ?? ''
@@ -226,7 +227,7 @@ export class Multiplayer {
             profile,
             settings: {
               map: this.config.map,
-              seats: Math.max(4, this.config.wardens + 1),
+              seats: Math.max(4, this.config.gnomes + 1),
               fill: true,
               difficulty: this.config.difficulty,
             },
@@ -300,7 +301,7 @@ export class Multiplayer {
     if (!('type' in msg)) {
       if ('world' in msg) this.playing = true
       else {
-        const next = msg.hunter ? 'Hunters' : 'Wardens'
+        const next = msg.hunter ? 'Hunters' : TEXT.lobby.gnomes
         if (el('channel').textContent !== next) {
           el('channel').textContent = next
           field('message').placeholder = next + ' · Team chat'
@@ -429,8 +430,8 @@ export class Multiplayer {
       ? 'Offline seats are held for 60 seconds.'
       : players.length + bots < 2
         ? 'Invite a friend or enable bot fill.'
-        : !bots && players.every((p) => p.role === 'Warden')
-          ? 'Choose a Ravager, Either or add a bot slot.'
+        : !bots && players.every((p) => p.role === 'Gnome')
+          ? TEXT.lobby.chooseFiend
           : players.some((p) => p.id !== room.host && !p.ready)
             ? 'Waiting for guests to ready up.'
             : ''

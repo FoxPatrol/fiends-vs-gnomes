@@ -1,4 +1,4 @@
-export const preferences = ['Warden', 'Ravager', 'Either'] as const
+export const preferences = ['Gnome', 'Fiend', 'Either'] as const
 export const difficulties = ['Relaxed', 'Standard', 'Veteran'] as const
 export const grace = 60
 export type Preference = (typeof preferences)[number]
@@ -20,7 +20,7 @@ export type RoomInfo = {
   invite?: string
   roster: string[]
 }
-export type Channel = 'Lobby' | 'Wardens' | 'Hunters'
+export type Channel = 'Lobby' | 'Gnomes' | 'Hunters'
 export type ChatLine = { name: string; text: string; channel: Channel }
 export type RoomEvent =
   | { type: 'ticket'; code: string; token: string }

@@ -8,7 +8,7 @@ import { hz } from '../src/shared/balance.ts'
 
 const worlds = [0, 1, 2].map(loadMap)
 const settings = { map: 0, seats: 4, fill: true, difficulty: 'Standard' }
-const profile = (name: string, role = 'Warden') => ({ name, role, support: 'Ward', mobility: 'Blink' })
+const profile = (name: string, role = 'Gnome') => ({ name, role, support: 'Ward', mobility: 'Blink' })
 class Client implements Peer {
   info!: RoomInfo
   token = ''
@@ -44,7 +44,7 @@ class Client implements Peer {
     this.closed = true
   }
 }
-function setup(fill = true, role = 'Warden') {
+function setup(fill = true, role = 'Gnome') {
   const server = new Rooms(worlds)
   const a = new Client(),
     b = new Client(),
@@ -52,7 +52,7 @@ function setup(fill = true, role = 'Warden') {
   server.receive(a, { action: 'create', profile: profile('A', role), settings: { ...settings, fill } })
   const code = a.info.code
   const room = server.rooms.get(code)!
-  const join = (peer: Client, name: string, role = 'Warden') =>
+  const join = (peer: Client, name: string, role = 'Gnome') =>
     server.receive(peer, { action: 'join', code: code.toLowerCase(), profile: profile(name, role) })
   const ready = (peer: Client) => server.receive(peer, { action: 'ready', value: true })
   const launch = () => server.receive(a, { action: 'launch' })
@@ -76,7 +76,7 @@ test('Lobby validates entries, restricts host actions, resets readiness and star
   assert.match(a.error, /ready up/)
   ready(b)
   launch()
-  assert.match(a.error, /Ravager/)
+  assert.match(a.error, /Fiend/)
   server.receive(b, { action: 'profile', profile: profile('Other', 'Either') })
   assert.equal(a.info.players[1].name, 'B')
   assert.equal(a.info.players[1].ready, false)
@@ -98,11 +98,11 @@ test('Lobby validates entries, restricts host actions, resets readiness and star
   join(c, 'C')
   assert.match(c.error, /started/)
 })
-test('Bot fill covers unclaimed roles. Only Ravager volunteers participate in a tie', () => {
-  for (const role of ['Warden', 'Ravager']) {
+test('Bot fill covers unclaimed roles. Only Fiend volunteers participate in a tie', () => {
+  for (const role of ['Gnome', 'Fiend']) {
     const { a, b, c, room, join, ready, launch } = setup(true, role)
     join(b, 'B', role)
-    if (role === 'Ravager') {
+    if (role === 'Fiend') {
       join(c, 'C', 'Either')
       ready(c)
     }
@@ -110,8 +110,8 @@ test('Bot fill covers unclaimed roles. Only Ravager volunteers participate in a 
     launch()
     const g = room.game!
     assert.equal(g.players.length, 4)
-    assert.equal(g.rav.bot, role === 'Warden')
-    if (role === 'Ravager') {
+    assert.equal(g.fiend.bot, role === 'Gnome')
+    if (role === 'Fiend') {
       assert.ok([a.state.me, b.state.me].includes(0))
       assert.ok(c.state.me > 0)
     }
@@ -120,7 +120,7 @@ test('Bot fill covers unclaimed roles. Only Ravager volunteers participate in a 
 })
 test('Shared clock, individual orders and views, no solo cheats or cross-room actions', () => {
   const { server, a, b, room, join, ready, launch } = setup()
-  join(b, 'B', 'Ravager')
+  join(b, 'B', 'Fiend')
   ready(b)
   launch()
   const g = room.game!
@@ -144,10 +144,10 @@ test('Shared clock, individual orders and views, no solo cheats or cross-room ac
   assert.ok(!b.state.units.some((u) => u.id === a.state.me))
   assert.ok(a.state.units.some((u) => u.id === a.state.me))
 })
-test('Lobby chat becomes two team channels, and Thralls lose Warden history on conversion', () => {
+test('Lobby chat becomes two team channels, and Imps lose Gnome history on conversion', () => {
   const { server, a, b, c, room, join, ready, launch, chat, resume } = setup()
   join(b, 'B')
-  join(c, 'C', 'Ravager')
+  join(c, 'C', 'Fiend')
   chat(a, 'hello')
   assert.equal(c.lines[0].channel, 'Lobby')
   ready(b)
@@ -167,9 +167,9 @@ test('Lobby chat becomes two team channels, and Thralls lose Warden history on c
   const g = room.game!
   g.tick = 301 * hz
   g.defeat(g.players[b.state.me])
-  server.receive(b, { action: 'revive', key: 'Thrall' })
+  server.receive(b, { action: 'revive', key: 'Imp' })
   server.tick()
-  assert.equal(b.state.role, 'Thrall')
+  assert.equal(b.state.role, 'Imp')
   assert.deepEqual(b.lines, [])
   chat(b, 'hunting')
   assert.equal(c.lines.at(-1)?.channel, 'Hunters')
@@ -186,7 +186,7 @@ test('Lobby chat becomes two team channels, and Thralls lose Warden history on c
 })
 test('60 second grace, host migration, bot takeover and exclusive reclaim preserve the same player', () => {
   const { server, a, b, c, room, join, ready, launch, resume } = setup()
-  join(b, 'B', 'Ravager')
+  join(b, 'B', 'Fiend')
   ready(b)
   launch()
   const p = room.game!.players[a.state.me]
@@ -217,7 +217,7 @@ test('60 second grace, host migration, bot takeover and exclusive reclaim preser
 })
 test('A disconnected lobby host gets 60 seconds and inactive rooms expire', () => {
   const { server, a, b, c, room, join, resume, launch } = setup()
-  join(b, 'B', 'Ravager')
+  join(b, 'B', 'Fiend')
   server.disconnect(a, 0)
   server.tick(59000)
   resume(c, a)
@@ -234,15 +234,15 @@ test('A disconnected lobby host gets 60 seconds and inactive rooms expire', () =
 })
 test('A match ends for everyone, the host reopens the lobby and can change maps for a rematch', () => {
   const { server, a, b, room, join, ready, launch, chat } = setup()
-  join(b, 'B', 'Ravager')
+  join(b, 'B', 'Fiend')
   ready(b)
   launch()
   const g = room.game!
   chat(b, 'team only')
-  g.defeat(g.rav)
+  g.defeat(g.fiend)
   server.tick()
   assert.equal(b.info.phase, 'finished')
-  assert.equal(a.state.winner, 'Wardens')
+  assert.equal(a.state.winner, 'Gnomes')
   server.receive(b, { action: 'lobby' })
   assert.ok(room.game)
   server.receive(a, { action: 'lobby' })

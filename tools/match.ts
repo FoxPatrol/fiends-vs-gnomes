@@ -1,8 +1,8 @@
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
-const [map = 0, wardens = 3, seed = 10, seconds = 900] = process.argv.slice(2).map(Number)
-const g = new Game(loadMap(map), { map, wardens, hunt: true, support: 'Snare', mobility: 'Blink' }, seed)
-const p = g.rav
+const [map = 0, gnomes = 3, seed = 10, seconds = 900] = process.argv.slice(2).map(Number)
+const g = new Game(loadMap(map), { map, gnomes, hunt: true, support: 'Snare', mobility: 'Blink' }, seed)
+const p = g.fiend
 p.bot = true
 for (let i = 0; i < seconds * 20 && !g.winner; i++) {
   g.step()

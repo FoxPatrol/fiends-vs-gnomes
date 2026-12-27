@@ -18,7 +18,7 @@ import { emit, loadConfig, readStdinJson } from "./lib.mjs";
 const DEFAULT_PRICES = {
   "claude-fable-5-2": [8.0, 40.0, 0.2],
   "claude-fable-5-1": [10.0, 50.0, 0.25],
-  "claude-opus-5-5": [4.0, 20.0, 0.2],
+  "claude-opus-5-6": [4.0, 20.0, 0.2],
   "claude-sonnet-5-5": [2.0, 10.0, 0.2],
   "claude-haiku-5-5": [0.1, 0.5, 0.01],
 };
@@ -37,7 +37,8 @@ function priceFor(model, promptTokens) {
     .filter((k) => model.startsWith(k))
     .sort((a, b) => b.length - a.length)[0];
   if (!key) return null;
-  if (key === "claude-haiku-5-5" && promptTokens > HAIKU_LONG_THRESHOLD) return HAIKU_LONG;
+  if (key === "claude-haiku-5-5" && promptTokens > HAIKU_LONG_THRESHOLD)
+    return HAIKU_LONG;
   return PRICES[key];
 }
 
@@ -112,13 +113,17 @@ function agentTypesFromMain(mainPath) {
     const content = rec.message?.content;
     if (!Array.isArray(content)) continue;
     for (const block of content) {
-      if (block?.type === "tool_use" && (block.name === "Agent" || block.name === "Task")) {
+      if (
+        block?.type === "tool_use" &&
+        (block.name === "Agent" || block.name === "Task")
+      ) {
         toolInputs[block.id] = block.input || {};
       }
       if (block?.type === "tool_result") {
         const res = rec.toolUseResult;
         if (res && typeof res === "object" && res.agentId) {
-          mapping[res.agentId] = toolInputs[block.tool_use_id]?.subagent_type || "general-purpose";
+          mapping[res.agentId] =
+            toolInputs[block.tool_use_id]?.subagent_type || "general-purpose";
         }
       }
     }
@@ -128,9 +133,16 @@ function agentTypesFromMain(mainPath) {
 
 function subagentLabel(file, idToType) {
   const stem = path.basename(file, ".jsonl");
-  const agentId = stem.startsWith("agent-") ? stem.slice("agent-".length) : stem;
+  const agentId = stem.startsWith("agent-")
+    ? stem.slice("agent-".length)
+    : stem;
   try {
-    const meta = JSON.parse(fs.readFileSync(path.join(path.dirname(file), `${stem}.meta.json`), "utf8"));
+    const meta = JSON.parse(
+      fs.readFileSync(
+        path.join(path.dirname(file), `${stem}.meta.json`),
+        "utf8",
+      ),
+    );
     const label = meta.agentType || meta.subagent_type || meta.name;
     if (label) return label;
   } catch {
@@ -158,7 +170,8 @@ function collect(mainPath) {
     if (!rows.has(key)) rows.set(key, new Map());
     rows.get(key).set(msg.id || rec.requestId || rec.uuid, usageOf(msg));
   };
-  for (const rec of readJsonl(mainPath)) add(rec.isSidechain ? "subagent (sidechain)" : "orchestrator", rec);
+  for (const rec of readJsonl(mainPath))
+    add(rec.isSidechain ? "subagent (sidechain)" : "orchestrator", rec);
   for (const file of walkJsonl(mainPath.slice(0, -".jsonl".length))) {
     const label = subagentLabel(file, idToType);
     for (const rec of readJsonl(file)) add(label, rec);
@@ -172,14 +185,21 @@ function pickBaseline(rows) {
   let bestCount = -1;
   for (const [key, msgs] of rows) {
     const [label, model] = key.split("\0");
-    if (label === "orchestrator" && msgs.size > bestCount) [best, bestCount] = [model, msgs.size];
+    if (label === "orchestrator" && msgs.size > bestCount)
+      [best, bestCount] = [model, msgs.size];
   }
   return best;
 }
 
-const fmtCost = (c) => (c === null ? "n/a" : c > 0 && c < 0.005 ? "<$0.01" : `$${c.toFixed(2)}`);
+const fmtCost = (c) =>
+  c === null ? "n/a" : c > 0 && c < 0.005 ? "<$0.01" : `$${c.toFixed(2)}`;
 function fmtTokens(n) {
-  for (const [div, suffix] of [[1e9, "B"], [1e6, "M"], [1e3, "k"]]) if (n >= div) return `${(n / div).toFixed(1)}${suffix}`;
+  for (const [div, suffix] of [
+    [1e9, "B"],
+    [1e6, "M"],
+    [1e3, "k"],
+  ])
+    if (n >= div) return `${(n / div).toFixed(1)}${suffix}`;
   return String(n);
 }
 
@@ -188,7 +208,13 @@ function render(rows) {
   const out = [];
   for (const [key, msgs] of rows) {
     const [label, model] = key.split("\0");
-    const total = { input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 };
+    const total = {
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite5m: 0,
+      cacheWrite1h: 0,
+    };
     let c = 0;
     let base = 0;
     for (const u of msgs.values()) {
@@ -202,7 +228,11 @@ function render(rows) {
   }
   // Cost is summed per request, because the Haiku long-prompt tier depends on
   // each request's prompt size, not the agent's total.
-  out.sort((a, b) => (a.label !== "orchestrator") - (b.label !== "orchestrator") || a.label.localeCompare(b.label));
+  out.sort(
+    (a, b) =>
+      (a.label !== "orchestrator") - (b.label !== "orchestrator") ||
+      a.label.localeCompare(b.label),
+  );
 
   // One short line per agent: the message is shown in a proportional font.
   const lines = [];
@@ -214,7 +244,9 @@ function render(rows) {
     const hit = total.cacheRead;
     const miss = Object.values(total).reduce((a, b) => a + b, 0) - hit;
     const name = label[0].toUpperCase() + label.slice(1);
-    lines.push(`${name} (${model.replace("claude-", "")}) cost: ${fmtCost(c)}, ${fmtTokens(miss)}/${fmtTokens(hit)} (miss/hit) tokens`);
+    lines.push(
+      `${name} (${model.replace("claude-", "")}) cost: ${fmtCost(c)}, ${fmtTokens(miss)}/${fmtTokens(hit)} (miss/hit) tokens`,
+    );
     if (c === null) continue;
     sum += c;
     if (base === null) baseKnown = false;
@@ -228,7 +260,9 @@ function render(rows) {
         `All ${baseline.replace("claude-", "")} would have cost ${fmtCost(baseSum)}.`,
     );
   } else {
-    lines.push(`Session cost was ${fmtCost(sum)}${usedAgents ? "" : " (no agents used yet)"}.`);
+    lines.push(
+      `Session cost was ${fmtCost(sum)}${usedAgents ? "" : " (no agents used yet)"}.`,
+    );
   }
   return lines.join("\n");
 }

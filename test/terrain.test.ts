@@ -24,7 +24,7 @@ test('Every high plot slopes down through a four-wide ramp to the lane', () => {
 })
 test('The placement preview agrees with the server and excludes occupied cells', () => {
   const w = loadMap(0)
-  const game = new Game(w, { map: 0, wardens: 1, hunt: false, support: 'Ward', mobility: 'Blink' })
+  const game = new Game(w, { map: 0, gnomes: 1, hunt: false, support: 'Ward', mobility: 'Blink' })
   const p = game.players[1]
   Object.assign(p.unit, p.plot.stand)
   const center = mid(p.unit)

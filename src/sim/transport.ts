@@ -1,5 +1,6 @@
 import { carts, jump } from '../shared/balance.ts'
 import { distance, gap, inside, type Entity, type Point } from '../shared/model.ts'
+import { TEXT } from '../shared/text.ts'
 import type { Game, Player } from './game.ts'
 
 // A rider keeps their player slot, but only the cart can be targeted in the world.
@@ -7,7 +8,7 @@ export function boardCart(g: Game, cart: Entity, p: Player) {
   const seats = cart.passengers
   if (
     !seats ||
-    p.unit.kind !== 'Warden' ||
+    p.unit.kind !== 'Gnome' ||
     p.death ||
     p.riding ||
     gap(p.unit, cart) > 0 ||
@@ -49,7 +50,7 @@ export function disembark(g: Game, cart: Entity, only?: number) {
 }
 
 export function cartOrder(g: Game, p: Player, cart: Entity, key: string, dest?: Point) {
-  if (cart.kind !== 'Cart' || !cart.passengers || cart.hp <= 0 || p.unit.kind !== 'Warden') return
+  if (cart.kind !== 'Cart' || !cart.passengers || cart.hp <= 0 || p.unit.kind !== 'Gnome') return
   if (key === 'exit' && p.riding === cart.id) return disembark(g, cart, p.id)
   if (key === 'board') {
     if (p.riding) return
@@ -61,7 +62,7 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: string, dest?: 
   if (key === 'load') {
     const n = cart.passengers.length
     for (const other of g.players) if (other.bot || other === p) boardCart(g, cart, other)
-    if (n === cart.passengers.length) p.tell('Bring the cart next to a Warden', g.t)
+    if (n === cart.passengers.length) p.tell(TEXT.game.bringCart, g.t)
   }
   if (key === 'unload') disembark(g, cart)
   if (key === 'stop') g.patrol.delete(cart.id)

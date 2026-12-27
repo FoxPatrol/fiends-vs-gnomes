@@ -12,6 +12,7 @@ import {
   type Settings,
   type Channel,
 } from '../shared/rooms.ts'
+import { TEXT } from '../shared/text.ts'
 import type { World, Snapshot, Command } from '../shared/model.ts'
 
 export interface Peer {
@@ -114,7 +115,7 @@ function randomCode() {
   return Array.from({ length: 6 }, () => chars[randomInt(chars.length)]).join('')
 }
 function side(room: Room, seat: Seat): Channel {
-  return !room.game ? 'Lobby' : room.game.players[seat.slot!].hunter ? 'Hunters' : 'Wardens'
+  return !room.game ? 'Lobby' : room.game.players[seat.slot!].hunter ? 'Hunters' : 'Gnomes'
 }
 export class Rooms {
   rooms = new Map<string, Room>()
@@ -235,23 +236,22 @@ export class Rooms {
       return fail(host, 'Wait for every guest to ready up.')
     const count = opts.fill ? opts.seats : people.length
     if (count < 2) return fail(host, 'Invite a friend or enable bot fill.')
-    let choices = people.filter((p) => p.profile.role === 'Ravager')
+    let choices = people.filter((p) => p.profile.role === 'Fiend')
     if (!choices.length) choices = people.filter((p) => p.profile.role === 'Either')
-    if (!choices.length && count === people.length)
-      return fail(host, 'Someone must choose Ravager or Either, or add a bot slot.')
-    const rav = choices.length ? choices[randomInt(choices.length)] : undefined
+    if (!choices.length && count === people.length) return fail(host, TEXT.server.pickRole)
+    const fiend = choices.length ? choices[randomInt(choices.length)] : undefined
     const game = new Game(
       this.worlds[opts.map],
-      { ...opts, hunt: !!rav, wardens: count - 1, support: 'Snare', mobility: 'Fleet' },
+      { ...opts, hunt: !!fiend, gnomes: count - 1, support: 'Snare', mobility: 'Fleet' },
       randomInt(2 ** 32),
     )
     game.multiplayer = true
     room.game = game
-    room.roster = game.players.map((p) => 'Bot ' + (p.id || 'Ravager'))
+    room.roster = game.players.map((p) => 'Bot ' + (p.id || TEXT.game.fiend))
     for (const p of game.players) p.bot = true
     let next = 1
     for (const s of people) {
-      s.slot = s === rav ? 0 : next++
+      s.slot = s === fiend ? 0 : next++
       room.roster[s.slot] = s.profile.name
       const player = game.players[s.slot]
       player.bot = false
@@ -327,7 +327,7 @@ export class Rooms {
     if (left) {
       if (room.game) {
         this.bot(room, seat)
-        room.roster[seat.slot!] = 'Bot ' + (seat.slot || 'Ravager')
+        room.roster[seat.slot!] = 'Bot ' + (seat.slot || TEXT.game.fiend)
       }
       room.seats = room.seats.filter((s) => s !== seat)
       if (room.host === seat.id) this.migrate(room, seat.id)
@@ -342,11 +342,11 @@ export class Rooms {
     player.order = undefined
     player.nextThink = 0
     if (player.riding) room.game!.command(player, { action: 'cart', id: player.riding, key: 'exit' })
-    const hearth = room.game!.own(player, 'Hearth')[0]
-    if (hearth)
+    const mint = room.game!.own(player, 'Mint')[0]
+    if (mint)
       player.plot = room.game!.w.plots.reduce((a, b) =>
-        Math.hypot(a.home.x - hearth.x, a.home.y - hearth.y) <
-        Math.hypot(b.home.x - hearth.x, b.home.y - hearth.y)
+        Math.hypot(a.home.x - mint.x, a.home.y - mint.y) <
+        Math.hypot(b.home.x - mint.x, b.home.y - mint.y)
           ? a
           : b,
       )

@@ -18,7 +18,7 @@ export type World = {
   heights: string[]
   w: number
   h: number
-  den: Box
+  pit: Box
   plots: Plot[]
   spawns: Point[]
   mines: Point[]
@@ -26,7 +26,7 @@ export type World = {
 export type Config = {
   difficulty?: string
   map: number
-  wardens: number
+  gnomes: number
   hunt: boolean
   support: string
   mobility: string
@@ -69,17 +69,17 @@ export type Entity = Box & {
   motion?: Point
 }
 export type Drop = Point & { value: number; cache: boolean }
-export type Sight = Point & { radius: number; height?: number }
+export type Sight = Point & { radius: number; height: number }
 export type CombatEvent = Point & {
   id: number
   t: number
   text: string
   kind: 'damage' | 'heal' | 'buy' | 'sell'
   entityId?: number
-  team?: 'wardens' | 'hunters'
+  team?: 'gnomes' | 'hunters'
 }
 export type BuildingHit = Point & { id: number; t: number; amount: number; lift: number }
-export type Shot = { a: Point; b: Point; hunt: boolean; t: number; ravager?: boolean; spell?: string; speed?: number; impactAt?: number }
+export type Shot = { a: Point; b: Point; hunt: boolean; t: number; fiend?: boolean; spell?: string; speed?: number; impactAt?: number }
 export type Snapshot = {
   t: number
   me: number
@@ -87,7 +87,7 @@ export type Snapshot = {
   hunter: boolean
   respawn: number
   riding?: number
-  thralls: number
+  imps: number
   practice: boolean
   botsPaused: boolean
   winner: string
@@ -105,7 +105,7 @@ export type Snapshot = {
   mining: number
   price: number
   items: Item[]
-  ravagerItems?: Item[]
+  fiendItems?: Item[]
   spells: string[]
   cooldown: Record<string, number>
   claws: number
@@ -117,6 +117,7 @@ export type Snapshot = {
   attack: number
   stats: { name: string; death: number; earned: number; damage: number }[]
   message: string
+  refused: number
   plot: number
 }
 export function mid(a: Box): Point {
@@ -135,12 +136,34 @@ export function inside(a: Point, b: Box) {
   return a.x >= b.x && a.x < b.x + b.size && a.y >= b.y && a.y < b.y + b.size
 }
 export function legalGround(w: World, b: Box) {
-  if (gap(b, w.den) < 2) return false
+  if (gap(b, w.pit) < 2) return false
   for (let y = b.y; y < b.y + b.size; y++)
     for (let x = b.x; x < b.x + b.size; x++) if (w.rows[y]?.[x] !== '.') return false
   return true
 }
+export function heightAt(world: World, point: Point) {
+  const x = Math.max(0, Math.min(world.w - 1, Math.floor(point.x)))
+  const y = Math.max(0, Math.min(world.h - 1, Math.floor(point.y)))
+  const tile = world.heights[y]?.[x] ?? '.'
+  return tile === 'H' ? 2 : tile === 'R' ? 1 : 0
+}
+// A viewer sees tiles up to its own height, plus higher tiles that touch open ground it can see.
+// Walls do not count as open ground, or they would reveal the edge of the plot behind them.
+export function seesTile(w: World, height: number, x: number, y: number) {
+  if (heightAt(w, { x, y }) <= height) return true
+  for (let j = y - 1; j <= y + 1; j++)
+    for (let i = x - 1; i <= x + 1; i++)
+      if ('.DS'.includes(w.rows[j]?.[i] ?? '#') && heightAt(w, { x: i, y: j }) <= height) return true
+  return false
+}
+// A box is seen when its center is in range and any tile under it is seen.
+export function sees(w: World, a: Sight, b: Box) {
+  if (distance(a, mid(b)) > a.radius) return false
+  for (let y = Math.floor(b.y); y < b.y + b.size; y++)
+    for (let x = Math.floor(b.x); x < b.x + b.size; x++) if (seesTile(w, a.height, x, y)) return true
+  return false
+}
 
 export function hunter(a: Entity) {
-  return a.kind === 'Ravager' || a.kind === 'Thrall'
+  return a.kind === 'Fiend' || a.kind === 'Imp'
 }

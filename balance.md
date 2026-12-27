@@ -1,4 +1,4 @@
-# Thornhold: Balance Numbers
+# Fiends vs Gnomes: Balance Numbers
 
 Values are **taken from the source map** (an old Probes vs Zealot version, see [research.md](research.md)) as a starting point, not yet playtested. Values marked * are our own, because the file does not show them. In code they live in one data file.
 
@@ -8,12 +8,12 @@ Units: distance in tiles, time in seconds, g = gold, C = crystal, M marrow, "M" 
 
 | Item | Value |
 |---|---|
-| Head start | 40 s (Wardens +2 speed) |
+| Head start | 40 s (Gnomes +2 speed) |
 | Time limit | none |
-| Shades and Thralls open | 5:00 |
+| Spirits and Imps open | 5:00 |
 | Damage reduction | `damage * (1 - reduction)` |
 
-## Wardens
+## Gnomes
 
 | Item | Value |
 |---|---|
@@ -22,7 +22,7 @@ Units: distance in tiles, time in seconds, g = gold, C = crystal, M marrow, "M" 
 | Vision* | 8 |
 | Start | 30 g, 0 C |
 
-### Hearth (1 per Warden, build or upgrade 5 s)
+### Mint (1 per Gnome, build or upgrade 5 s)
 
 | Level | Upgrade cost | Gold/s | Health | Needs |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ Units: distance in tiles, time in seconds, g = gold, C = crystal, M marrow, "M" 
 | 9 | 6,400 g, 256 C | 256 | 2,560 | Wall 12 |
 | 10 | 12,800 g, 512 C | 512 | 5,120 | Wall 13 |
 
-Gold cache left by selling a Hearth, levels 2 to 10: 25, 50, 100, 200, 400, 800, 1,600, 3,200, 6,400 Ravager gold.
+Gold cache left by selling a Mint, levels 2 to 10: 25, 50, 100, 200, 400, 800, 1,600, 3,200, 6,400 Fiend gold.
 
 ### Walls (build 5 s, upgrade 4 to 5 s)
 
@@ -80,7 +80,7 @@ Gold cache left by selling a Hearth, levels 2 to 10: 25, 50, 100, 200, 400, 800,
 | 12 | 20,480 C | 160,000 | 10 | 1 | Library |
 | 13 | 1 M g, 750,000 C | 262,135 | 11 | 0.2 | Library |
 
-Crowding: -5% Hearth rate per nearby allied Hearth, -5% tower damage per nearby ally (both stack up to 15).
+Crowding: -5% Mint rate per nearby allied Mint, -5% tower damage per nearby ally (both stack up to 15).
 
 ### Other buildings
 
@@ -90,12 +90,12 @@ Crowding: -5% Hearth rate per nearby allied Hearth, -5% tower damage per nearby 
 | Market 2 | +256 g | 50 |
 | Market 3 | +1,024 g | 120 |
 | Library | 512 C | 200 |
-| Mote Depot | 256 g | 50 |
-| Granary (+5 Mote limit, max 3) | 5 M g | |
+| Mole Burrow | 256 g | 50 |
+| Granary (+5 Mole limit, max 3) | 5 M g | |
 | Sellsword Hall | 64 g | 20 |
 | Watch Lantern (reveals within 10, sees 20) | 512 g* | 10 |
 
-### Motes (limit 15, +5 per Granary)
+### Moles (limit 15, +5 per Granary)
 
 | Kind | Cost | Crystal/s (blue) |
 |---|---|---|
@@ -112,7 +112,7 @@ A gold crystal gives twice as much*.
 
 ### Deep Shafts
 
-Built by a shaft builder (1 C, trained at the Depot in 5 s, used up, at most 5 at once).
+Built by a shaft builder (1 C, trained at the Burrow in 5 s, used up, at most 5 at once).
 
 | Level | Cost | Gold/s | Size |
 |---|---|---|---|
@@ -165,7 +165,7 @@ Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g
 
 2.5% of max health per second for the first repairer, +1.25% for the second.
 
-## Ravager
+## Fiend
 
 | Item | Value |
 |---|---|
@@ -174,7 +174,7 @@ Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g
 | Seconds per attack | 1.5 |
 | Move speed | 3.75 (5 on Drowned Reach) |
 | Vision* | 9 (16 on Drowned Reach) |
-| Regeneration | none; 10% of max/s in the Den* |
+| Regeneration | none; 10% of max/s in the Pit* |
 | Start | 40 gold, 0 marrow |
 | Income | 1 gold per damage to buildings, plus 1 gold/s |
 | Marrow | 1 per 64,000 gold, one way |
@@ -225,7 +225,7 @@ Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200
 
 | Ability | Cooldown | Effect |
 |---|---|---|
-| Recall | 180 | 1 s channel to the Den |
+| Recall | 180 | 1 s channel to the Pit |
 | Prowl | 60 | 10 s invisible |
 | Silent Claws | 30, 3 uses | 15 s attacking while invisible |
 | Spell immunity | passive | 6 s plus boots and cloak |
@@ -235,20 +235,20 @@ Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200
 | Item | Value |
 |---|---|
 | Respawn | 60 s |
-| Shade | 25 health, regenerates 1/s, speed 3; spawns near Den with 10 s stealth |
+| Spirit | 25 health, regenerates 1/s, speed 3; spawns near Pit with 10 s stealth |
 | Hex | 1 s targeted cast, -50% attack speed 6 s, range 6, cooldown 60 |
-| Shade Veil | 10 s, cooldown 45 |
+| Spirit Veil | 10 s, cooldown 45 |
 | Surge | 1 s cast, +50% for 4 s, range 10, cooldown 50 |
 | Haste | +50% speed for 10 s, cooldown 45 |
 | Auras | radius 3, +10% tower damage, +10% harvest |
-| Thrall | 350 health, speed 3.5, damage 5, 1.5 s per attack; Ravager's items and income rules |
+| Imp | 350 health, speed 3.5, damage 5, 1.5 s per attack; Fiend's items and income rules |
 
 ## Solo playtest adjustments
 
 These values are specific to the playable prototype.
 
-- **Extra Ravager gold** when a Warden dies during the hunt and another survives. A match that started with two Wardens pays 200 gold per elimination. Three or more starting Wardens pay 700. No reward on the final death or for retiring a Warden with a practice shortcut. Building damage still pays one gold per point actually dealt.
+- **Extra Fiend gold** when a Gnome dies during the hunt and another survives. A match that started with two Gnomes pays 200 gold per elimination. Three or more starting Gnomes pay 700. No reward on the final death or for retiring a Gnome with a practice shortcut. Building damage still pays one gold per point actually dealt.
 - **Pack speed** gives each hunter +10% movement speed within six tiles of another allied hunter.
-- **Shade auras** each apply once, even when several Shades are close. Veil and Haste do not multiply each other.
-- **Carts** use a one-tile footprint, move at five tiles per second and jump up to ten tiles with a 15-second cooldown. Riders are protected until they leave or the cart breaks. The 10- and 15-seat carts currently offer extra durability since matches allow at most seven Wardens.
+- **Spirit auras** each apply once, even when several Spirits are close. Veil and Haste do not multiply each other.
+- **Carts** use a one-tile footprint, move at five tiles per second and jump up to ten tiles with a 15-second cooldown. Riders are protected until they leave or the cart breaks. The 10- and 15-seat carts currently offer extra durability since matches allow at most seven Gnomes.
 - **Transfers** move 100 gold, 10 crystal or one marrow per action.

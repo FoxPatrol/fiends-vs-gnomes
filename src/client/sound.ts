@@ -1,13 +1,25 @@
 import { start } from '../shared/balance.ts'
-import { distance, type Snapshot, type Point } from '../shared/model.ts'
+import { distance, mid, type Snapshot, type Point } from '../shared/model.ts'
+import {
+  ALARM_GAP,
+  BREAK_GAP,
+  CLAW_GAP,
+  ERROR_GAP,
+  HEARING_RANGE,
+  PACK_GAIN,
+  SELLSWORD_SHOT_RANGE,
+  SHOT_GAP,
+  STUN_GAP,
+  UPGRADE_GAP,
+} from './consts.ts'
 
-const urls = import.meta.glob(['./sounds/*.mp3', '!./sounds/strike.mp3'], {
+// Files are named cue.ext or cue_NN.ext; the _NN suffix makes a variant of the same cue
+const urls = import.meta.glob(['./sounds/*.{mp3,wav}', '!./sounds/strike.mp3', '!./sounds/gate.mp3'], {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>
 const gains = {
-  gate: 0.92,
   build: 0.62,
   bolt: 0.45,
   horn: 0.78,
@@ -15,9 +27,20 @@ const gains = {
   magic: 0.7,
   gold: 0.6,
   cart: 0.7,
+  alarm: PACK_GAIN,
+  hunt_start: PACK_GAIN,
+  win: PACK_GAIN,
+  lose: PACK_GAIN,
+  claw_hit: PACK_GAIN,
+  building_break: PACK_GAIN,
+  tower_shot: PACK_GAIN,
+  upgrade_done: PACK_GAIN,
+  stun: PACK_GAIN,
+  error: PACK_GAIN,
 }
 type Cue = keyof typeof gains
-const decoded = new Map<Cue, AudioBuffer>()
+const cueOf = (file: string) => file.split('/').pop()!.replace(/(_\d+)?\.\w+$/, '')
+const decoded = new Map<Cue, AudioBuffer[]>()
 const played = new Map<Cue, number>()
 let context: AudioContext | undefined, master: GainNode
 let level = Number(localStorage.getItem('thornhold-volume') ?? 55)
@@ -69,23 +92,28 @@ export function activate() {
     .catch(() => console.warn('Missing audio loop'))
   void ctx.resume()
   for (const name of Object.keys(gains) as Cue[]) {
-    fetch(urls['./sounds/' + name + '.mp3'])
-      .then((res) => res.arrayBuffer())
-      .then((buf) => ctx.decodeAudioData(buf))
-      .then((buffer) => decoded.set(name, buffer))
-      .catch(() => console.warn('Missing audio cue', name))
+    const files = Object.keys(urls).filter((file) => cueOf(file) === name)
+    if (!files.length) console.warn('Missing audio cue', name)
+    const buffers: AudioBuffer[] = []
+    decoded.set(name, buffers)
+    for (const file of files)
+      fetch(urls[file])
+        .then((res) => res.arrayBuffer())
+        .then((buf) => ctx.decodeAudioData(buf))
+        .then((buffer) => buffers.push(buffer))
+        .catch(() => console.warn('Missing audio cue', name))
   }
 }
 export function play(name: Cue, delay = 0.16, pitch = 1) {
   const ctx = context,
-    buffer = decoded.get(name)
-  if (!ctx || !buffer || !level || document.hidden || ctx.currentTime - (played.get(name) ?? -60) < delay)
+    buffers = decoded.get(name)
+  if (!ctx || !buffers?.length || !level || document.hidden || ctx.currentTime - (played.get(name) ?? -60) < delay)
     return
   played.set(name, ctx.currentTime)
   const source = ctx.createBufferSource(),
     gain = ctx.createGain()
   gain.gain.value = gains[name]
-  source.buffer = buffer
+  source.buffer = buffers[Math.floor(Math.random() * buffers.length)]
   source.playbackRate.value = pitch * (0.97 + Math.random() * 0.06)
   source.connect(gain)
   gain.connect(master)
@@ -94,18 +122,42 @@ export function play(name: Cue, delay = 0.16, pitch = 1) {
 export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
   if (!last || last.t > s.t) return
   if (s.winner && !last.winner) {
-    play('horn', 0, 0.78)
+    play(s.winner === (s.hunter ? 'Fiend' : 'Gnomes') ? 'win' : 'lose', 0)
     return
   }
   if (s.role !== last.role || s.respawn !== last.respawn || s.stats[s.me].death !== last.stats[s.me].death)
     play('spirit')
-  if (last.t < start && s.t >= start) play('horn')
+  if (last.t < start && s.t >= start) play('hunt_start')
   if (s.riding !== last.riding) play('cart', 0.6)
-  if (s.hits.some((hit) => hit.t > last.t && distance(hit, cam) < 21)) play('gate', 0.28)
+  const fresh = s.hits.filter((hit) => hit.t > last.t)
+  const near = fresh.filter((hit) => distance(hit, cam) < HEARING_RANGE)
+  const owner = (id: number) => (s.units.find((b) => b.id === id) ?? last.units.find((b) => b.id === id))?.owner
+  if (near.length) play('claw_hit', CLAW_GAP)
+  // A hit building that left the snapshot was destroyed; demolition makes no hit
+  if (near.some((hit) => last.units.some((b) => b.id === hit.id) && !s.units.some((b) => b.id === hit.id)))
+    play('building_break', BREAK_GAP)
+  if (!s.hunter && fresh.some((hit) => owner(hit.id) === s.me)) play('alarm', ALARM_GAP)
   for (const shot of s.shots)
-    if (shot.t > last.t && distance(shot.b, cam) < 21)
-      play(shot.hunt ? 'gate' : 'bolt', shot.hunt ? 0.28 : 0.19)
-  if (s.units.some((a) => a.owner === s.me && a.hit > last.t)) play('horn', 8, 1.15)
+    if (shot.t > last.t && distance(shot.b, cam) < HEARING_RANGE) {
+      if (shot.hunt) play('claw_hit', CLAW_GAP)
+      else
+        play(
+          shot.spell || s.units.some((a) => a.kind === 'Sellsword' && distance(mid(a), shot.a) < SELLSWORD_SHOT_RANGE)
+            ? 'bolt'
+            : 'tower_shot',
+          SHOT_GAP,
+        )
+    }
+  if (s.units.some((a) => a.owner === s.me && a.hit > last.t && !fresh.some((hit) => hit.id === a.id)))
+    play('horn', 8, 1.15)
+  if (
+    s.units.some((a) => {
+      const prev = last.units.find((b) => b.id === a.id)
+      return a.stun > s.t && !!prev && prev.stun < a.stun && (distance(mid(a), cam) < HEARING_RANGE || a.owner === s.me)
+    })
+  )
+    play('stun', STUN_GAP)
+  if (s.refused > last.refused) play('error', ERROR_GAP)
   if (
     s.items.length !== last.items.length ||
     s.price !== last.price ||
@@ -119,6 +171,7 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     if (a.kind === 'Cart') {
       if (!prev || prev.jumpAt !== a.jumpAt || a.passengers?.length !== prev.passengers?.length)
         play('cart', 0.6)
-    } else if (!prev || a.level > prev.level) play('build', 0.32)
+    } else if (!prev) play('build', 0.32)
+    else if (a.level > prev.level) play('upgrade_done', UPGRADE_GAP)
   }
 }

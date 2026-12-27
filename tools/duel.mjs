@@ -14,8 +14,8 @@ async function seat(name, role) {
   return p
 }
 try {
-  const a = await seat('Aspen', 'Warden'),
-    b = await seat('Fang', 'Ravager')
+  const a = await seat('Aspen', 'Gnome'),
+    b = await seat('Fang', 'Fiend')
   await a.click('#create')
   await a.uncheck('#fill')
   await a.waitForSelector('#launch:disabled')
@@ -25,19 +25,19 @@ try {
   await a.click('#launch')
   await a.waitForSelector('#game #top button')
   await b.waitForSelector('#objective:has-text("emerge")')
-  // Cinder Hollow. Move from (56,48) to (60,55) just inside the Den.
+  // Cinder Hollow. Move from (56,48) to (60,55) just inside the Pit.
   const zoom = 1366 / 42,
     tilt = 0.824
   await a.waitForTimeout(500)
   await a.mouse.click(683 + 4 * zoom, 321 + 7 * zoom * tilt, { button: 'right' })
   await b.waitForSelector('#objective:has-text("emerge")', { state: 'hidden', timeout: 55000 })
   await a.mouse.click(683 + 3.5 * zoom, 321 + 0.5 * zoom * tilt)
-  await a.waitForSelector('.equipment:has-text("No items")')
+  await a.waitForSelector('.inspect-items:has-text("0 / 6")')
   console.log('Visible inventory selected')
   await b.waitForSelector('.money:has-text("100 gold")', { timeout: 80000 })
-  await b.keyboard.press('f')
+  await b.keyboard.press('b')
   await b.click('[data-act="buy:Blade"]')
-  await a.waitForSelector('.equipment:has-text("Blade 1")')
+  await a.waitForSelector('.inspect-items:has-text("Blade 1")')
   if (process.env.SHOTS) await a.screenshot({ path: '/tmp/inspect.png' })
   await b.keyboard.press('Escape')
   await b.mouse.click(683 - 3.5 * zoom, 321 - 0.5 * zoom * tilt, { button: 'right' })
@@ -49,7 +49,7 @@ try {
   await b.waitForSelector('#battlefield:disabled')
   await b.click('#launch')
   await a.click('#launch')
-  await a.waitForSelector('[data-act=plot]')
+  await a.waitForSelector('#deck [data-act=build]')
   await b.waitForSelector('#objective:has-text("emerge")')
   for (const p of [a, b]) {
     await p.click('[data-act=menu]')

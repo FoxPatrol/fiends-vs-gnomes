@@ -510,12 +510,6 @@ em {
   font-size: 12px;
 }
 .inspect-items span { display: block; color: #c3d5d6; margin-top: 4px; }
-.character-action {
-  min-width: 128px;
-  padding: 0 8px;
-}
-.character-action b { display: block; color: var(--sand); font: 18px Georgia, serif; }
-.character-action small { white-space: normal; }
 #deck button,
 .grid button {
   min-height: 79px;
@@ -548,6 +542,15 @@ em {
   position: relative;
   isolation: isolate;
   max-width: 76px;
+}
+#deck .avatar[aria-pressed='true'] {
+  border-color: #ffd27c;
+  box-shadow:
+    inset 0 0 0 1px #ffcf7e,
+    0 0 12px #f4c57866;
+}
+#deck .avatar[aria-pressed='false'] {
+  filter: saturate(0.4) brightness(0.7);
 }
 .avatar svg {
   width: 100%;
@@ -614,6 +617,9 @@ small {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 7px;
+}
+.shop-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .grid button {
   padding: 15px 6px 7px;
@@ -718,7 +724,7 @@ dialog .row + .row {
   background: linear-gradient(#354362, #202441);
   color: #e8e4ff;
 }
-#deck .thrall {
+#deck .imp {
   flex: 1;
   background: linear-gradient(#662b3f, #3c1e2b);
   color: #ffe7bd;

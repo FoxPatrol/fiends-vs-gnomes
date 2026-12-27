@@ -14,8 +14,8 @@ export const spells: Record<string, [number, string]> = {
   'Long Blink': [60, 'Cast for 1s to teleport anywhere on the map.'],
   Fleet: [0, 'Passive · Move 50% faster.'],
   Veil: [35, 'Turn invisible and move 50% faster for 10s.'],
-  Rally: [60, 'Jump to a friendly Warden within 40 tiles.'],
-  Recall: [180, 'Channel a return to the Den to heal and trade.'],
+  Rally: [60, 'Jump to a friendly Gnome within 40 tiles.'],
+  Recall: [180, 'Channel a return to the Pit to heal and trade.'],
   Prowl: [60, 'Hide and gain speed for 10s. Attacking ends Prowl.'],
   'Silent Claws': [30, 'Attack unseen for 15s. Three uses.'],
   Scan: [30, 'Reveal a zone for 12s. Requires boots tier 8+.'],
@@ -35,7 +35,7 @@ export type Tier = {
 function tier(g: number, hp: number, size = 2, c = 0, extra: Partial<Tier> = {}): Tier {
   return { g, c, hp, size, seconds: 5, rate: 0, dmg: 0, range: 0, armor: 0, ...extra }
 }
-const hearthNeeds: ([string, number] | undefined)[] = [
+const mintNeeds: ([string, number] | undefined)[] = [
   undefined,
   ['Wall', 1],
   ['Wall', 4],
@@ -48,7 +48,7 @@ const hearthNeeds: ([string, number] | undefined)[] = [
   ['Wall', 13],
 ]
 export const buildings: Record<string, Tier[]> = {
-  Hearth: hearthNeeds.map((need, i) =>
+  Mint: mintNeeds.map((need, i) =>
     tier(i ? 25 * 2 ** i : 0, 10 * 2 ** i, 4, i >= 5 ? 2 ** i : 0, { rate: 2 ** i, need }),
   ),
   Wall: [
@@ -75,7 +75,7 @@ export const buildings: Record<string, Tier[]> = {
     ),
   ),
   Market: [tier(64, 20, 4), tier(256, 50, 4), tier(1024, 120, 4)],
-  Depot: [tier(256, 50, 4)],
+  Burrow: [tier(256, 50, 4)],
   Library: [tier(0, 200, 4, 512)],
   Lantern: [tier(512, 10, 2, 0, { need: ['Library', 1] })],
   Hall: [tier(64, 20)],
@@ -85,18 +85,18 @@ export const buildings: Record<string, Tier[]> = {
   ),
 }
 export const descriptions: Record<string, string> = {
-  Hearth: 'Produces gold. Build one first.',
+  Mint: 'Produces gold. Build one first.',
   Wall: 'Seal the middle of a four-tile entrance.',
   Tower: 'Fires automatically. Place behind a wall.',
   Market: 'Trade crystal and unlock higher tiers.',
-  Depot: 'Train Motes to mine crystal and builders to dig shafts.',
+  Burrow: 'Train Moles to mine crystal and builders to dig shafts.',
   Library: 'Unlock advanced towers and Lanterns.',
   Lantern: 'Reveal invisible enemies within 10 tiles. Sight 20.',
   Hall: 'Hire ranged Sellswords.',
-  Granary: 'Raise the Mote cap by 5.',
+  Granary: 'Raise the Mole cap by 5.',
   Shaft: 'Consume a shaft builder for passive gold.',
 }
-export const motes = [512, 1024, 2048, 4096, 20480, 81920, 262144, 1e6].map((g, i) =>
+export const moles = [512, 1024, 2048, 4096, 20480, 81920, 262144, 1e6].map((g, i) =>
   tier(g, 8, 1, 0, { rate: [0.125, 0.25, 0.5, 1, 6, 36, 216, 1296][i] }),
 )
 export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 1e7].map((g, i) =>
@@ -106,6 +106,7 @@ export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 
   }),
 )
 export type Item = { name: string; level: number; g: number; c: number; value: number; label: string }
+export const itemSlots = 6
 export const gear: Record<string, Item[]> = {}
 function line(name: string, values: number[], unit: string, offset = 0) {
   gear[name] = values.map((value, i) => {
@@ -134,7 +135,7 @@ line(
 line('Ring', [7], ' sight', 1)
 line('Cloak', [3], 's immunity', 1)
 
-export const spirits = { unlock: 300, respawn: 60, maxThralls: 2, shadeHP: 25, thrallHP: 350, aura: 3 }
+export const spirits = { unlock: 300, respawn: 60, maxImps: 2, spiritHP: 25, impHP: 350, aura: 3 }
 export const carts = [
   { g: 1024, c: 0, hp: 100, seats: 5 },
   { g: 4096, c: 0, hp: 1000, seats: 10 },
@@ -142,5 +143,5 @@ export const carts = [
 ]
 export const jump = { range: 10, cooldown: 15 }
 
-// A raid has to fund a trip back to the Den before the next base upgrades.
-export const eliminationGold = (wardens: number) => (wardens >= 3 ? 700 : wardens === 2 ? 200 : 0)
+// A raid has to fund a trip back to the Pit before the next base upgrades.
+export const eliminationGold = (gnomes: number) => (gnomes >= 3 ? 700 : gnomes === 2 ? 200 : 0)

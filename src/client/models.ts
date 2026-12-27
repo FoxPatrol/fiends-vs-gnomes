@@ -1,9 +1,10 @@
-// Puts the Blender exports on the board. The Ravager has its own player in ravager.ts.
+// Puts the Blender exports on the board. The Fiend has its own player in fiend.ts.
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { buildings } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
+import { MODEL_FILES } from './consts.ts'
 
 export type Place = { x: number; y: number; z: number; turn: number }
 type Actor = {
@@ -41,7 +42,7 @@ export class Models {
   load(name: string, ready?: () => void) {
     const urls = import.meta.glob<string>('./models/*.glb', { query: '?url', import: 'default', eager: true })
     new GLTFLoader()
-      .loadAsync(urls['./models/' + name + '.glb'])
+      .loadAsync(urls['./models/' + (MODEL_FILES[name] ?? name) + '.glb'])
       .then((asset) => {
         if (this.disposed) return release(asset.scene)
         this.assets.set(name, asset)
@@ -110,7 +111,7 @@ export class Models {
     }
 
     const shot = s.shots.findLast(
-      (v) => !v.ravager && v.t > actor.lastShot && distance(v.a, mid(a)) < 0.05,
+      (v) => !v.fiend && v.t > actor.lastShot && distance(v.a, mid(a)) < 0.05,
     )
     if (shot) actor.lastShot = shot.t
     let turnTo: Point | undefined
@@ -141,7 +142,7 @@ export class Models {
         if (castClip) clip = castClip
       }
       let rate = clip === 'Walk' ? 1.7 : 1
-      if (name === 'mote' && !walking) {
+      if (name === 'mole' && !walking) {
         const seam = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].find(([i, j]) =>
           '*$'.includes(w.rows[a.y + j]?.[a.x + i] ?? '!'),
         )
@@ -208,7 +209,7 @@ export class Models {
     const root = clone(asset.scene)
     const mixer = new T.AnimationMixer(root)
     const clips = new Map(asset.animations.map((c) => [c.name, mixer.clipAction(c)]))
-    if (name === 'warden' && !clips.has('Cast')) {
+    if (name === 'gnome' && !clips.has('Cast')) {
       // Raise the staff and the free hand into a distinct casting pose through the wind-up.
       const times = [0, 0.25, 0.8, 1]
       const poses: Record<string, number[]> = {
@@ -247,7 +248,7 @@ export class Models {
 
   private paint(actor: Actor, a: Entity, s: Snapshot) {
     const mine = a.owner === s.me
-    const unit = a.kind === 'Warden'
+    const unit = a.kind === 'Gnome'
     const team = a.ghost ? '#899399' : mine ? (unit ? '#4bddab' : '#116c67') : unit ? '#90aaff' : '#4657a3'
     const levels = buildings[a.kind]?.length ?? 3
     const rank = Math.min(2, Math.floor(((a.level - 1) * 3) / levels))
