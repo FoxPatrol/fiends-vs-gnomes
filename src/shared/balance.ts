@@ -1,0 +1,146 @@
+export const maps = ['Cinder Hollow', 'Blackbriar Basin', 'Drowned Reach']
+export const start = 40,
+  hz = 20
+export const support = ['Snare', 'Surge', 'Barrier', 'Ward']
+export const mobility = ['Blink', 'Long Blink', 'Fleet', 'Veil', 'Rally']
+export const spells: Record<string, [number, string]> = {
+  Hex: [60, 'Target a visible enemy within 6 tiles. Cast for 1s to halve attack speed for 6s.'],
+  Haste: [45, 'Gain 50% movement speed for 10s.'],
+  Snare: [45, 'Cast for 1s to launch a dodgeable projectile at a point within 6 tiles. Stuns enemies in the impact area for 4s.'],
+  Surge: [50, 'Cast for 1s on a building within 10 tiles to boost income or fire rate by 50% for 4s.'],
+  Ward: [45, 'Protect a building within 6 tiles for 6s.'],
+  Barrier: [50, 'Place a temporary wall within 6 tiles for 6s.'],
+  Blink: [20, 'Cast for 1s to teleport up to 8 tiles.'],
+  'Long Blink': [60, 'Cast for 1s to teleport anywhere on the map.'],
+  Fleet: [0, 'Passive · Move 50% faster.'],
+  Veil: [35, 'Turn invisible and move 50% faster for 10s.'],
+  Rally: [60, 'Jump to a friendly Warden within 40 tiles.'],
+  Recall: [180, 'Channel a return to the Den to heal and trade.'],
+  Prowl: [60, 'Hide and gain speed for 10s. Attacking ends Prowl.'],
+  'Silent Claws': [30, 'Attack unseen for 15s. Three uses.'],
+  Scan: [30, 'Reveal a zone for 12s. Requires boots tier 8+.'],
+}
+export type Tier = {
+  g: number
+  c: number
+  hp: number
+  size: number
+  seconds: number
+  rate: number
+  dmg: number
+  range: number
+  armor: number
+  need?: [string, number]
+}
+function tier(g: number, hp: number, size = 2, c = 0, extra: Partial<Tier> = {}): Tier {
+  return { g, c, hp, size, seconds: 5, rate: 0, dmg: 0, range: 0, armor: 0, ...extra }
+}
+const hearthNeeds: ([string, number] | undefined)[] = [
+  undefined,
+  ['Wall', 1],
+  ['Wall', 4],
+  ['Market', 1],
+  ['Wall', 6],
+  ['Market', 2],
+  ['Wall', 9],
+  ['Wall', 11],
+  ['Wall', 12],
+  ['Wall', 13],
+]
+export const buildings: Record<string, Tier[]> = {
+  Hearth: hearthNeeds.map((need, i) =>
+    tier(i ? 25 * 2 ** i : 0, 10 * 2 ** i, 4, i >= 5 ? 2 ** i : 0, { rate: 2 ** i, need }),
+  ),
+  Wall: [
+    50, 70, 110, 170, 210, 320, 640, 1280, 2560, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360,
+    1310720,
+  ].map((hp, i) =>
+    tier(i === 17 ? 1e6 : 4 * 2 ** i, hp, 2, [32, 64, 128, 256, 516, 1020, 2024, 1e6][i - 10] || 0, {
+      seconds: i ? 4 : 5,
+      armor: i === 17 ? 0.7 : i === 16 ? 0.44 : Math.max(0, i - 4) * 0.02,
+    }),
+  ),
+  Tower: [1, 2, 4, 8, 16, 32, 64, 128, 400, 700, 40960, 160000, 262135].map((dmg, i) =>
+    tier(
+      i === 12 ? 1e6 : i >= 10 ? 0 : i ? 8 * 2 ** i : 16,
+      40,
+      2,
+      [16, 32, 64, 128, 10240, 20480, 750000][i - 6] || 0,
+      {
+        seconds: 4,
+        dmg,
+        range: [6, 6, 6, 6, 6, 7, 7, 7, 7, 8, 9, 10, 11][i],
+        need: i >= 9 ? ['Library', 1] : i >= 2 ? ['Market', i >= 6 ? 3 : i >= 4 ? 2 : 1] : undefined,
+      },
+    ),
+  ),
+  Market: [tier(64, 20, 4), tier(256, 50, 4), tier(1024, 120, 4)],
+  Depot: [tier(256, 50, 4)],
+  Library: [tier(0, 200, 4, 512)],
+  Lantern: [tier(512, 10, 2, 0, { need: ['Library', 1] })],
+  Hall: [tier(64, 20)],
+  Granary: [tier(5e6, 100)],
+  Shaft: [32, 256, 1024, 4096, 16384, 65536, 262144, 1e6].map((c, i) =>
+    tier(0, 50, i === 0 ? 1 : i < 6 ? 2 : 4, c, { rate: i === 0 ? 1 : 2 * 4 ** i }),
+  ),
+}
+export const descriptions: Record<string, string> = {
+  Hearth: 'Produces gold. Build one first.',
+  Wall: 'Seal the middle of a four-tile entrance.',
+  Tower: 'Fires automatically. Place behind a wall.',
+  Market: 'Trade crystal and unlock higher tiers.',
+  Depot: 'Train Motes to mine crystal and builders to dig shafts.',
+  Library: 'Unlock advanced towers and Lanterns.',
+  Lantern: 'Reveal invisible enemies within 10 tiles. Sight 20.',
+  Hall: 'Hire ranged Sellswords.',
+  Granary: 'Raise the Mote cap by 5.',
+  Shaft: 'Consume a shaft builder for passive gold.',
+}
+export const motes = [512, 1024, 2048, 4096, 20480, 81920, 262144, 1e6].map((g, i) =>
+  tier(g, 8, 1, 0, { rate: [0.125, 0.25, 0.5, 1, 6, 36, 216, 1296][i] }),
+)
+export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 1e7].map((g, i) =>
+  tier(g, i === 10 ? 200000 : 40 * 2 ** i, 1, [0, 0, 0, 16, 48, 112, 240, 10480, 41500, 2e6, 2.5e6][i], {
+    dmg: [8, 16, 32, 64, 128, 400, 800, 40296, 160000, 524270, 1572810][i],
+    range: [6, 6, 6, 7, 7, 7, 8, 9, 10, 13, 6][i],
+  }),
+)
+export type Item = { name: string; level: number; g: number; c: number; value: number; label: string }
+export const gear: Record<string, Item[]> = {}
+function line(name: string, values: number[], unit: string, offset = 0) {
+  gear[name] = values.map((value, i) => {
+    const n = i + offset
+    return {
+      name,
+      level: i + 1,
+      value,
+      label: '+' + value + unit,
+      g: n < 8 ? 100 * 2 ** n : 0,
+      c: n < 8 ? 0 : (name === 'Boots' ? [1, 2, 8, 32, 128, 256, 512] : [1, 2, 8, 32, 160, 512])[n - 8],
+    }
+  })
+}
+line('Blade', [2, 4, 8, 16, 32, 64, 128, 256, 1280, 2560, 10240, 40960, 61440, 81920], ' damage')
+line('Heart', [250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 160000, 320000, 471000, 942000], ' health')
+line('Armour', [9, 18, 27, 36, 45, 54, 63, 72, 92, 96, 98, 99, 99.5, 99.75], '% defence')
+line('Gloves', [20, 40, 80, 100, 150, 200, 300, 400], '% attack speed')
+line('Salve', [6, 12, 24, 48, 96, 192, 384, 768, 3840, 7680, 20480], ' HP/s')
+line(
+  'Boots',
+  Array.from({ length: 14 }, (_, i) => (i + 10) / 10),
+  ' speed',
+  1,
+)
+line('Ring', [7], ' sight', 1)
+line('Cloak', [3], 's immunity', 1)
+
+export const spirits = { unlock: 300, respawn: 60, maxThralls: 2, shadeHP: 25, thrallHP: 350, aura: 3 }
+export const carts = [
+  { g: 1024, c: 0, hp: 100, seats: 5 },
+  { g: 4096, c: 0, hp: 1000, seats: 10 },
+  { g: 20480, c: 0, hp: 10000, seats: 15 },
+]
+export const jump = { range: 10, cooldown: 15 }
+
+// A raid has to fund a trip back to the Den before the next base upgrades.
+export const eliminationGold = (wardens: number) => (wardens >= 3 ? 700 : wardens === 2 ? 200 : 0)

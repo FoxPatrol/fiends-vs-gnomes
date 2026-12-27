@@ -1,0 +1,346 @@
+.ornament {
+  gap: 14px;
+  font-size: 10px;
+  letter-spacing: normal;
+}
+.ornament:before,
+.ornament:after {
+  flex: 1;
+}
+.ornament button {
+  font:
+    15px Georgia,
+    serif;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  background: none;
+  padding: 9px 0;
+  color: #aab8bf;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+}
+.ornament button[aria-pressed='true'],
+.ornament button:hover {
+  color: var(--gold);
+  border-color: #e4b675;
+}
+input:not([type='checkbox'], [type='range']) {
+  display: block;
+  margin-top: 8px;
+  color: #fff;
+  font: normal 16px system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+  background: #08151e;
+  border: 1px solid #48545a;
+  border-radius: 4px;
+  padding: 0 14px;
+  width: 100%;
+  height: 48px;
+  min-width: 0;
+  user-select: text;
+}
+input:focus {
+  outline: 1px solid var(--gold);
+}
+#network .fields {
+  margin-top: 22px;
+}
+#network button {
+  height: 51px;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: Georgia, serif;
+}
+#network p,
+#lobby p {
+  font-size: 14px;
+  color: #aabfc6;
+  margin: 18px 0;
+}
+#network #code {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+#code::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+}
+#entry-error,
+#launch-status {
+  font-size: 14px;
+  color: #ffc58c;
+  margin-top: 14px;
+}
+#lobby {
+  position: relative;
+  z-index: 1;
+  margin: auto;
+  flex: none;
+  width: min(940px, 94vw);
+  padding: 24px 32px 32px;
+  background: linear-gradient(115deg, #102531fa, #091720f7);
+  border: 1px solid #927952;
+  border-radius: 8px;
+  box-shadow: 0 12px 68px #0009;
+}
+#lobby .lobby-header {
+  justify-content: flex-start;
+  border-bottom: 1px solid #435058;
+  padding-bottom: 15px;
+}
+#room-code {
+  font-size: 30px;
+  letter-spacing: 0.19em;
+  line-height: 1.2;
+  user-select: all;
+  color: var(--gold);
+}
+#copy-link {
+  color: var(--gold);
+}
+#depart {
+  margin-left: auto;
+  background: transparent;
+}
+.lobby-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  margin-top: 20px;
+}
+.lobby-body > section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#lobby h2:not(#room-code) {
+  font-size: 24px;
+}
+#lobby .fields {
+  margin-top: 14px;
+}
+#lobby select {
+  height: 40px;
+  font-size: 15px;
+  padding-left: 10px;
+  margin-top: 5px;
+}
+#lobby select:disabled {
+  opacity: 1;
+  background: #0a1a23;
+  border-color: #263e49;
+  cursor: default;
+}
+.fill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  margin-top: 20px;
+  letter-spacing: 0.08em;
+}
+.fill input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+}
+#role-label {
+  padding-top: 18px;
+  border-top: 1px solid #33444c;
+  margin-top: 18px;
+}
+#choices {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+#choices button {
+  flex: 1;
+  padding: 9px 5px;
+}
+#choices [aria-pressed='true'] {
+  background: #16413e;
+  border-color: #72c6aa;
+  color: #cff7db;
+}
+#choices button:nth-child(2)[aria-pressed='true'] {
+  background: #532922;
+  border-color: #cf7b63;
+  color: #ffddbd;
+}
+#choices button:last-child[aria-pressed='true'] {
+  background: #433422;
+  color: var(--sand);
+  border-color: var(--gold);
+}
+#lobby p {
+  margin: 10px 0 0;
+}
+#launch-status {
+  text-align: center;
+  margin: auto 0 8px;
+  padding-top: 16px;
+  min-height: 44px;
+}
+#launch {
+  height: 48px;
+  font-size: 17px;
+}
+#players {
+  margin: 10px 0 18px;
+}
+#players > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24% 26%;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  border-bottom: 1px solid #293d47;
+}
+#players b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#players span {
+  color: #aeccd4;
+  font-size: 14px;
+}
+#players span:last-child {
+  text-align: right;
+  font-size: 13px;
+}
+#players .ready {
+  color: #84daba;
+}
+#players .empty {
+  color: #83989f;
+}
+#players .empty span {
+  grid-column: 2/4;
+  color: inherit;
+}
+#lobby-chat,
+#chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+#chat .row {
+  gap: 6px;
+}
+#chat input {
+  margin: 0;
+  height: 39px;
+  font-size: 14px;
+}
+#chat button {
+  padding: 7px 15px;
+  color: var(--gold);
+}
+#lines {
+  flex: 1 0 85px;
+  height: 0;
+  max-height: 215px;
+  margin: 9px 0;
+  padding: 9px 11px;
+  background: #020b117a;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 14px;
+  line-height: 1.55;
+}
+#lines:empty:after {
+  content: 'No messages yet';
+  color: #8ba1ac;
+}
+#lines b {
+  color: #a1dbca;
+}
+#team-chat,
+#connection {
+  position: fixed;
+  top: 66px;
+  left: 15px;
+  background: #091821f5;
+  border: 1px solid #556269;
+  box-shadow: 0 6px 22px #0006;
+  border-radius: 6px;
+  padding: 12px;
+  width: min(360px, 40vw);
+}
+#team-chat #lines {
+  flex-basis: clamp(90px, 22vh, 215px);
+}
+#chat #hide-chat {
+  font-size: 22px;
+  background: none;
+  border: 0;
+  line-height: 1;
+  padding: 0 4px;
+}
+#lobby #hide-chat {
+  display: none;
+}
+#connection {
+  z-index: 9;
+  width: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--gold);
+}
+#connection button {
+  margin-left: 15px;
+}
+#top .unread {
+  background: #315c51;
+}
+@media (max-width: 820px) {
+  .lobby-body {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  #lobby {
+    padding: 18px;
+  }
+  .lobby-header {
+    flex-wrap: wrap;
+  }
+  .ornament button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 760px) {
+  #lobby {
+    padding-top: 16px;
+    padding-bottom: 18px;
+  }
+  .lobby-body {
+    margin-top: 12px;
+  }
+  #players > div {
+    min-height: 30px;
+  }
+  #lobby .fields {
+    margin-top: 8px;
+  }
+}
+
+[data-guest] #join {
+  grid-column: 1/-1;
+}
+[data-guest] #invited {
+  font-size: 15px;
+  letter-spacing: 0.14em;
+}
+#invite-status {
+  color: #abc8c0;
+  margin-top: 12px;
+  font-size: 14px;
+}

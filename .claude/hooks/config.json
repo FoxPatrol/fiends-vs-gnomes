@@ -1,0 +1,57 @@
+{
+  "docsDir": "docs",
+  "index": "INDEX.md",
+  "protect": [
+    {
+      "glob": "*package-lock.json",
+      "reason": "it is pinned by npm. Use `npm i <pkg>` to add or upgrade."
+    },
+    {
+      "glob": "maps/*.txt",
+      "reason": "it is generated. Change tools/make_maps.py and run `python3 tools/make_maps.py`."
+    },
+    {
+      "glob": "maps/*.json",
+      "reason": "it is generated. Change tools/make_maps.py and run `python3 tools/make_maps.py`."
+    },
+    {
+      "glob": "maps/*.png",
+      "reason": "it is generated. Change tools/make_maps.py and run `python3 tools/make_maps.py`."
+    },
+    {
+      "glob": "src/client/models/*.glb",
+      "reason": "it is exported from Blender. Change tools/build_<name>.py and rerun it, following art/BLENDER.md."
+    },
+    {
+      "glob": "art/*.blend",
+      "reason": "it is exported from Blender. Change tools/build_<name>.py and rerun it, following art/BLENDER.md."
+    },
+    {
+      "glob": "art/*/draft.glb",
+      "reason": "it is a generated study. Change tools/drafts.mjs and rerun it."
+    },
+    {
+      "glob": "art/*.glb",
+      "reason": "it is exported from Blender. Change tools/build_<name>.py and rerun it, following art/BLENDER.md."
+    },
+    {
+      "glob": "dist/*",
+      "reason": "it is build output. Change the source and run `npm run build`."
+    },
+    {
+      "glob": "dist-play/*",
+      "reason": "it is build output. Change the source and run `npm run build`."
+    },
+    {
+      "glob": "dist-room/*",
+      "reason": "it is build output. Change the source and run `npm run build`."
+    },
+    {
+      "glob": "*.SC2Map",
+      "reason": "it is the original reference map. Leave it unchanged."
+    }
+  ],
+  "format": [],
+  "costBaseline": null,
+  "prices": {}
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.log
+__pycache__/
+
+dist-play/
+audio-source/*.dat
+dist-room/
+.claude/.session-edits/
+*.SC2Map

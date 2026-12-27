@@ -1,0 +1,33 @@
+{
+  "name": "thornhold",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node src/server/main.ts --dev",
+    "start": "node src/server/main.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "test:browser": "node tools/browser.mjs && node tools/roles.mjs",
+    "test:bots": "node tools/sweep.ts",
+    "build": "npm run check && vite build --outDir dist-room",
+    "play": "npm run build && npm start",
+    "test:multiplayer": "node tools/multi.mjs",
+    "test:duel": "node tools/duel.mjs",
+    "friends": "node tools/friends.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/three": "0.187.0",
+    "@types/ws": "8.18.2",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.7"
+  }
+}

@@ -1,0 +1,277 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Rooms, type Peer } from '../src/server/rooms.ts'
+import { loadMap } from '../src/sim/map.ts'
+import type { Snapshot } from '../src/shared/model.ts'
+import type { RoomInfo, ChatLine } from '../src/shared/rooms.ts'
+import { hz } from '../src/shared/balance.ts'
+
+const worlds = [0, 1, 2].map(loadMap)
+const settings = { map: 0, seats: 4, fill: true, difficulty: 'Standard' }
+const profile = (name: string, role = 'Warden') => ({ name, role, support: 'Ward', mobility: 'Blink' })
+class Client implements Peer {
+  info!: RoomInfo
+  token = ''
+  closed = false
+  state!: Snapshot
+  lines: ChatLine[] = []
+  error = ''
+  send(msg: Parameters<Peer['send']>[0]) {
+    if ('world' in msg) return
+    if ('me' in msg) {
+      this.state = structuredClone(msg)
+      return
+    }
+    switch (msg.type) {
+      case 'ticket':
+        this.token = msg.token
+        break
+      case 'room':
+        this.info = structuredClone(msg.room)
+        break
+      case 'error':
+        this.error = msg.message
+        break
+      case 'history':
+        this.lines = msg.lines.slice()
+        break
+      case 'chat':
+        this.lines.push(msg.line)
+        break
+    }
+  }
+  close() {
+    this.closed = true
+  }
+}
+function setup(fill = true, role = 'Warden') {
+  const server = new Rooms(worlds)
+  const a = new Client(),
+    b = new Client(),
+    c = new Client()
+  server.receive(a, { action: 'create', profile: profile('A', role), settings: { ...settings, fill } })
+  const code = a.info.code
+  const room = server.rooms.get(code)!
+  const join = (peer: Client, name: string, role = 'Warden') =>
+    server.receive(peer, { action: 'join', code: code.toLowerCase(), profile: profile(name, role) })
+  const ready = (peer: Client) => server.receive(peer, { action: 'ready', value: true })
+  const launch = () => server.receive(a, { action: 'launch' })
+  const chat = (peer: Client, text: string) => server.receive(peer, { action: 'chat', text })
+  const resume = (peer: Client, old: Client) =>
+    server.receive(peer, { action: 'resume', code, token: old.token })
+  return { server, a, b, c, room, join, ready, launch, chat, resume }
+}
+test('Lobby validates entries, restricts host actions, resets readiness and starts only with consent', () => {
+  const { server, a, b, c, room, join, ready, launch } = setup(false)
+  assert.match(a.info.code, /^[A-Z2-9]{6}$/)
+  launch()
+  assert.match(a.error, /friend/)
+  join(b, 'a')
+  assert.match(b.error, /taken/)
+  join(b, 'B')
+  server.receive(b, { action: 'settings', settings })
+  server.receive(b, { action: 'launch' })
+  assert.equal(room.settings.fill, false)
+  launch()
+  assert.match(a.error, /ready up/)
+  ready(b)
+  launch()
+  assert.match(a.error, /Ravager/)
+  server.receive(b, { action: 'profile', profile: profile('Other', 'Either') })
+  assert.equal(a.info.players[1].name, 'B')
+  assert.equal(a.info.players[1].ready, false)
+  ready(b)
+  server.receive(a, { action: 'settings', settings: { ...settings, fill: false, map: 1, seats: 2 } })
+  join(c, 'C')
+  assert.match(c.error, /full/)
+  assert.equal(a.info.players[1].ready, false)
+  ready(b)
+  launch()
+  assert.equal(room.game!.players.length, 2)
+  assert.equal(room.game!.w.name, worlds[1].name)
+  assert.equal(a.state.me, 1)
+  assert.equal(b.state.me, 0)
+  assert.equal(
+    room.game!.players.some((p) => p.bot),
+    false,
+  )
+  join(c, 'C')
+  assert.match(c.error, /started/)
+})
+test('Bot fill covers unclaimed roles. Only Ravager volunteers participate in a tie', () => {
+  for (const role of ['Warden', 'Ravager']) {
+    const { a, b, c, room, join, ready, launch } = setup(true, role)
+    join(b, 'B', role)
+    if (role === 'Ravager') {
+      join(c, 'C', 'Either')
+      ready(c)
+    }
+    ready(b)
+    launch()
+    const g = room.game!
+    assert.equal(g.players.length, 4)
+    assert.equal(g.rav.bot, role === 'Warden')
+    if (role === 'Ravager') {
+      assert.ok([a.state.me, b.state.me].includes(0))
+      assert.ok(c.state.me > 0)
+    }
+    assert.equal(g.players[3].bot, true)
+  }
+})
+test('Shared clock, individual orders and views, no solo cheats or cross-room actions', () => {
+  const { server, a, b, room, join, ready, launch } = setup()
+  join(b, 'B', 'Ravager')
+  ready(b)
+  launch()
+  const g = room.game!
+  assert.deepEqual(a.state.spells, ['Ward', 'Blink'])
+  assert.equal(b.state.me, 0)
+  assert.notEqual(a.state.me, b.state.me)
+  assert.ok(!JSON.stringify(b.info).includes(a.token))
+  const remote = g.w.plots[0].stand
+  Object.assign(g.players[1].unit, remote)
+  for (const action of ['start', 'practice', 'skip', 'speed'])
+    server.receive(b, { action, key: 'rich', value: 8 })
+  server.receive(a, { action: 'move', x: remote.x + 2, y: remote.y })
+  server.receive(b, { action: 'move', x: 1, y: 2 })
+  server.tick()
+  assert.equal(a.state.t, 1 / hz)
+  assert.equal(b.state.t, a.state.t)
+  assert.equal(a.state.practice, false)
+  assert.equal(a.state.speed, 1)
+  assert.equal(a.state.order, 'Moving')
+  assert.equal(b.state.order, 'Idle')
+  assert.ok(!b.state.units.some((u) => u.id === a.state.me))
+  assert.ok(a.state.units.some((u) => u.id === a.state.me))
+})
+test('Lobby chat becomes two team channels, and Thralls lose Warden history on conversion', () => {
+  const { server, a, b, c, room, join, ready, launch, chat, resume } = setup()
+  join(b, 'B')
+  join(c, 'C', 'Ravager')
+  chat(a, 'hello')
+  assert.equal(c.lines[0].channel, 'Lobby')
+  ready(b)
+  ready(c)
+  launch()
+  assert.equal(c.lines.length, 0)
+  chat(a, 'hold')
+  chat(c, 'attack')
+  assert.deepEqual(
+    b.lines.map((l) => l.text),
+    ['hold'],
+  )
+  assert.deepEqual(
+    c.lines.map((l) => l.text),
+    ['attack'],
+  )
+  const g = room.game!
+  g.tick = 301 * hz
+  g.defeat(g.players[b.state.me])
+  server.receive(b, { action: 'revive', key: 'Thrall' })
+  server.tick()
+  assert.equal(b.state.role, 'Thrall')
+  assert.deepEqual(b.lines, [])
+  chat(b, 'hunting')
+  assert.equal(c.lines.at(-1)?.channel, 'Hunters')
+  assert.equal(a.lines.length, 1)
+  server.disconnect(b)
+  chat(a, 'private')
+  chat(c, 'back')
+  const d = new Client()
+  resume(d, b)
+  assert.deepEqual(
+    d.lines.map((l) => l.text),
+    ['hunting', 'back'],
+  )
+})
+test('60 second grace, host migration, bot takeover and exclusive reclaim preserve the same player', () => {
+  const { server, a, b, c, room, join, ready, launch, resume } = setup()
+  join(b, 'B', 'Ravager')
+  ready(b)
+  launch()
+  const p = room.game!.players[a.state.me]
+  server.disconnect(a, 1000)
+  server.tick(60999)
+  assert.equal(p.bot, false)
+  assert.equal(b.info.host, a.info.you)
+  server.tick(61000)
+  assert.equal(p.bot, true)
+  assert.equal(b.info.host, b.info.you)
+  assert.ok(p.order)
+  const gold = p.gold
+  resume(c, a)
+  assert.equal(p.bot, false)
+  assert.equal(c.state.gold, gold)
+  assert.equal(c.state.me, a.state.me)
+  assert.equal(c.info.host, b.info.you)
+  const other = new Client()
+  resume(other, c)
+  assert.equal(c.closed, true)
+  server.disconnect(c)
+  assert.equal(server.connections.size, 2)
+  server.receive(other, { action: 'leave' })
+  assert.equal(p.bot, true)
+  const nope = new Client()
+  resume(nope, other)
+  assert.match(nope.error, /expired/)
+})
+test('A disconnected lobby host gets 60 seconds and inactive rooms expire', () => {
+  const { server, a, b, c, room, join, resume, launch } = setup()
+  join(b, 'B', 'Ravager')
+  server.disconnect(a, 0)
+  server.tick(59000)
+  resume(c, a)
+  assert.equal(c.info.host, c.info.you)
+  server.disconnect(c, 60000)
+  server.tick(120001)
+  assert.equal(room.seats.length, 1)
+  assert.equal(b.info.host, b.info.you)
+  server.receive(b, { action: 'launch' })
+  assert.ok(room.game)
+  server.disconnect(b, 130000)
+  server.tick(1030001)
+  assert.equal(server.rooms.size, 0)
+})
+test('A match ends for everyone, the host reopens the lobby and can change maps for a rematch', () => {
+  const { server, a, b, room, join, ready, launch, chat } = setup()
+  join(b, 'B', 'Ravager')
+  ready(b)
+  launch()
+  const g = room.game!
+  chat(b, 'team only')
+  g.defeat(g.rav)
+  server.tick()
+  assert.equal(b.info.phase, 'finished')
+  assert.equal(a.state.winner, 'Wardens')
+  server.receive(b, { action: 'lobby' })
+  assert.ok(room.game)
+  server.receive(a, { action: 'lobby' })
+  assert.equal(b.info.phase, 'lobby')
+  assert.equal(b.lines.length, 0)
+  assert.equal(b.info.players[1].ready, false)
+  server.receive(a, { action: 'settings', settings: { ...settings, map: 2 } })
+  ready(b)
+  launch()
+  assert.equal(room.game!.w.name, worlds[2].name)
+  assert.equal(a.state.t, 0)
+  assert.equal(room.code, b.info.code)
+})
+test('Public guests can use the host invite and reconnect but cannot create games', () => {
+  const { server, a, room, join, ready, launch, resume } = setup()
+  const b = Object.assign(new Client(), { guest: true })
+  server.receive(b, { action: 'create', settings, profile: profile('B') })
+  assert.match(b.error, /invite/)
+  assert.equal(server.rooms.size, 1)
+  server.invite = 'https://test.example'
+  join(b, 'B')
+  assert.equal(b.info.invite, server.invite)
+  assert.equal(a.info.code, b.info.code)
+  assert.equal(room.host, a.info.you)
+  ready(b)
+  launch()
+  assert.equal(b.info.phase, 'playing')
+  server.disconnect(b)
+  const c = Object.assign(new Client(), { guest: true })
+  resume(c, b)
+  assert.equal(c.state.me, b.state.me)
+})

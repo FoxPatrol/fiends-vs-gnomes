@@ -1,0 +1,16 @@
+services:
+  thornhold:
+    build:
+      context: .
+      target: ${THORNHOLD_MODE:-friends}
+    init: true
+    ports:
+      - "127.0.0.1:${THORNHOLD_PORT:-5181}:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      start_period: 60s
+      start_interval: 2s
+      retries: 3
+    restart: "on-failure:3"

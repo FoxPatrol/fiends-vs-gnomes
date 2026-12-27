@@ -1,0 +1,254 @@
+# Thornhold: Balance Numbers
+
+Values are **taken from the source map** (an old Probes vs Zealot version, see [research.md](research.md)) as a starting point, not yet playtested. Values marked * are our own, because the file does not show them. In code they live in one data file.
+
+Units: distance in tiles, time in seconds, g = gold, C = crystal, M marrow, "M" after a number = million. The source runs on game time; we treat its seconds as real seconds, which playtests must check.
+
+## General
+
+| Item | Value |
+|---|---|
+| Head start | 40 s (Wardens +2 speed) |
+| Time limit | none |
+| Shades and Thralls open | 5:00 |
+| Damage reduction | `damage * (1 - reduction)` |
+
+## Wardens
+
+| Item | Value |
+|---|---|
+| Health | 10, regenerates 1/s after 5 s unhit |
+| Move speed | 3 |
+| Vision* | 8 |
+| Start | 30 g, 0 C |
+
+### Hearth (1 per Warden, build or upgrade 5 s)
+
+| Level | Upgrade cost | Gold/s | Health | Needs |
+|---|---|---|---|---|
+| 1 | free | 1 | 10 |  |
+| 2 | 50 g | 2 | 20 | Wall 1 |
+| 3 | 100 g | 4 | 40 | Wall 4 |
+| 4 | 200 g | 8 | 80 | Market |
+| 5 | 400 g | 16 | 160 | Wall 6 |
+| 6 | 800 g, 32 C | 32 | 320 | Market 2 |
+| 7 | 1,600 g, 64 C | 64 | 640 | Wall 9 |
+| 8 | 3,200 g, 128 C | 128 | 1,280 | Wall 11 |
+| 9 | 6,400 g, 256 C | 256 | 2,560 | Wall 12 |
+| 10 | 12,800 g, 512 C | 512 | 5,120 | Wall 13 |
+
+Gold cache left by selling a Hearth, levels 2 to 10: 25, 50, 100, 200, 400, 800, 1,600, 3,200, 6,400 Ravager gold.
+
+### Walls (build 5 s, upgrade 4 to 5 s)
+
+| Tier | Upgrade cost | Health | Damage reduction |
+|---|---|---|---|
+| 1 | 4 g | 50 | 0% |
+| 2 | 8 g | 70 | 0% |
+| 3 | 16 g | 110 | 0% |
+| 4 | 32 g | 170 | 0% |
+| 5 | 64 g | 210 | 0% |
+| 6 | 128 g | 320 | 2% |
+| 7 | 256 g | 640 | 4% |
+| 8 | 512 g | 1,280 | 6% |
+| 9 | 1,024 g | 2,560 | 8% |
+| 10 | 2,048 g | 5,120 | 10% |
+| 11 | 4,096 g, 32 C | 10,240 | 12% |
+| 12 | 8,192 g, 64 C | 20,480 | 14% |
+| 13 | 16,384 g, 128 C | 40,960 | 16% |
+| 14 | 32,768 g, 256 C | 81,920 | 18% |
+| 15 | 65,536 g, 516 C | 163,840 | 20% |
+| 16 | 131,072 g, 1,020 C | 327,680 | 22% |
+| 17 | 262,144 g, 2,024 C | 655,360 | 44% |
+| 18 | 1 M g, 1 M C | 1.31072 M | 70% |
+
+### Towers (build and upgrade 4 s, 40 health at every tier)
+
+| Tier | Upgrade cost | Damage | Range | Seconds per shot | Needs |
+|---|---|---|---|---|---|
+| 1 | 16 g | 1 | 6 | 1 |  |
+| 2 | 16 g | 2 | 6 | 1 |  |
+| 3 | 32 g | 4 | 6 | 1 | Market |
+| 4 | 64 g | 8 | 6 | 1 | Market |
+| 5 | 128 g | 16 | 6 | 1 | Market 2 |
+| 6 | 256 g | 32 | 7 | 1 | Market 2 |
+| 7 | 512 g, 16 C | 64 | 7 | 1 | Market 3 |
+| 8 | 1,024 g, 32 C | 128 | 7 | 1 | Market 3 |
+| 9 | 2,048 g, 64 C | 400 | 7 | 1 | Market 3 |
+| 10 | 4,096 g, 128 C | 700 | 8 | 1 | Library |
+| 11 | 10,240 C | 40,960 | 9 | 1 | Library |
+| 12 | 20,480 C | 160,000 | 10 | 1 | Library |
+| 13 | 1 M g, 750,000 C | 262,135 | 11 | 0.2 | Library |
+
+Crowding: -5% Hearth rate per nearby allied Hearth, -5% tower damage per nearby ally (both stack up to 15).
+
+### Other buildings
+
+| Building | Cost | Health |
+|---|---|---|
+| Market | 64 g | 20 |
+| Market 2 | +256 g | 50 |
+| Market 3 | +1,024 g | 120 |
+| Library | 512 C | 200 |
+| Mote Depot | 256 g | 50 |
+| Granary (+5 Mote limit, max 3) | 5 M g | |
+| Sellsword Hall | 64 g | 20 |
+| Watch Lantern (reveals within 10, sees 20) | 512 g* | 10 |
+
+### Motes (limit 15, +5 per Granary)
+
+| Kind | Cost | Crystal/s (blue) |
+|---|---|---|
+| 1 | 512 g | 1/8 |
+| 2 | 1,024 g | 1/4 |
+| 3 | 2,048 g | 1/2 |
+| 4 | 4,096 g | 1 |
+| 5 | 20,480 g | 6 |
+| 6 | 81,920 g | 36 |
+| 7 | 262,144 g | 216 |
+| 8 | 1 M g | 1,296 |
+
+A gold crystal gives twice as much*.
+
+### Deep Shafts
+
+Built by a shaft builder (1 C, trained at the Depot in 5 s, used up, at most 5 at once).
+
+| Level | Cost | Gold/s | Size |
+|---|---|---|---|
+| 1 | 32 C | 1 | 1x1 |
+| 2 | 256 C | 8 | 2x2 |
+| 3 | 1,024 C | 32 | 2x2 |
+| 4 | 4,096 C | 128 | 2x2 |
+| 5 | 16,384 C | 512 | 2x2 |
+| 6 | 65,536 C | 2,048 | 2x2 |
+| 7 | 262,144 C | 8,192 | 4x4 |
+| 8 | 1 M C | 32,768 | 4x4 |
+
+### Market trade
+
+10 C costs 155 g and sells for 145 g at the start. Each purchase raises both prices by 5 g and each sale lowers them by 5 g (floor 20 g). 200 C trades as one lot: buy for `20 * price + 950`, sell for `20 * price - 950`.
+
+### Sellswords (at most 10, one shot per second unless noted)
+
+| Level | Cost | Health | Damage | Range |
+|---|---|---|---|---|
+| 1* | 128 g | 40 | 8 | 6 |
+| 2 | 256 g | 80 | 16 | 6 |
+| 3 | 512 g | 160 | 32* | 6* |
+| 4 | 1,024 g, 16 C | 320 | 64 | 7 |
+| 5 | 2,048 g, 48 C | 640 | 128 | 7 |
+| 6 | 4,096 g, 112 C | 1,280 | 400 | 7 |
+| 7 | 8,192 g, 240 C | 2,560 | 800* | 8 |
+| 8 | 8,192 g, 10,480 C | 5,120 | 40,296 | 9 |
+| 9 | 22,000 g, 41,500 C | 10,240 | 160,000 | 10 |
+| 10 | 5 M g, 2 M C | 20,480 | 524,270 per 0.2 s | 13 |
+| 11 | 10 M g, 2.5 M C | 100,000 + 100,000 shield | 3 x 524,270 per 0.2 s | 6 |
+
+Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g (10,000).
+
+### Abilities
+
+| Ability | Cooldown | Effect |
+|---|---|---|
+| Snare | 45 | 1 s cast, projectile speed 10 tiles/s, radius 2, 4 s stun, range 6* |
+| Surge | 50 | 1 s cast, +50% speed of one building for 4 s, range 10 |
+| Barrier | 50 | lasts 6 s, range 6 |
+| Ward | 45 | 6 s invulnerable building, range 6 |
+| Blink | 20 | 1 s cast, range 8* |
+| Long Blink | 60 | 1 s cast, any distance |
+| Fleet | passive | +50% speed |
+| Veil | 35 | 10 s invisible, +50% speed |
+| Rally | 60 | to an ally within 40 |
+
+### Repair*
+
+2.5% of max health per second for the first repairer, +1.25% for the second.
+
+## Ravager
+
+| Item | Value |
+|---|---|
+| Health | 500 |
+| Damage | 5 |
+| Seconds per attack | 1.5 |
+| Move speed | 3.75 (5 on Drowned Reach) |
+| Vision* | 9 (16 on Drowned Reach) |
+| Regeneration | none; 10% of max/s in the Den* |
+| Start | 40 gold, 0 marrow |
+| Income | 1 gold per damage to buildings, plus 1 gold/s |
+| Marrow | 1 per 64,000 gold, one way |
+
+### Items (6 slots, sell for full price)
+
+Prices double per step: tiers 1 to 8 cost 100 g to 12,800 g. Higher tiers cost marrow.
+
+| Price | Blade (damage) | Heart (health) | Armour (reduction) | Salve (health/s) | Gloves (attack speed) |
+|---|---|---|---|---|---|
+| 100 g | +2 | +250 | 9% | +6 | +20% |
+| 200 g | +4 | +500 | 18% | +12 | +40% |
+| 400 g | +8 | +1,000 | 27% | +24 | +80% |
+| 800 g | +16 | +2,000 | 36% | +48 | +100% |
+| 1,600 g | +32 | +4,000 | 45% | +96 | +150% |
+| 3,200 g | +64 | +8,000 | 54% | +192 | +200% |
+| 6,400 g | +128 | +16,000 | 63% | +384 | +300% |
+| 12,800 g | +256 | +32,000 | 72% | +768 | +400% |
+| 1 marrow | +1,280 | +160,000 | 92% | +3,840 |  |
+| 2 marrow | +2,560 | +320,000 | 96% | +7,680 |  |
+| 8 marrow | +10,240 | +471,000 | 98% | +20,480 |  |
+| 32 marrow | +40,960 |  | 99% |  |  |
+| 160 marrow | +61,440 |  | 99.5% |  |  |
+| 512 marrow | +81,920 |  | 99.75% |  |  |
+
+The top Heart (32 marrow) instead gives +471,000 health and the same again as a shield.
+
+| Boots | Price | Speed | Extra spell immunity | Sight | Scan (radius, cooldown) |
+|---|---|---|---|---|---|
+| 1 | 200 g | +1.0 | 0 s | | |
+| 2 | 400 g | +1.1 | 0.5 s | | |
+| 3 | 800 g | +1.2 | 1 s | | |
+| 4 | 1,600 g | +1.3 | 1.5 s | | |
+| 5 | 3,200 g | +1.4 | 2 s | | |
+| 6 | 6,400 g | +1.5 | 2.5 s | | |
+| 7 | 12,800 g | +1.6 | 3 s | | |
+| 8 | 1 marrow | +1.7 | 3.5 s | +3.5 | 13, 30 |
+| 9 | 2 marrow | +1.8 | 4 s | +7 | 14, 30 |
+| 10 | 8 marrow | +1.9 | 4.5 s | +7 | 15, 30 |
+| 11 | 32 marrow | +2.0 | 5 s | +7 | 16, 30 |
+| 12 | 128 marrow | +2.1 | 5.5 s | +7 | 19, 25 |
+| 13 | 256 marrow | +2.2 | 6 s | +7 | 22, 20 |
+| 14 | 512 marrow | +2.3 | 6.5 s | +7 | 25, 15 |
+
+Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200 g (+3 s spell immunity).
+
+### Abilities
+
+| Ability | Cooldown | Effect |
+|---|---|---|
+| Recall | 180 | 1 s channel to the Den |
+| Prowl | 60 | 10 s invisible |
+| Silent Claws | 30, 3 uses | 15 s attacking while invisible |
+| Spell immunity | passive | 6 s plus boots and cloak |
+
+## After death
+
+| Item | Value |
+|---|---|
+| Respawn | 60 s |
+| Shade | 25 health, regenerates 1/s, speed 3; spawns near Den with 10 s stealth |
+| Hex | 1 s targeted cast, -50% attack speed 6 s, range 6, cooldown 60 |
+| Shade Veil | 10 s, cooldown 45 |
+| Surge | 1 s cast, +50% for 4 s, range 10, cooldown 50 |
+| Haste | +50% speed for 10 s, cooldown 45 |
+| Auras | radius 3, +10% tower damage, +10% harvest |
+| Thrall | 350 health, speed 3.5, damage 5, 1.5 s per attack; Ravager's items and income rules |
+
+## Solo playtest adjustments
+
+These values are specific to the playable prototype.
+
+- **Extra Ravager gold** when a Warden dies during the hunt and another survives. A match that started with two Wardens pays 200 gold per elimination. Three or more starting Wardens pay 700. No reward on the final death or for retiring a Warden with a practice shortcut. Building damage still pays one gold per point actually dealt.
+- **Pack speed** gives each hunter +10% movement speed within six tiles of another allied hunter.
+- **Shade auras** each apply once, even when several Shades are close. Veil and Haste do not multiply each other.
+- **Carts** use a one-tile footprint, move at five tiles per second and jump up to ten tiles with a 15-second cooldown. Riders are protected until they leave or the cart breaks. The 10- and 15-seat carts currently offer extra durability since matches allow at most seven Wardens.
+- **Transfers** move 100 gold, 10 crystal or one marrow per action.

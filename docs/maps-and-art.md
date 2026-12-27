@@ -1,0 +1,165 @@
+---
+title: Maps and art
+summary: "How maps and 3D models are generated, checked and brought into the game"
+covers:
+  - "tools/make_maps.py"
+  - "tools/build_*.py"
+  - "tools/blender_mcp.py"
+  - "tools/preview-*.mjs"
+  - "tools/drafts.mjs"
+  - "maps/*"
+  - "src/client/models/*"
+  - "art/*"
+---
+
+# Maps and art
+
+> How maps and 3D models are generated, checked and brought into the game
+
+## Purpose
+
+Every map and every 3D model in Thornhold comes from a script, not from a hand-made file. `tools/make_maps.py` generates the three maps in `maps/` and checks them. Each model has a Blender builder, `tools/build_<name>.py`, that writes a `.blend` source and a GLB into `src/client/models/`. The server reads the maps at startup, and the browser client loads the GLBs when a match is drawn. Both halves of this pipeline are generated, so the generator is the place to change anything.
+
+## How it works
+
+### Maps
+
+1. `make_maps.py::MAPS` lists each map with its size, a seed, the glyph used for the outer border, and counts for plots, gold plots and thickets.
+2. `make_maps.py::build` makes a seeded random generator from the seed. It draws the border, then the Den in the middle, then places plots. Each plot is a shape from `SHAPES`, turned and stretched by `turn` and placed by `place` so a lane stays open to everything else.
+3. Thickets fill leftover space with the border glyph. Ground too narrow for the Ravager is filled in as well.
+4. Each plot gets one door. `doors` lists the places where a 4-tile neck reaches a lane. The plot's inner rim is then covered in crystals. The nearest plots to the Den become gold plots and get a seam of 12 gold crystals.
+5. `make_maps.py::check` runs asserts on every site: building room, Ravager reachability, a wall stopping the Ravager, a Warden getting past it, and the walk from the Den. The rules these asserts enforce are in [maps.md](../maps.md).
+6. The `__main__` block writes the PNG first, then runs `check`, then writes the `.txt` and `.json`. A failing check therefore leaves a new PNG next to old `.txt` and `.json` files.
+
+Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#` rock, `~` water, `*` blue crystal, `$` gold crystal, `D` Den floor, `S` Warden start. The generator treats only `.`, `D` and `S` as walkable (`WALKABLE`). Each map uses its own border glyph: `#` for Cinder Hollow, `T` for Blackbriar Basin and `~` for Drowned Reach.
+
+### JSON and how the server reads it
+
+`maps/<slug>.json` holds `size`, `den` (x, y, size) and `sites`. Each site has `id`, `shape`, `door`, `gold`, `outward`, `crystals`, `building_slots`, and `walk_from_den`. Sites are sorted by walk distance from the Den before ids are assigned, so ids change when the generator changes.
+
+`src/sim/map.ts::loadMap(index)` reads only some of these fields:
+
+| Read from files | Used for |
+|---|---|
+| `.txt` rows | Map size (`w`, `h`), `S` as Warden spawns, `*` and `$` as mines |
+| `json.den` | The Den position and size |
+| `json.sites[].id`, `gold`, `door`, `outward` | The `Plot` objects |
+
+`size`, `shape`, `crystals`, `building_slots` and `walk_from_den` are not read by `loadMap`. They are for review only.
+
+`loadMap` derives the following on its own, from the door and outward direction:
+
+- **Heights.** Crystal tiles and plot interiors are `H` (height 2). The 3 by 4 ramp in front of each door is `R` (height 1). `R` is written after `H`, so it wins. `heightAt` in `map.ts` turns these into 2, 1 or 0. The simulation uses it for vision (`game.ts`) and the client uses the same grid for terrain.
+- **Plot points.** `gate` is a corner tile in the door's wall, `stand` is a tile two steps inside the plot from the door, and `towers` (two 2 by 2 spots), `home` (4 by 4) and `market` (4 by 4) are found by `spot`. `spot` only accepts ground that passes `legalGround` and sits inside the room flooded from `stand`. If no spot fits, `loadMap` throws `Missing build spot`.
+
+### Map index to file
+
+`src/shared/balance.ts::maps` is the list of names. `loadMap(index)` turns `maps[index]` into a file name by lowercasing it and replacing spaces with hyphens. Index 0 is `Cinder Hollow`, which reads `maps/cinder-hollow.txt` and `.json`. The server calls `loadMap` for every index at startup (`src/server/main.ts`). The browser never reads the files. It receives the whole world with the seat assignment when it joins a room or a match starts (`src/server/rooms.ts`, the `{ world, seat }` messages).
+
+### Models
+
+1. `tools/drafts.mjs` opens headless Chromium through Playwright, renders each study with three.js and saves `art/<slug>/draft.png` and `draft.glb` (`saveDraft`).
+2. `art/<slug>/BUILD.md` is the brief for one asset. Twenty-five folders have one. `art/ravager/` has none, because the Ravager was built first and is the reference.
+3. `tools/build_<name>.py` is a Blender 4.5 script. It writes `art/<slug>/source.blend` and `src/client/models/<slug>.glb`. `tools/build_ravager.py` shows the pattern: it saves the `.blend` and exports the GLB with the settings in [art/BLENDER.md](../art/BLENDER.md).
+4. `tools/blender_mcp.py` runs Blender in background mode through `run()`. It finds Blender from the `BLENDER` environment variable, or from `~/.local/opt/blender-4.5.3-linux-x64/blender` if that is not set. Its MCP server exposes only `inspect_ravager` and `build_ravager`. For other assets, [art/BLENDER.md](../art/BLENDER.md) calls `run` directly.
+5. Reopen the `.blend` and the GLB to check mesh, triangle, bone and action counts. The snippet is in [art/BLENDER.md](../art/BLENDER.md).
+6. `tools/preview-<name>.mjs` loads the exported GLB with GLTFLoader and saves a preview image. `preview-ravager.mjs` writes `art/ravager/preview.png` and has its paths hard-coded, so a new preview is a copy with the names changed. Animated assets also get a silent `motion.mp4` (present in `art/ravager/` and `art/thrall/`). The other 24 preview scripts were not read, so their output paths are unverified.
+7. Integration into the client is a separate change, covered in the next section.
+
+### Client integration
+
+- `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. The name list in `board.ts` decides which GLBs are actually loaded. It holds the 19 unit, structure and pickup names. Terrain (`boulder`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `den-pillar`) is placed by the `stand` helper in `board.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. Every one of the 26 GLBs is referenced somewhere in `src/client`.
+- The Ravager has its own path. `src/client/ravager.ts::loadRavager` loads `models/ravager.glb`, and `board.ts` calls it.
+- The lookup key for units is `a.kind.toLowerCase()` in `Models.update`, so the kind name and file name must match. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are (`models.ts`, `hunter-cache` and `gold-pickup` lookups).
+- When an asset is missing, `Models.update` returns false and the caller draws a placeholder. A failed load logs `Using fallback`.
+
+#### Clips and node names the client expects
+
+Clip names are looked up by exact name, except for the casting regex.
+
+| Name | Where | Meaning |
+|---|---|---|
+| `Idle`, `Walk` | `models.ts` (state choice), `ravager.ts` | Base loops. `Walk` plays at 1.7 times speed. |
+| `Glide`, `Roll`, `Jump` | `models.ts` | Fallbacks for movement and jumps. `Jump` clamps at its last frame. |
+| `Build` | `models.ts` | Plays while repairing. |
+| `Fire`, `Hit` | `models.ts` (one-shots) | Tower shots and strikes. Both play once. |
+| any clip matching `/cast\|spell\|channel/i` | `models.ts` | Casting pose. |
+| `Cast` | `models.ts` | Warden only. If missing, a procedural cast is built from joints `ShoulderR`, `ElbowR`, `ShoulderL`, `ElbowL`, `Spine` and `Head`. |
+
+The Ravager needs `Idle`, `Walk` and `Hit`. `ravager.ts` throws `Missing Ravager animation` if one is missing. `build_ravager.py` creates these three actions.
+
+Node names:
+
+| Node | Where | Use |
+|---|---|---|
+| `Upper`, `Granary_Upper`, `WallBody`, `Frame` | `models.ts` | Scaled while under construction |
+| `SpinSocket` | `models.ts` (`tower`) | Turns with the tower |
+| `Lens` | `models.ts` (`lantern`) | Turns with the lantern |
+| `Bucket`, `Rope`, `Spool` | `models.ts::hoist` (`shaft`) | Hoist animation |
+
+If a node is missing, the code uses `!` on the lookup, so a rename breaks at runtime and not at build time.
+
+## Key files
+
+| Path / symbol | Role |
+|---|---|
+| `tools/make_maps.py::MAPS` | The three map specs: size, seed, border glyph, counts |
+| `tools/make_maps.py::build`, `check`, `png` | Generation, the asserts, and the PNG writer |
+| `tools/make_maps.py::SHAPES` | Plot shapes; order matters (see Invariants) |
+| `src/sim/map.ts::loadMap` | Reads `maps/*.txt` and `.json`, derives plots and heights |
+| `src/sim/map.ts::heightAt` | Height of a point, used by the simulation |
+| `src/shared/balance.ts::maps` | Map names; the index into this array selects the map |
+| `src/client/terrain.ts::rampPoint`, `Terrain` | Ramp geometry and terrain mesh for the client |
+| `tools/drafts.mjs` | Renders draft studies to `art/<slug>/` |
+| `tools/build_<name>.py` | Blender builder for one asset (26 scripts) |
+| `tools/blender_mcp.py::run` | Runs Blender in background mode; MCP tools for Ravager only |
+| `tools/preview-<name>.mjs` | Renders the exported GLB to a preview image (26 scripts) |
+| `src/client/models.ts::Models` | Loads, places, animates and fades the GLB assets |
+| `src/client/ravager.ts::loadRavager`, `Ravager` | The Ravager's own loader and animation |
+| `src/client/board.ts` (model name list) | Which GLBs are loaded |
+| `.claude/hooks/config.json` (`protect`) | Files blocked from hand edits |
+| `art/BLENDER.md` | The detailed Blender procedure (linked, not repeated) |
+| `maps.md` | The design rules every map follows (linked, not repeated) |
+
+## Invariants and contracts
+
+- **Generation is deterministic per map.** `build` gives each map its own `random.Random(seed)`, and all maps run the same code and `SHAPES`. Adding a shape, reordering `SHAPES`, or making an extra random call changes every map, not just the one being edited.
+- **The three files for a map must agree.** `loadMap` reads `.txt` and `.json` together. The `.txt` grid and the site doors in the `.json` must come from the same run.
+- **Walkable ground is `.`, `D` and `S` .** `make_maps.py::WALKABLE` and `src/sim/map.ts::Grid` both use this set, so forest, rock, water and crystals block movement. Building is stricter: `legalGround` accepts only `.`. Plots and lanes are `.`, and the Den is `D`. Crystals (`*`, `$`) sit on the plot rim and are mines, and `loadMap` raises them to height 2.
+- **Each plot has one opening.** Only the chosen door's neck is carved to `.`. The other door candidates stay as border.
+- **Gold plots are the nearest plots to the Den.** `build` takes the first `gold` sites after sorting by walk distance, and `check` asserts that a gold site is no farther than the median walk.
+- **Index order is shared state.** Map index selects a map in the lobby, the server, the tests and `tools/duel.mjs`. Reordering `maps` in `balance.ts` moves the meaning of every index.
+- **Model file names are keys.** A GLB name must match the lookup key used in `board.ts` or `models.ts`. Clip and node names in the table above must match what the exporter writes.
+
+## Gotchas
+
+- **Plot counts in the spec are not the counts in the files (limitation).** `MAPS` asks for 11, 18 and 22 plots. The generated files hold 10, 16 and 21 (`maps/*.json`), because `check` accepts up to two fewer. [maps.md](../maps.md) shows the file counts.
+- **Warden counts are hard-coded per map index (bug risk).** `src/client/main.ts` sets `config.wardens = [2, 4, 6][config.map]` when the map changes. A new map without a new entry gets `undefined` Wardens.
+- **Tests and the duel script depend on map 0 and on names.** Several test files use `[0, 1, 2].map(loadMap)` or `map: 0`. `tools/duel.mjs` has Cinder Hollow coordinates and waits for the dialog text `Drowned Reach`.
+- **`loadMap` uses paths relative to the working directory (limitation).** `map.ts` reads `maps/...` relative to the process's current directory. This works from the repo root and from `/app` in Docker, where `Dockerfile` copies `maps/`. It fails when the server is started from elsewhere.
+- **A failed check leaves stale files.** `make_maps.py` writes the PNG before `check`, and `check` runs before the `.txt` and `.json` are written. After a failure the PNG is new and the rest are old.
+- **Whole maps change on any generator edit.** Review the `.txt` diff for all three maps after running the script, not only the map you meant to change.
+- **Most of the `.json` fields are unused.** `loadMap` ignores `walk_from_den`, `building_slots` and `crystals`. Do not treat them as inputs.
+- **Names do not match exactly across the pipeline.** Builders are `build_crystal_seam.py` and previews are `preview-crystal-seam.mjs`, while folders and GLBs use `crystal-seam`. The mapping is by hand.
+- **The MCP bridge covers only the Ravager (limitation).** `blender_mcp.py` exposes `inspect_ravager` and `build_ravager`. [art/BLENDER.md](../art/BLENDER.md) uses `run` for other assets. The bridge imports the `mcp` Python package at module load. That package was not installed in the default `python3` checked here, so the project's Python environment is not confirmed.
+- **The protect hook only stops Edit and Write tools.** `.claude/hooks/protect_files.mjs` runs on Edit, Write, MultiEdit and NotebookEdit. Scripts such as `make_maps.py`, the Blender builders and `drafts.mjs` write files directly and are not stopped.
+- **Possible leftovers: `tools/check-ravager-tmp.sh` and `tools/rav-motion-tmp.mjs` (not deleted).** Nothing in the repo refers to either file (checked with grep). `check-ravager-tmp.sh` writes `/tmp/rav-build.log`, starts a server on port 5322 and runs the browser and multiplayer tests. `rav-motion-tmp.mjs` writes frames into `/tmp/thorn-ravager-motion/` and never creates that directory. `tools/preview-warden.mjs` uses `mkdtemp` instead. Whether these are still used is unknown.
+- **`plan.md` is out of date on map size and location.** Its grid note says up to 176 by 128 tiles and lists the map under `shared/`. Drowned Reach is 192 by 160, and `loadMap` lives in `src/sim/map.ts`. [plan.md](../plan.md) is a historical design document, so it is not edited.
+- **`art/index.html` has no generator in `tools/` (unverified).** `art/README.md` links to it as the index of 26 studies. No script in `tools/` writes that file.
+
+## Decisions
+
+- 2026-12-27: Generated maps (`maps/*.txt`, `maps/*.json`, `maps/*.png`), exported GLBs (`src/client/models/*.glb`), `.blend` files (`art/*.blend`), build output (`dist*/`) and the reference `.SC2Map` are blocked from hand edits. Change the generator instead: `tools/make_maps.py`, `tools/build_<name>.py`, or `npm run build`. Chosen by the user, because the next run overwrites a hand edit.
+- Date unknown (from [plan.md](../plan.md), still true): models use glTF (`.glb`), with free CC0 packs or our own models.
+- Date unknown (from [plan.md](../plan.md), still true): maps are text rows plus a JSON list of base sites, checked by a script.
+- Date unknown (from [plan.md](../plan.md), section 8, still true for the studies): models are low-poly 3D, with placeholders until the game is fun. The client still draws placeholders when an asset is missing.
+- Date unknown (from [maps.md](../maps.md), still true): one 4-tile entrance per plot, gold plots nearest the Den, and no symmetric maps. These rules are enforced by `check`.
+
+## Related
+
+- [Rendering](rendering.md): how the client draws the board, models and terrain.
+- [Simulation](simulation.md): how `loadMap` output is used in a match.
+- [Testing](testing.md): the map and model tests and the browser suites.
+- [Maps](../maps.md): the design rules every map follows, with pictures.
+- [Blender workflow](../art/BLENDER.md): the detailed build, export and review procedure.
+- [Art README](../art/README.md): the list of briefs and the integration rules.

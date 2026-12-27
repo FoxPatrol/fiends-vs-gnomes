@@ -1,0 +1,200 @@
+---
+title: Server and rooms
+summary: "How the server hosts games: HTTP, WebSocket, rooms, seats, reconnects, public invites and Docker"
+covers:
+  - src/server/*
+  - src/shared/rooms.ts
+  - tools/friends.mjs
+  - tools/private.mjs
+  - Dockerfile
+  - compose.yaml
+  - Makefile
+  - .dockerignore
+---
+
+# Server and rooms
+
+> How the server hosts games: HTTP, WebSocket, rooms, seats, reconnects, public invites and Docker
+
+## Purpose
+
+One Node process, `src/server/main.ts`, serves the built browser client over HTTP, accepts WebSocket connections and drives every match at 20 ticks per second. A solo socket on `/play` owns one match, which ends when the socket closes. A room socket on `/room` joins a shared lobby and match that outlive disconnects, because each player holds a seat token.
+
+## How it works
+
+`main.ts` loads the maps, creates one `Rooms` instance, starts the pulse loop and listens on each address in `HOST` at `PORT`. HTTP requests go to the health routes, then Vite (dev mode) or the static file rules. Only `/room` and `/play` upgrade to WebSocket. A `/room` socket must first `create`, `join` or `resume` a seat before `Rooms.receive` handles its messages.
+
+### HTTP routes
+
+| Path | Behavior |
+|---|---|
+| `/health` | Always `ok`. Shows only that the process answers. |
+| `/ready` | `503 Waiting for public invites` while `rooms.invite` is exactly `''`, which is the state while the friends tunnel is down. Otherwise `ok`. |
+| `/`, `/index.html`, `/assets/<name>` | Read from `CLIENT_DIST` (default `dist-room`) on every request. Anything else is `404`. |
+
+- Dev mode (`--dev`) sends every other path to Vite middleware, so `dist-room` is not used. `openGuestPort` throws in dev mode.
+- HTML responses get `no-store`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
+- Content types cover html, css, glb and mp3. Any other file under `/assets` is sent as `text/javascript`. The current build emits only css, glb, js and mp3, so this works today. A new asset type would get the wrong type.
+- On the guest listener only, `<html lang="en">` is replaced with `data-guest`. The client reads that attribute (`guestOnly` in `src/client/rooms.ts`) to hide host controls. The replace depends on that exact string. A changed tag in `index.html` shows host UI to guests with no error.
+
+### Pulse loop
+
+`pulse()` in `main.ts` runs `rooms.tick()` and then every solo `stepSolo`, each time a monotonic deadline passes. The deadline advances one 50 ms frame from its previous value, so jitter does not add up. After a stall, it moves to about one frame behind now, so only a few catch-up ticks follow (traced by hand, not run). Room and seat expiry use `Date.now()`, so a clock change can shift them.
+
+### Socket limits and backpressure
+
+- `maxPayload` is 2048 bytes. A larger frame closes the socket. Each socket has a budget of 60 messages, refilled at 30 per second. Messages over budget, invalid JSON and messages without a string `action` are dropped without a reply.
+- Backpressure: above 100 KB buffered, snapshots (messages with `units`) are skipped unless the game has a winner. Solo sockets do the same. Room chat and room info are kept until 1 MB, where the socket is closed.
+- Liveness: the server pings every 10 s and drops a socket that missed a pong (10 to 20 s). Room sockets also answer the app-level `heartbeat`, which the client sends every 5 s.
+
+### Solo sockets (`/play`)
+
+| Action | What the server does |
+|---|---|
+| `start` | Validates the map index, wardens (1 to 7), `hunt`, `support`, `mobility` and an optional `difficulty`. Creates a `Game` seeded from `Math.random`, replacing any earlier game on the socket. |
+| `practice` | Calls `game.practiceTool(key)`. Not checked by `order()`, and not in `allowed`. |
+| `speed` | Accepts 0, 1, 2, 4 or 8. Zero pauses. |
+| `skip` | Only when the human is the Ravager (`game.me` is 0) and before `start`. Runs the simulation to `start` in one synchronous loop. |
+| Any `allowed` action | Passes `order()`, then queues on the socket (at most 24) for the next pulse. Ignored while paused. |
+
+Other actions are ignored. Closing the socket removes the game from `solos`, so a page refresh ends a solo match.
+
+### Room sockets (`/room`)
+
+Before a seat is attached, only `create`, `join` and `resume` work.
+
+| Phase | Accepted actions |
+|---|---|
+| Any | `leave`, `chat`, `heartbeat` (answered) |
+| Lobby | `profile`, `ready` (non-host), `settings` (host), `launch` (host) |
+| Playing | Allowed commands, at most 8 queued per seat per tick. Host `lobby` is refused until there is a winner. |
+| Finished | Host `lobby` only. Game commands are ignored. |
+
+Other actions are ignored silently.
+
+### Room life cycle
+
+`Rooms.info` reports `lobby` (no game), `playing`, or `finished` (`game.winner` set).
+
+1. **Create.** The creator gets seat 1 and host status. The code has six characters from a 32-character set with no `I`, `O`, `0` or `1`. At most 128 rooms exist. Guests cannot create rooms.
+2. **Join.** Allowed in the lobby while a seat is free. Names are unique without regard to case. After launch, only `resume` works.
+3. **Profile and ready.** A profile change clears that seat's ready flag. The host has no ready flag.
+4. **Settings (host).** Validated: seats 2 to 8, a real map, a real difficulty. Seats cannot drop below the number already in the room. Any change clears all ready flags.
+5. **Launch (host).** Every seat must be connected and every non-host seat ready. The count is the seat total if `fill` is set, else the number of people. Launch needs at least two. It creates the `Game`, sets `hunt` from the Ravager choice, and sends each seat its world and first view.
+6. **Playing and finished.** `Rooms.tick` applies queued commands, calls `game.step()` and sends each seat its view. After a winner, commands stop and seats get `phase: 'finished'`.
+7. **Back to lobby (host, finished only).** Offline seats are dropped. Slots, ready flags, `game`, `roster` and lobby chat are reset.
+
+### Ravager selection
+
+`Rooms.launch` picks the Ravager in this order: a random seat that prefers Ravager, then a random seat that chose Either. If neither exists and bots fill the room, there is no human Ravager. `hunt` is false and the Ravager slot is a bot. If neither exists and no bots fill the room, launch fails.
+
+The Ravager takes slot 0 and wardens take slots 1 and up. Wardens get the spells they chose. The Ravager's choices are never applied (see Gotchas).
+
+### Seats, tokens and reconnects
+
+- Each seat gets a 32-byte random token (base64url). The server sends it in a `ticket` event. The browser keeps it in localStorage (`seat-<code>`) and sessionStorage (`src/client/rooms.ts`).
+- `resume` takes a room code and a token and searches only that room's seats. `attach()` binds the new socket. An older socket on that seat gets a `left` event and is closed. The seat then receives its history and the current view.
+- A bot that holds a seat gives it back on `attach()`. Its bot flag clears and its orders reset.
+
+| Situation | Time | Result |
+|---|---|---|
+| Lobby seat offline | 60 s (`grace`, `src/shared/rooms.ts`) | Seat removed. |
+| Match seat offline | 60 s | `bot()` takes the seat. The token still works. |
+| Lobby room with no connected seat | 60 s | Room deleted. |
+| Match room with no connected seat | 15 min (900000 ms) | Room deleted. |
+| Explicit `leave` | Immediate | Match: slot becomes a bot. Seat removed. |
+
+- **Host migration.** `Rooms.migrate` makes the first connected seat host. It runs at once when the host leaves, and after the grace time when the host is offline. With nobody connected, the host falls back to the first seat.
+- `bot()` clears the seat's order and resets its `nextThink`. It exits a cart. If the player owns a Hearth, its plot moves to the one nearest that Hearth.
+
+### Chat
+
+- Channels are `Lobby`, `Wardens` and `Hunters` (`Channel` in `src/shared/rooms.ts`). `side()` picks a seat's channel. In a match, a Ravager or Thrall unit means `Hunters` and anything else means `Wardens`. The unit kind comes from `hunter()` in `src/shared/model.ts`.
+- A line reaches only seats on the same channel. Lobby lines go to `room.lobby`, match lines to each seat's history, each capped at 50.
+- Each seat may send 6 messages per 5 s. Text is cleaned and cut to 240 characters. Names are cut to 20.
+- **Thrall change.** A Warden that becomes a Thrall moves to `Hunters`. The next `Rooms.tick` clears its old-channel history.
+
+### Command validation
+
+`order(msg)` lets a message through only when `action` is in `allowed`, `key` (if present) is a string of at most 32 characters, and `id`, `tier`, `x` and `y` (if present) are safe integers. It returns the same object, so other fields pass through unchanged. `Game.command` must check range, ownership, cost and cooldown, and must validate any field `order()` does not check. `Command.action` is typed as a plain string, so TypeScript does not catch an action missing from `allowed`.
+
+To add a command action:
+
+1. Add its name to `allowed` in `src/server/rooms.ts`. Without it, the server drops the action silently on both socket types.
+2. Handle it in `Game.command` (`src/sim/game.ts`), including checks for any new fields.
+3. Send it from the client.
+
+`practice`, `speed` and `skip` are not commands. `main.ts` handles them.
+
+### Guest listener and public invites
+
+`tools/friends.mjs` imports `main.ts`, which starts the host listeners, then calls `openGuestPort()`. That opens a second HTTP and WebSocket server on `127.0.0.1` at a random port, with at most 96 connections. Until the tunnel is up, `setInvite('')` keeps `/ready` at 503.
+
+1. `friends.mjs` starts `cloudflared tunnel` over HTTP/2, pointed at the guest port.
+2. When stderr shows a `trycloudflare.com` URL and then `Registered tunnel connection`, it calls `setInvite(origin)`, which sends the origin to every room.
+3. When the tunnel closes, `setInvite('')` runs and the connector restarts after 10 s.
+
+Privileges come from the accepting socket. `guest(req)` compares `req.socket.localPort` with the guest port. Forwarded headers are never read. Only the guest listener is behind the tunnel, so every tunnel visitor is a guest. A guest socket must send the exact invite origin. Guests can join and resume but cannot create rooms or open `/play`.
+
+The client builds the invite link from the room's `invite` origin (`url` in `src/client/rooms.ts`), or from the page origin when there is none (the plain `npm start` case).
+
+`friends.mjs` pins one cloudflared version with a SHA-256 digest for `linux-x64` and `win32-x64`, and caches it in `~/.cache/thornhold` unless `CLOUDFLARED` is set. `tools/private.mjs` takes the tailnet IPv4 address from `tailscale ip -4`, sets `HOST`, `PORT` and `INVITE_ORIGIN` to that address, and imports `main.ts`. It starts no guest listener and no tunnel.
+
+## Docker
+
+| Stage | Contents |
+|---|---|
+| `build` | `npm ci`, `npm run build` (which runs `npm run check` and `vite build --outDir dist-room`), then `npm prune --omit=dev`. |
+| `local` | Runtime: `package.json`, `node_modules`, `dist-room`, `maps`, `src/shared`, `src/sim`, `src/server`. `HOST=0.0.0.0`, `PORT=5173`. Runs `src/server/main.ts`. No tunnel. |
+| `friends` | `local`, plus the pinned cloudflared binary from the `connector` image and `tools/friends.mjs`. Runs `tools/friends.mjs --container`. |
+
+- `compose.yaml` builds `${THORNHOLD_MODE:-friends}`, publishes `127.0.0.1:${THORNHOLD_PORT:-5181}` to 5173, and sets `init: true` and `restart: on-failure:3`. Its health check fetches `/ready` with a 60 s start period.
+- `Makefile`: `make` runs `friends`. `make local` sets `THORNHOLD_MODE=local`. `make up` waits up to 100 s for healthy.
+- `.dockerignore` keeps only `src`, `maps`, `index.html`, `package*.json`, `tsconfig.json` and `tools/friends.mjs`. So `test/` is absent during the build's `npm run check`. I did not run a Docker build to confirm it passes.
+- The server never imports `src/client/` (checked by grep), which is why `local` copies only server runtime folders.
+- `src/sim/map.ts` reads maps relative to the working directory. Every entry point therefore starts in the app root.
+- `node:22-slim` is a floating tag, and `package.json` requires Node `>=22.18`. I did not check which version the image gets.
+
+## Environment variables
+
+| Variable | Read in | Default | Purpose |
+|---|---|---|---|
+| `PORT` | `main.ts` (`port`), `friends.mjs`, `private.mjs` | `5173` (`5180` in the tools) | Port for each host listener |
+| `HOST` | `main.ts` (listen loop), `friends.mjs`, `private.mjs` | `127.0.0.1` | Comma-separated bind addresses. `friends.mjs` uses `0.0.0.0` with `--container`. |
+| `INVITE_ORIGIN` | `main.ts` (`Rooms` constructor), `private.mjs` | unset | Origin used for invites and `/ready`. Unset means no invite service. `friends.mjs` deletes it, and the tunnel sets the invite at runtime. |
+| `CLIENT_DIST` | `main.ts` (`handle`), `friends.mjs` | `dist-room` | Folder with the built client |
+| `CLOUDFLARED` | `friends.mjs` (`connector`) | downloaded binary | Path to a cloudflared executable |
+
+Compose and Make read `THORNHOLD_MODE` and `THORNHOLD_PORT`, not the server. Flags: `--dev` (`main.ts`) and `--container` (`friends.mjs`).
+
+## Invariants and contracts
+
+- **The server decides.** Commands pass `order()` and then `Game.command`. Each client receives only `Game.view` output for its seat ([simulation.md](simulation.md)).
+- **Privileges come from the accepting socket.** Headers are never trusted, because the tunnel sets them.
+- **Settings are fixed at launch.** A `settings` message during a match is ignored, and the game keeps the settings it started with.
+
+## Gotchas
+
+- **Risk (not reproduced): no error boundary in the pulse.** `pulse()` has no try/catch and the process has no `uncaughtException` handler. An exception from `game.step()`, `rooms.tick()` or `stepSolo` ends the process and every running match. Docker restarts it up to three times.
+- **The roster keeps the name on a timeout takeover.** After 60 s offline a bot plays the seat, but `room.roster` still shows the player, who can reclaim the seat. Only an explicit `leave` renames it to `Bot …`.
+- **Loadouts are for Wardens.** `Rooms.launch` applies `support` and `mobility` to human Wardens only, because the Ravager has its own abilities. Bot Wardens always get `Snare` and `Fleet`.
+- **Limitation: drops are silent.** Over budget, over the command cap or queue cap, the server sends no error. Snapshots dropped for backpressure are not re-sent. The next snapshot fixes the view.
+- **Limitation: `practice` is unchecked.** `practiceTool` accepts any key on solo sockets and can grant resources or change unit state. Solo sockets are not reachable through the tunnel, and rooms ignore `practice`.
+- **Limitation: `skip` blocks the event loop.** It runs the whole pre-start simulation in one call, so other sockets wait.
+- **Trap: with nobody connected, `Rooms.migrate` picks an offline host.** It falls back to `room.seats[0]`.
+- **Trap: Docker health depends on mode.** In `friends` mode the check fails until the tunnel registers. `local` has no tunnel, so its check only shows that the server listens.
+- **Mismatch with plan.md section 6.** The plan says `restart: unless-stopped` (the code uses `on-failure:3`) and a tunnel service with a token in `.env` (the code starts a tokenless quick tunnel inside `friends`).
+
+## Decisions
+
+- 2026-12-27: Runtime dependencies stay `three` and `ws`. The agent asks the user before adding any package, because the user chose this rule. Rejected: adding packages on the agent's own judgment.
+- 2026-12-27: Work is committed straight to `main` and pushed to a public GitHub repository, both only when the user asks. The reference `.SC2Map` stays local and out of git. Rejected: automatic commits and feature branches.
+- From plan.md, date unknown: Rooms live in memory, with exactly one server instance and no database, because nothing has to outlive a match. Reconnects use a browser token. A restart drops running matches. All still true. Rejected: a database (the plan names SQLite if ranks come later).
+
+## Related
+
+- [Simulation](simulation.md): `Game.command`, `Game.step`, `Game.view`.
+- [Client UI](client-ui.md): the lobby, reconnect and chat screens.
+- [Testing](testing.md): the multiplayer and duel checks, which need a running server.
+- [README.md](../README.md): the user-facing hosting steps.
+- [plan.md](../plan.md): the original deployment plan. Section 6 is partly out of date.

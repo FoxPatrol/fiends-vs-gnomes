@@ -1,0 +1,7 @@
+*
+!src
+!maps
+!index.html
+!package*.json
+!tsconfig.json
+!tools/friends.mjs

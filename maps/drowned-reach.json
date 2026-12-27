@@ -1,0 +1,350 @@
+{
+ "size": [
+  192,
+  160
+ ],
+ "den": [
+  90,
+  74,
+  12,
+  12
+ ],
+ "sites": [
+  {
+   "id": 1,
+   "shape": "bottle",
+   "door": [
+    82,
+    63
+   ],
+   "gold": true,
+   "crystals": 94,
+   "building_slots": 80,
+   "walk_from_den": 17,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "shape": "nook",
+   "door": [
+    97,
+    63
+   ],
+   "gold": true,
+   "crystals": 36,
+   "building_slots": 30,
+   "walk_from_den": 19,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "shape": "corridor",
+   "door": [
+    90,
+    95
+   ],
+   "gold": true,
+   "crystals": 66,
+   "building_slots": 37,
+   "walk_from_den": 22,
+   "outward": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": 4,
+   "shape": "block",
+   "door": [
+    121,
+    73
+   ],
+   "gold": true,
+   "crystals": 46,
+   "building_slots": 48,
+   "walk_from_den": 32,
+   "outward": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 5,
+   "shape": "slab",
+   "door": [
+    75,
+    90
+   ],
+   "gold": true,
+   "crystals": 58,
+   "building_slots": 62,
+   "walk_from_den": 32,
+   "outward": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": 6,
+   "shape": "G",
+   "door": [
+    89,
+    38
+   ],
+   "gold": true,
+   "crystals": 136,
+   "building_slots": 66,
+   "walk_from_den": 37,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 7,
+   "shape": "fork",
+   "door": [
+    40,
+    100
+   ],
+   "gold": false,
+   "crystals": 102,
+   "building_slots": 62,
+   "walk_from_den": 80,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 8,
+   "shape": "E",
+   "door": [
+    145,
+    39
+   ],
+   "gold": false,
+   "crystals": 140,
+   "building_slots": 70,
+   "walk_from_den": 94,
+   "outward": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": 9,
+   "shape": "P",
+   "door": [
+    127,
+    124
+   ],
+   "gold": false,
+   "crystals": 66,
+   "building_slots": 64,
+   "walk_from_den": 94,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 10,
+   "shape": "P",
+   "door": [
+    22,
+    66
+   ],
+   "gold": false,
+   "crystals": 56,
+   "building_slots": 44,
+   "walk_from_den": 74,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 11,
+   "shape": "long",
+   "door": [
+    110,
+    145
+   ],
+   "gold": false,
+   "crystals": 56,
+   "building_slots": 41,
+   "walk_from_den": 98,
+   "outward": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": 12,
+   "shape": "T",
+   "door": [
+    54,
+    13
+   ],
+   "gold": false,
+   "crystals": 78,
+   "building_slots": 51,
+   "walk_from_den": 95,
+   "outward": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": 13,
+   "shape": "bend",
+   "door": [
+    68,
+    125
+   ],
+   "gold": false,
+   "crystals": 86,
+   "building_slots": 55,
+   "walk_from_den": 74,
+   "outward": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": 14,
+   "shape": "S",
+   "door": [
+    151,
+    79
+   ],
+   "gold": false,
+   "crystals": 72,
+   "building_slots": 46,
+   "walk_from_den": 78,
+   "outward": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 15,
+   "shape": "long",
+   "door": [
+    123,
+    18
+   ],
+   "gold": false,
+   "crystals": 62,
+   "building_slots": 37,
+   "walk_from_den": 90,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 16,
+   "shape": "hook",
+   "door": [
+    172,
+    122
+   ],
+   "gold": false,
+   "crystals": 94,
+   "building_slots": 48,
+   "walk_from_den": 137,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 17,
+   "shape": "nook",
+   "door": [
+    134,
+    135
+   ],
+   "gold": false,
+   "crystals": 32,
+   "building_slots": 26,
+   "walk_from_den": 112,
+   "outward": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": 18,
+   "shape": "nook",
+   "door": [
+    22,
+    27
+   ],
+   "gold": false,
+   "crystals": 34,
+   "building_slots": 30,
+   "walk_from_den": 119,
+   "outward": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": 19,
+   "shape": "hall",
+   "door": [
+    160,
+    35
+   ],
+   "gold": false,
+   "crystals": 72,
+   "building_slots": 96,
+   "walk_from_den": 107,
+   "outward": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 20,
+   "shape": "notch",
+   "door": [
+    23,
+    121
+   ],
+   "gold": false,
+   "crystals": 96,
+   "building_slots": 57,
+   "walk_from_den": 118,
+   "outward": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": 21,
+   "shape": "plus",
+   "door": [
+    150,
+    144
+   ],
+   "gold": false,
+   "crystals": 72,
+   "building_slots": 36,
+   "walk_from_den": 131,
+   "outward": [
+    -1,
+    0
+   ]
+  }
+ ]
+}
