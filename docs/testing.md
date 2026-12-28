@@ -103,7 +103,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 | Path / symbol | Role |
 |---|---|
-| `test/*.test.ts` | The nine unit test files above |
+| `test/*.test.ts` | The unit test files above |
 | `tools/match.ts` | One traced bot match, printed every 20 game seconds |
 | `tools/browser.ts`, `tools/roles.ts` | Solo and role browser flows |
 | `tools/multi.ts`, `tools/duel.ts` | Multiplayer lobby and two-human duel |

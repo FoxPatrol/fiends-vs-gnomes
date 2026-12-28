@@ -171,11 +171,11 @@ Names are union types: `SpellKey`, `BuildingKind`, `ItemName` in `balance.ts`, a
 
 **Numbers still inline in `src/sim/`** (not in `balance.ts` yet):
 
-- Gifts are refused in the first 10 seconds (`Game.command`).
-- A Mole's mine must lie within 26 tiles of its Burrow (`Game.command`).
+- Gifts are refused in the first 10 seconds (`give` in `economy.ts`).
+- A Mole's mine must lie within 26 tiles of its Burrow (`train` in `economy.ts`).
 - A Mint cache is worth 25 times 2 to the power of (level minus 2) (`demolish`).
-- Moles check their mine every 3 seconds (`Game.step`), and a Hound is picked 65% of the time at revive.
-- Bots think every 0.5 seconds (`Game.step`). Heal text is sent at most every 0.5 seconds, once 0.5 HP has built up (`Game.recordHeal`).
+- Moles check their mine every 3 seconds (`units.ts`), and a Hound is picked 65% of the time at revive.
+- Bots think every 0.5 seconds (`Game.step`). Heal text is sent at most every 0.5 seconds, once 0.5 HP has built up (`recordHeal` in `combat.ts`).
 - Hit marker lift is 0.43 times the size plus 1.72 for a Tower or 1.04 otherwise (`hurt`). Armour divides by 100 (`hurt` and `Game.view`).
 
 **Shared maths.** `src/sim/rules.ts` holds the attack delay, Claw damage, aura, regen and crowding that `Game.step` and `Game.view` both use. Put any new copy there, or the snapshot will report a value the game does not use.

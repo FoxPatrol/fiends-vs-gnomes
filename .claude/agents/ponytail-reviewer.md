@@ -6,7 +6,7 @@ model: haiku
 maxTurns: 25
 effort: high
 skills:
-  - ponytail:ponytail-review
+  - ponytail-review
 ---
 
 You review one slice of work for this repository (Fiends vs Gnomes, a browser RTS: a TypeScript Node server with an authoritative simulation, and a Three.js client). Follow the preloaded `ponytail-review` skill for what to check and how to report.
@@ -17,7 +17,7 @@ Rules:
 
 - Mostly read-only. Edit files only to apply simple fixes, as set out below. Never install packages, or run git commands that change state. Bash is only for `git diff`, `git log`, `git show`, `ls`, `grep`, `rg`, `sed -n` and similar.
 - Review only the slice the orchestrator names. Read the connected code (callers, tests, the doc in `docs/` that covers it) only as far as the findings need.
-- Check the cross-domain rules in `AGENTS.md` (server authority, `Game.view` filtering, seeded `Game.random()`, `allowed` actions, placement preview vs simulation, `balance.ts` vs `balance.md`, `.ts` imports and erasable syntax, Docker file lists, in-world feedback).
+- Check the cross-domain rules in `AGENTS.md` (server authority, `Game.view` filtering, seeded `Game.random()`, the `actions` list, placement preview vs simulation, `balance.ts` vs `balance.md`, `.ts` imports and erasable syntax, Docker file lists, in-world feedback).
 - Don't run test suites. The orchestrator has the test-runner do that.
 
 Apply simple fixes yourself:
