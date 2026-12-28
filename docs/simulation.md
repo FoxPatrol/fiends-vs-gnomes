@@ -110,7 +110,7 @@ Players' units walk in straight lines at any angle. Each tick, `Game.move` drops
 - **Upgrade.** The next tier's cost is paid up front and `finish` is set. When `finish` passes, `step` raises `level`, and raises `max` and `hp` by the difference.
 - **Sell.** `Game.command` sets `demolishAt` to now plus 2 seconds. `Game.demolish` then refunds every tier that was paid, including an upgrade in progress, sends the refund to the Gnomes as a `sell` event, and drops a gold cache for each Mint above level 1. A building destroyed before then gets no refund.
 - **Market.** `Game.price` starts at 155. Buying 10 crystal raises the price by 5, and selling lowers it. A 200-crystal lot runs 20 steps. Each trade sends a `buy` or `sell` event to the Gnomes.
-- **Fiend items.** Items are bought at the Pit, and marrow is bought with gold at 64,000 gold per marrow. Claw, Heart and Salve stack by sum. Every other item uses its highest value, so a lower tier alongside a higher one adds nothing. Items sell back at full price. Ring, Cloak and Boots cannot be bought twice.
+- **Fiend items.** Items are bought at the Pit, and crystal is bought there with gold at `crystalPrice` (64,000 gold). Claw, Pauldron and Helmet stack by sum. Every other item uses its highest value, so a lower tier alongside a higher one adds nothing. Items sell back at full price. Ring, Cloak and Boots cannot be bought twice.
 
 ## Carts
 
@@ -151,7 +151,7 @@ Players' units walk in straight lines at any angle. Each tick, `Game.move` drops
 - `Game.fiendHP` is 500, and `balance.md` has the same value. It is not a balance row.
 - Market start price 155, a price floor of 30, a per-sale floor of 20, the 20-lot size, and the 5-gold steps are all in `Game.command`.
 - Starting gold is 40 for the Fiend and 30 for a Gnome (`Player` constructor).
-- The marrow price (64000 gold) and the transfer amounts (100 gold, 10 crystal, 1 marrow) are in `Game.command`.
+- The transfer amounts (100 gold, 10 crystal, or 1 crystal between hunters) are in `Game.command`.
 - Build reach is 8 tiles. The limits are Mint 1, Burrow 1, Granary 3, Moles 15 plus 5 per Granary, Sellswords 10, and builders 5 with 5-second training. The item cap is `itemSlots` in `src/shared/balance.ts`.
 - Spell numbers: Snare radius 2, stun 4 s, and projectile speed 10. Hex and Snare immunity 6 s. Every cast takes 1 s. Ward and Barrier last 6 s. Surge lasts 4 s and boosts 1.5 times. Blink reach 8 tiles, Rally 40 tiles, Surge 10 tiles. Spirit Veil cooldown is 45. Haste lasts 10 s. Prowl and Veil last 10 s. Scan radii, cooldowns and its 12-second duration are arrays in `Game.command`.
 - Combat: Fiend base damage 5, base attack delay 1.5, repair 2.5% and 1.25%, and the level thresholds for fast fire (tier 13 for towers, level 10 for Sellswords).

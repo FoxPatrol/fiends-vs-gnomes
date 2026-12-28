@@ -27,15 +27,16 @@ export function equip(root: T.Object3D, items: Item[]) {
   const worn = new Set([
     'Claw' + form('Claw') + 'R',
     'Claw' + form('Claw', 1) + 'L',
-    'Heart' + form('Heart') + 'L',
-    'Heart' + form('Heart', 1) + 'R',
+    // The model files keep the old names of the Pauldron and the Helmet: Helmet nodes are the mole's.
+    'Heart' + form('Pauldron') + 'L',
+    'Heart' + form('Pauldron', 1) + 'R',
     'Bracer' + form('Bracers') + 'R',
     'Bracer' + form('Bracers') + 'L',
     'Boots' + form('Boots') + 'R',
     'Boots' + form('Boots') + 'L',
     'Armour' + form('Armour'),
     'Cloak' + form('Cloak'),
-    'Salve' + form('Salve'),
+    'Salve' + form('Helmet'),
     'Ring' + form('Ring'),
   ])
   root.traverse((node) => {

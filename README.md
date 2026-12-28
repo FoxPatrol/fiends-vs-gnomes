@@ -119,12 +119,12 @@ Cycle the **1×** button up to **8×**. In the match menu, **Idle bots** stops t
 - `npm run test:multiplayer` opens three isolated browsers and exercises lobby settings, chat isolation, mixed human and bot play, interrupted connections, tab recovery and leaving. Run against a server reachable at both the test URL and the advertised invite address.
 - `npm run test:duel` runs a real-time human-only round, checks live equipment inspection and starts a rematch on a different map. Allow about two minutes. Both multiplayer tests use the same URL override as the solo browser suite.
 
-With timed spells, elevation-aware sight, full-HP Heart purchases and idle Fiend pursuit, Standard bots finished all 30 seeded matches across the three maps. The Fiend won 28 and Gnomes won 2. These results cover bot play only.
+With timed spells, elevation-aware sight, full-HP Pauldron purchases and idle Fiend pursuit, Standard bots finished all 30 seeded matches across the three maps. The Fiend won 28 and Gnomes won 2. These results cover bot play only.
 
 The hunter earns a bounty when a Gnome dies and at least one more remains. This helps the hunter afford equipment before the next fortified base. See [balance.md](balance.md) for the amounts.
 
 ## Scope
 
-All three generated maps are playable. A white square on the minimap marks the Gnome's recommended base. Construction uses an eight-tile reach, two tiles of Pit clearance and instant payment. Moving units can overlap. Buildings occupy their footprint during construction. The final Heart and Sellsword combine shields with health. Deep Shaft builders are a timed Burrow resource. Fog respects elevation. Units on lower ground cannot see higher terrain, and a turret attacking them is revealed.
+All three generated maps are playable. A white square on the minimap marks the Gnome's recommended base. Construction uses an eight-tile reach, two tiles of Pit clearance and instant payment. Moving units can overlap. Buildings occupy their footprint during construction. The final Pauldron and Sellsword combine shields with health. Deep Shaft builders are a timed Burrow resource. Fog respects elevation. Units on lower ground cannot see higher terrain, and a turret attacking them is revealed.
 
 Bots can ride in your carts and choose post-death roles. They do not operate their own transport fleets. Numbers and tier requirements live in [balance.ts](src/shared/balance.ts). See [game-design.md](game-design.md) for the full design.

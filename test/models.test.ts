@@ -132,7 +132,7 @@ test('The Hound wears the forms of his items', async () => {
     },
     { id: 'Bracers 6', items: [['Bracers', 6]], worn: ['Bracer1L', 'Bracer1R'] },
     { id: 'Bracers 7, Bracers 2', items: [['Bracers', 7], ['Bracers', 2]], worn: ['Bracer2L', 'Bracer2R'] },
-    { id: 'Heart 5', items: [['Heart', 5]], worn: [] },
+    { id: 'Pauldron 5', items: [['Pauldron', 5]], worn: [] },
   ]
   for (const [look, body] of HOUND_MODELS.entries()) {
     const bodyAsset = await load(body),

@@ -9,6 +9,9 @@ covers:
   - "tools/shoot-asset.mjs"
   - "tools/preview-*.mjs"
   - "tools/drafts.mjs"
+  - "tools/icon_drafts.py"
+  - "tools/item-icons.mjs"
+  - "src/client/icons/*"
   - "tools/refresh-*.mjs"
   - "maps/*"
   - "src/client/models/*"
@@ -110,7 +113,7 @@ Node names:
 | `SpinSocket` | `models.ts` (`tower`) | Turns with the tower |
 | `Lens` | `models.ts` (`lantern`) | Turns with the lantern |
 | `Claw1L` to `Claw3R`, `Bracer1L` to `Bracer2R` | `gear.ts::wear`, `gear.ts::equip` | Hound and Fiend items. A Hound's come from `<body>-claws.glb`, all made by `tools/build_hound_claws.py`, the Fiend's from `fiend-claws.glb` |
-| `Boots1L` to `Boots3R`, `Heart1L` to `Heart2R`, `Armour1` to `Armour3`, `Cloak1`, `Salve1`, `Salve2`, `Ring1` | same | The Fiend's other items, one file per item line |
+| `Boots1L` to `Boots3R`, `Heart1L` to `Heart2R`, `Armour1` to `Armour3`, `Cloak1`, `Salve1`, `Salve2`, `Ring1` | same | The Fiend's other items, one file per item line. `Heart` is the Pauldron item and `Salve` the Helmet item |
 | `Spikes`, `Tail` | `gear.ts::equip` | The Fiend's back spikes, hidden under an armour or cloak, and his tail, hidden under a cloak |
 | `Rank1` to `Rank6` | `models.ts::badges` | Level marks in wall, tower, mint, shaft and sellsword files. One shows at a time |
 | `Helmet1` to `Helmet8` | `gear.ts::wear`, `models.ts::badges` | Mole levels, from `mole-helmets.glb` |
@@ -134,6 +137,8 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 | `tools/refresh-drafts.mjs`, `tools/refresh-models.mjs` | Render the item and level drafts to `art/refresh/`; the second file holds the shapes |
 | `tools/hound-drafts.mjs` | Draws three Hound options to `art/hound-drafts/draft.png`, shapes included. The user chose all three on 2026-12-27: `art/hellhound`, `art/mastiff` and `art/two-heads` are built from it with `tools/build_<name>.py` |
 | `tools/imp-drafts.mjs` | Draws the three clawed Hound options (`draft.png`) and three Claw and Bracers looks for the Demon (`items.png`) to `art/test-imp-4/`, shapes included. The Demon (`art/imp-demon`) stopped being a Hound when the three dogs came in. It was the Fiend's body until Nightstalker, and is the style reference now |
+| `tools/icon_drafts.py` | Draws the icon drafts in `art/icons/drafts/*.svg`, shapes included, and `art/icons/drafts.html` shows them. The user chose A for gold and crystal on 2026-12-28: `src/client/icons/gold.svg` and `crystal.svg` are copies. The item drafts were not chosen |
+| `tools/item-icons.mjs` | Draws the item icons in `src/client/icons/*.png` from the `fiend-*.glb` models, one for each form. Run it again after changing one of those models. The camera angle of each item is in its `ITEMS` table |
 | `tools/build_<name>.py` | Blender builder for one asset or a family of forms |
 | `tools/build_nightstalker.py` | Holds the Fiend's body, rig and five clips. Run directly, it builds the [Nightstalker study](../art/nightstalker/preview.png); `tools/build_fiend.py` builds the same model for the game. In the asset viewer, open `/art/world.html?asset=nightstalker` to play them individually. The [motion reel](../art/nightstalker/motion.mp4) shows them at their authored speed alongside the overhead view. |
 | `tools/asset_pipeline.py::finish` | The five cleanup steps and checks for assets made from an image |

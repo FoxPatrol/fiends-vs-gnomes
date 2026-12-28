@@ -111,11 +111,11 @@ test('Worn gear shows the parts its items earn, and armour and cloak hide what w
     { id: 'no items', items: [], visible: ['Spikes', 'Tail'] },
     { id: 'Claw 1', items: [item('Claw', 1)], visible: ['Claw1R', 'Spikes', 'Tail'] },
     { id: 'Claw 3 and Claw 14', items: [item('Claw', 3), item('Claw', 14)], visible: ['Claw1L', 'Claw3R', 'Spikes', 'Tail'] },
-    { id: 'Heart 7', items: [item('Heart', 7)], visible: ['Heart2L', 'Spikes', 'Tail'] },
-    { id: 'Hearts 1 and 12', items: [item('Heart', 1), item('Heart', 12)], visible: ['Heart1R', 'Heart2L', 'Spikes', 'Tail'] },
+    { id: 'Pauldron 7', items: [item('Pauldron', 7)], visible: ['Heart2L', 'Spikes', 'Tail'] },
+    { id: 'Pauldrons 1 and 12', items: [item('Pauldron', 1), item('Pauldron', 12)], visible: ['Heart1R', 'Heart2L', 'Spikes', 'Tail'] },
     { id: 'Boots 13', items: [item('Boots', 13)], visible: ['Boots3L', 'Boots3R', 'Spikes', 'Tail'] },
     { id: 'Armour 7', items: [item('Armour', 7)], visible: ['Armour2', 'Tail'] },
-    { id: 'Salve 1', items: [item('Salve', 1)], visible: ['Salve1', 'Spikes', 'Tail'] },
+    { id: 'Helmet 1', items: [item('Helmet', 1)], visible: ['Salve1', 'Spikes', 'Tail'] },
     { id: 'Ring 1 and Cloak 1', items: [item('Ring', 1), item('Cloak', 1)], visible: ['Cloak1', 'Ring1'] },
   ]
   for (const { id, items, visible } of cases) {

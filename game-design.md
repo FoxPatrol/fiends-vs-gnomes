@@ -10,7 +10,7 @@
 | Miners / mercenaries | **Moles** / **Sellswords** |
 | Generator | **Mint** |
 | Vespene / minerals (builders) | **Gold** / **Crystal** |
-| Minerals / vespene (hunter) | **Gold** / **Marrow** |
+| Minerals / vespene (hunter) | **Gold** / **Crystal** |
 
 All numbers live in [balance.md](balance.md). This document describes rules.
 
@@ -156,14 +156,14 @@ At the start each Gnome picks **one support and one movement ability**, once per
 ### 5.1 The character
 
 - Big, faster than a Gnome, melee, one life. While idle, automatically pursues and attacks visible Gnomes within 12 tiles.
-- Heals in the Pit and with salves. No regeneration otherwise.
+- Heals in the Pit and with helmets. No regeneration otherwise.
 
-### 5.2 Gold and marrow
+### 5.2 Gold and crystal
 
 - **1 gold per point of damage** dealt to a building. Overkill pays nothing.
 - A passive 1 gold per second.
 - Gold caches from sold Mints.
-- **Marrow** is bought with a very large pile of gold and pays for the top items.
+- **Crystal** is bought at the Pit with a very large pile of gold and pays for the top items. The Fiend does not mine it or trade at the market.
 
 A wall that barely holds is a gold mine for the Fiend.
 
@@ -176,8 +176,8 @@ Bought at the Pit shop. **6 inventory slots.** Anything sells back for its **ful
 | Claw | damage | stacks |
 | Bracers | attack speed | only the best counts |
 | Armour | percentage damage reduction | only the best counts |
-| Heart | maximum health | stacks, except the last two |
-| Salve | health regeneration | stacks |
+| Pauldron | maximum health | stacks, except the last two |
+| Helmet | health regeneration | stacks |
 | Boots | speed, longer spell immunity, then sight and area scans | only one pair |
 | Trinkets | a ring for sight, a cloak for longer spell immunity | do not stack |
 
@@ -202,7 +202,7 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 |---|---|---|
 | How many | Any | At most **3**, each with his own look |
 | Health | Very low | Less than the Fiend |
-| Economy | None | Earns and buys like the Fiend, can be sent gold and marrow, has Recall |
+| Economy | None | Earns and buys like the Fiend, can be sent gold and crystal, has Recall |
 
 | Spirit ability | Effect |
 |---|---|

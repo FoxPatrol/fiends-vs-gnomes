@@ -207,11 +207,11 @@ test('Market, crystal mining, training and shaft income', () => {
   run(5)
   assert.equal(p.income, 1)
 })
-test('Pit purchases use six slots and fully refund, marrow is one-way', () => {
+test('Pit purchases use six slots and fully refund, crystal is one-way', () => {
   const { g, r, run, site } = fixture(true)
   run(start)
   r.gold = 64600
-  g.command(r, { action: 'marrow' })
+  g.command(r, { action: 'crystal' })
   assert.equal(r.crystal, 1)
   for (let i = 0; i < 7; i++) g.command(r, { action: 'buy', key: 'Claw' })
   assert.equal(r.bonus('Claw'), 12)

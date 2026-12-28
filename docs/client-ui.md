@@ -6,6 +6,7 @@ covers:
   - src/client/main.ts
   - src/client/rooms.ts
   - src/client/art.ts
+  - src/client/icons.ts
   - src/client/sound.ts
   - src/client/consts.ts
   - src/shared/text.ts
@@ -67,7 +68,7 @@ Commands sent by the UI, grouped by purpose. The server accepts game actions onl
 |---|---|
 | Orders | `move`, `stop`, `target` (attack or repair), `mine`, `send` (Sellsword) |
 | Building | `build`, `upgrade`, `sell` |
-| Economy | `train`, `trade`, `buy`, `sellItem`, `marrow`, `give` |
+| Economy | `train`, `trade`, `buy`, `sellItem`, `crystal`, `give` |
 | Spells and carts | `spell`, `revive`, `cart` (keys for board, exit, load, unload, drive, jump, stop) |
 | Session | `start`, `speed`, `skip`, `practice` (solo only) |
 | Room | `settings`, `profile`, `ready`, `launch`, `chat`, `leave`, `heartbeat`, `lobby` |
@@ -77,7 +78,9 @@ Commands sent by the UI, grouped by purpose. The server accepts game actions onl
 - The avatar button shows `board.follow` through `aria-pressed`. Panning, dragging or a minimap click turns follow off, and the next snapshot redraws the button. Pressing it while following only turns follow off. Pressing it otherwise reselects the hero and follows.
 - `cancel()` keeps the shop open, so moving, selecting and casting do not close it. Escape, the × button, B and a role change close it, through `cancel(true)` or the panel toggle.
 - The Fiend and the Hounds see the same item names, taken from `gear` in `balance.ts`. The inspection panel lists the Fiend's and a Hound's equipment for every viewer who can see him.
-- The shop keeps one size on every tier and with any inventory. A gear line with no item at a tier leaves an empty cell, the inventory always shows `itemSlots` cells, and `.shop-grid` has fixed column widths. The equipment list in the inspection panel is padded the same way.
+- The shop keeps one size on every tier and with any inventory. A gear line with no item at a tier leaves an empty cell, the inventory always shows `itemSlots` cells, and `.shop-grid` has fixed column widths and cell heights (`.owned` is the shorter inventory grid). The equipment list in the inspection panel is padded the same way.
+- `icons.ts` holds the pictures: `goldIcon` and `crystalIcon` stand in for the currency in the top bar and in every `price()`, and `itemIcon(item)` picks the picture of the item's form. How they are drawn is in [maps-and-art.md](maps-and-art.md).
+- Gnomes and hunters share one second currency, crystal (`Snapshot.crystal`). Gnomes mine and trade it, hunters buy it at the Pit.
 - There is no "Go to plot" button. The minimap marks your suggested plot in white, and a right-click there walks to it.
 
 ### Selection, targeting and placement
@@ -169,6 +172,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 | `src/client/rooms.ts::Multiplayer` | Room socket, tickets, reconnect, lobby and chat |
 | `src/client/rooms.ts::escapeName` | Text escaping for `innerHTML` text positions |
 | `src/client/art.ts::landscape`, `portrait` | Menu painting and role portraits |
+| `src/client/icons.ts` | Currency and item icons as `<img>` strings |
 | `src/client/sound.ts::activate`, `play`, `listen` | Audio context, cue playback and snapshot-driven cues |
 | `src/client/board.ts::Board.draw` | Draws the minimap every frame (rendering details in [rendering.md](rendering.md)) |
 
@@ -183,7 +187,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 
 ## Gotchas
 
-- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Claw and Armour lines of `gear`, 8 matches `moles` and 11 matches `swords`, but none is derived from the arrays), the `64,000g` marrow price (the simulation has the same number), the bulk market formula `s.price * 20 + 950` (it matches the simulation's sum, but it is a copy), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
+- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Claw and Armour lines of `gear`, 8 matches `moles` and 11 matches `swords`, but none is derived from the arrays), the bulk market formula `s.price * 20 + 950` (it matches the simulation's sum, but it is a copy), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
 - **Limitation:** `update()` parses HTML for every HUD region. This is safe only while server messages avoid player text (see Escaping).
 - **By design:** an `error` during a reconnect forgets the seat (`Multiplayer.receive`). The server answers a failed `resume` only when the room or seat no longer exists. A dropped socket sends no `error`, so it keeps retrying.
 - **Limitation:** `w` is both the Wall hotkey and the second spell slot. The build panel is checked first, so `w` means Wall while the panel is open.

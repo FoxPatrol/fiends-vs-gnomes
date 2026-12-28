@@ -40,11 +40,11 @@ test('Stopped Fiend acquires a nearby visible Gnome and deals damage without a t
   assert.ok(p.unit.hp < p.unit.max)
 })
 
-test('Purchasing a Heart immediately fills the Fiend health to its new maximum', () => {
+test('Purchasing a Pauldron immediately fills the Fiend health to its new maximum', () => {
   const { g, r } = arena()
   r.gold = 100
   r.unit.hp = 100
-  g.command(r, { action: 'buy', key: 'Heart', tier: 1 })
+  g.command(r, { action: 'buy', key: 'Pauldron', tier: 1 })
   assert.equal(r.unit.max, 750)
   assert.equal(r.unit.hp, 750)
 })
@@ -213,7 +213,7 @@ test('Visible Fiend inspection includes equipment and basic combat and movement 
   const { g, r, p } = arena()
   r.gold = 200
   g.command(r, { action: 'buy', key: 'Claw' })
-  g.command(r, { action: 'buy', key: 'Heart' })
+  g.command(r, { action: 'buy', key: 'Pauldron' })
   Object.assign(r.unit, { x: 15, y: 20 })
   const view = g.view(p.id)
   const unit = view.units.find((a) => a.id === r.id)
@@ -223,7 +223,7 @@ test('Visible Fiend inspection includes equipment and basic combat and movement 
   assert.ok(unit.moveSpeed && unit.moveSpeed > 0)
   assert.equal(unit.armor, 0)
   assert.equal(unit.regenRate, 0)
-  assert.deepEqual(view.fiendItems?.map((item) => item.name), ['Claw', 'Heart'])
+  assert.deepEqual(view.fiendItems?.map((item) => item.name), ['Claw', 'Pauldron'])
 })
 
 test('Crowded Mint exposes effective production and the original five-percent penalty', () => {

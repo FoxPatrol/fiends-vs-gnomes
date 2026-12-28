@@ -8,14 +8,14 @@ What to build so that items and levels show in the game. The looks are in [item-
 
 - **Claw and Bracers replace Blade and Gloves for everyone** (user, 2026-12-27). Same stats and prices. The Fiend wears the Hound's look, fitted to his hands.
 - **The Fiend loses his hammer** (user, 2026-12-27). He fights with his claws, which matches his claw sounds and the Silent Claws ability.
-- **Heart is layered warrior shoulder armour,** with no heart symbol.
+- **Pauldron (the old Heart) is layered warrior shoulder armour,** with no heart symbol.
 - **Each Mole level has its own helmet.**
 - **The Hound (called Imp until 2026-12-27) is one of three dogs, at random** (user, 2026-12-27): `hellhound`, `mastiff` or `two-heads`. At most three play in a match, all different. **He wears War Claws:** metal over his claws and finned bracers. The Demon (`art/imp-demon`) was the Fiend's body for a while on 2026-12-28, until Nightstalker (`art/nightstalker`) replaced it. See [item-looks.md](item-looks.md).
 
 ## Still open
 
 1. **Are Boots, Cloak and Ring right?** You did not name a look for them, so these are proposals.
-2. **The Hound's other items** (Armour, Heart, Salve, Boots, Cloak, Ring) have no chosen look on the dogs yet.
+2. **The Hound's other items** (Armour, Pauldron, Helmet, Boots, Cloak, Ring) have no chosen look on the dogs yet.
 
 ## What to build
 
@@ -25,8 +25,8 @@ What to build so that items and levels show in the game. The looks are in [item-
 |---|---|---|---|---|
 | 1 | Fiend | **Change:** take off hammer and armour, give him claws, new attack clips | `ravager` | [gear](refresh/fiend-gear.png) |
 | 2 | Fiend's Claw and Bracers | **Refit** the Hound's: 3 and 2 forms, left and right | `fiend-claws` | [War Claws](test-imp-4/items.png) |
-| 3 | Salve helm | **New,** 2 forms | `gear-salve` | [items](refresh/items.png) |
-| 4 | Heart shoulder armour | **New,** 2 forms, left and right | `gear-heart` | [shoulders](refresh/shoulder-levels.png) |
+| 3 | Helmet | **New,** 2 forms | `gear-salve` | [items](refresh/items.png) |
+| 4 | Pauldron | **New,** 2 forms, left and right | `gear-heart` | [shoulders](refresh/shoulder-levels.png) |
 | 6 | Armour vest | **New,** 3 forms | `gear-armour` | [items](refresh/items.png) |
 | 7 | Boots | **New,** 3 forms, left and right | `gear-boots` | [items](refresh/items.png) |
 | 8 | Cloak, Ring | **New,** 1 form each | `gear-cloak`, `gear-ring` | [items](refresh/items.png) |
@@ -65,8 +65,8 @@ Each step can be played and judged alone.
 | Claw | `Grip.R`, then `Grip.L` |
 | Bracers | `Elbow.L/R` |
 | Armour, Cloak | `Spine` |
-| Heart | `Shoulder.L/R`, so the plates move with the arm |
-| Salve, Ring | `Head` |
+| Pauldron | `Shoulder.L/R`, so the plates move with the arm |
+| Helmet, Ring | `Head` |
 | Boots | `Boot.L/R` |
 
 - The first Claw goes on `Grip.R`, as on the Hound. Today's attack clip swings the left arm, so the new `HitRight` must play for it.

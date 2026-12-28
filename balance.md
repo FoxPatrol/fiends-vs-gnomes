@@ -2,7 +2,7 @@
 
 Values are **taken from the source map** (an old Probes vs Zealot version, see [research.md](research.md)) as a starting point, not yet playtested. Values marked * are our own, because the file does not show them. In code they live in one data file.
 
-Units: distance in tiles, time in seconds, g = gold, C = crystal, M marrow, "M" after a number = million. The source runs on game time; we treat its seconds as real seconds, which playtests must check.
+Units: distance in tiles, time in seconds, g = gold, C = crystal, "M" after a number = million. The source runs on game time; we treat its seconds as real seconds, which playtests must check.
 
 ## General
 
@@ -177,15 +177,15 @@ Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g
 | Move speed | 5.25 |
 | Vision* | 9 (16 on Drowned Reach) |
 | Regeneration | none; 10% of max/s in the Pit* |
-| Start | 40 gold, 0 marrow |
+| Start | 40 gold, 0 crystal |
 | Income | 1 gold per damage to buildings, plus 1 gold/s |
-| Marrow | 1 per 64,000 gold, one way |
+| Crystal | 1 per 64,000 gold, one way |
 
 ### Items (6 slots, sell for full price)
 
-Prices double per step: tiers 1 to 8 cost 100 g to 12,800 g. Higher tiers cost marrow.
+Prices double per step: tiers 1 to 8 cost 100 g to 12,800 g. Higher tiers cost crystal.
 
-| Price | Claw (damage) | Heart (health) | Armour (reduction) | Salve (health/s) | Bracers (attack speed) |
+| Price | Claw (damage) | Pauldron (health) | Armour (reduction) | Helmet (health/s) | Bracers (attack speed) |
 |---|---|---|---|---|---|
 | 100 g | +2 | +250 | 9% | +6 | +20% |
 | 200 g | +4 | +500 | 18% | +12 | +40% |
@@ -195,14 +195,14 @@ Prices double per step: tiers 1 to 8 cost 100 g to 12,800 g. Higher tiers cost m
 | 3,200 g | +64 | +8,000 | 54% | +192 | +200% |
 | 6,400 g | +128 | +16,000 | 63% | +384 | +300% |
 | 12,800 g | +256 | +32,000 | 72% | +768 | +400% |
-| 1 marrow | +1,280 | +160,000 | 92% | +3,840 |  |
-| 2 marrow | +2,560 | +320,000 | 96% | +7,680 |  |
-| 8 marrow | +10,240 | +471,000 | 98% | +20,480 |  |
-| 32 marrow | +40,960 |  | 99% |  |  |
-| 160 marrow | +61,440 |  | 99.5% |  |  |
-| 512 marrow | +81,920 |  | 99.75% |  |  |
+| 1 crystal | +1,280 | +160,000 | 92% | +3,840 |  |
+| 2 crystal | +2,560 | +320,000 | 96% | +7,680 |  |
+| 8 crystal | +10,240 | +471,000 | 98% | +20,480 |  |
+| 32 crystal | +40,960 |  | 99% |  |  |
+| 160 crystal | +61,440 |  | 99.5% |  |  |
+| 512 crystal | +81,920 |  | 99.75% |  |  |
 
-The top Heart (32 marrow) instead gives +471,000 health and the same again as a shield.
+The top Pauldron (32 crystal) instead gives +471,000 health and the same again as a shield.
 
 | Boots | Price | Speed | Extra spell immunity | Sight | Scan (radius, cooldown) |
 |---|---|---|---|---|---|
@@ -213,13 +213,13 @@ The top Heart (32 marrow) instead gives +471,000 health and the same again as a 
 | 5 | 3,200 g | +1.4 | 2 s | | |
 | 6 | 6,400 g | +1.5 | 2.5 s | | |
 | 7 | 12,800 g | +1.6 | 3 s | | |
-| 8 | 1 marrow | +1.7 | 3.5 s | +3.5 | 13, 30 |
-| 9 | 2 marrow | +1.8 | 4 s | +7 | 14, 30 |
-| 10 | 8 marrow | +1.9 | 4.5 s | +7 | 15, 30 |
-| 11 | 32 marrow | +2.0 | 5 s | +7 | 16, 30 |
-| 12 | 128 marrow | +2.1 | 5.5 s | +7 | 19, 25 |
-| 13 | 256 marrow | +2.2 | 6 s | +7 | 22, 20 |
-| 14 | 512 marrow | +2.3 | 6.5 s | +7 | 25, 15 |
+| 8 | 1 crystal | +1.7 | 3.5 s | +3.5 | 13, 30 |
+| 9 | 2 crystal | +1.8 | 4 s | +7 | 14, 30 |
+| 10 | 8 crystal | +1.9 | 4.5 s | +7 | 15, 30 |
+| 11 | 32 crystal | +2.0 | 5 s | +7 | 16, 30 |
+| 12 | 128 crystal | +2.1 | 5.5 s | +7 | 19, 25 |
+| 13 | 256 crystal | +2.2 | 6 s | +7 | 22, 20 |
+| 14 | 512 crystal | +2.3 | 6.5 s | +7 | 25, 15 |
 
 Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200 g (+3 s spell immunity).
 
@@ -253,4 +253,4 @@ These values are specific to the playable prototype.
 - **Pack speed** gives each hunter +10% movement speed within six tiles of another allied hunter.
 - **Spirit auras** each apply once, even when several Spirits are close. Veil and Haste do not multiply each other.
 - **Carts** use a one-tile footprint, move at five tiles per second and jump up to ten tiles with a 15-second cooldown. Riders are protected until they leave or the cart breaks. The 10- and 15-seat carts currently offer extra durability since matches allow at most seven Gnomes.
-- **Transfers** move 100 gold, 10 crystal or one marrow per action.
+- **Transfers** move 100 gold, 10 crystal or one Fiend crystal per action.

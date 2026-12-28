@@ -29,13 +29,13 @@ What every Fiend item and every upgrade looks like, so a player can read an enem
 | Claw | Damage | War Claws: metal over his claws | 1: right hand. 2 or more: both |
 | Bracers | Attack speed | Finned bracers on his forearms | The best pair |
 | Armour | Damage reduction | Vest over chest, back and shoulders | The best one |
-| Salve | Regeneration | Helm with a green healing gem | The best one |
-| Heart | Maximum health | Warrior's shoulder armour: a domed plate over smaller plates down the arm | 1 heart: one shoulder. 2 or more: both |
+| Helmet | Regeneration | Helm with a green healing gem | The best one |
+| Pauldron | Maximum health | Warrior's shoulder armour: a domed plate over smaller plates down the arm | 1 pauldron: one shoulder. 2 or more: both |
 | Boots | Speed | Tall boots | The only pair |
 | Cloak of Immunity | Longer spell immunity | Plum cape with gold clasps | The only one |
 | Ring of Sight | Sight | Gold ring with an eye, on his left horn | The only one |
 
-When he owns more claws or hearts than he can show, the highest levels show. Two different claws show as two different claws.
+When he owns more claws or pauldrons than he can show, the highest levels show. Two different claws show as two different claws.
 
 **Why a helm for regeneration:** your idea works best. The game camera looks down on his head, so the helm is the easiest item to see. The green gem says healing.
 
@@ -58,8 +58,8 @@ The Hound is one of three dogs who fight with their claws: [the models](hound-dr
 | **Claw** | 14 | **Iron sheaths.** The orange claw tips stay visible | **Dark claws.** Longer, dark steel with violet edges | **Hellfire claws.** Long hooks, black with burning orange edges |
 | **Armour** | 14 | **Leather vest.** Tan hide, dark straps, brass hem | **Dark plate.** Black breastplate, violet gem, back spikes | **Hellfire plate.** Same shape with orange trim and gem |
 | **Boots** | 14 | **Leather boots.** Steel toe, brass cuff | **Dark boots.** Violet heel wings | **Hellfire boots.** Orange wings and glowing soles |
-| **Heart** | 12 | **Steel shoulder armour.** Layered steel plates, brass ridge and rivets. Upright neck guard from 3, three spikes from 5 | **Dark shoulder armour.** Black plates, violet edges, one spike from the start. Neck guard from 9, three spikes from 11 | – |
-| **Salve** | 11 | **Healer's helm.** Iron cap, brass ridge, green gem | **Dark helm.** Cheek guards, large gem, row of green crystals | – |
+| **Pauldron** | 12 | **Steel shoulder armour.** Layered steel plates, brass ridge and rivets. Upright neck guard from 3, three spikes from 5 | **Dark shoulder armour.** Black plates, violet edges, one spike from the start. Neck guard from 9, three spikes from 11 | – |
+| **Helmet** | 11 | **Healer's helm.** Iron cap, brass ridge, green gem | **Dark helm.** Cheek guards, large gem, row of green crystals | – |
 | **Bracers** | 8 | **Iron bracers.** One small fin | **Dark bracers.** Violet rims, two long fins (levels 7–8) | – |
 | **Ring of Sight** | 1 | Gold ring, one bone-white eye | – | – |
 | **Cloak of Immunity** | 1 | Plum cape with a torn hem | – | – |

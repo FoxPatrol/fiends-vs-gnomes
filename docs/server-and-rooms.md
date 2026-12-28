@@ -34,7 +34,7 @@ One Node process, `src/server/main.ts`, serves the built browser client over HTT
 
 - Dev mode (`--dev`) sends every other path to Vite middleware, so `dist-room` is not used. `openGuestPort` throws in dev mode.
 - HTML responses get `no-store`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
-- Content types cover html, css, glb, mp3 and wav. Any other file under `/assets` is sent as `text/javascript`. The current build emits only css, glb, js, mp3 and wav, so this works today. A new asset type would get the wrong type.
+- Content types cover html, css, glb, mp3, wav, png and svg. Any other file under `/assets` is sent as `text/javascript`, so add a new asset type in `src/server/main.ts`. An svg sent with the wrong type does not show, and the dev server hides the mistake because Vite sends its own types.
 - On the guest listener only, `<html lang="en">` is replaced with `data-guest`. The client reads that attribute (`guestOnly` in `src/client/rooms.ts`) to hide host controls. The replace depends on that exact string. A changed tag in `index.html` shows host UI to guests with no error.
 
 ### Pulse loop

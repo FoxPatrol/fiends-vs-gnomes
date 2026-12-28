@@ -1,5 +1,6 @@
 import { boardCart, cartOrder, disembark, drive } from './transport.ts'
 import {
+  crystalPrice,
   eliminationGold,
   fiendSpeed,
   spirits,
@@ -140,7 +141,7 @@ export class Player {
   }
   bonus(name: string) {
     const values = this.items.filter((i) => i.name === name).map((i) => i.value)
-    return ['Claw', 'Heart', 'Salve'].includes(name)
+    return ['Claw', 'Pauldron', 'Helmet'].includes(name)
       ? values.reduce((a, b) => a + b, 0)
       : Math.max(0, ...values)
   }
@@ -161,7 +162,7 @@ export class Player {
       this.tell(
         this.gold + 1e-6 < cost.g
           ? 'Need ' + Math.ceil(cost.g - this.gold) + ' more gold'
-          : 'Need more ' + (this.hunter ? 'marrow' : 'crystal'),
+          : TEXT.game.needCrystal,
         t,
       )
       return false
@@ -332,7 +333,7 @@ export class Game {
     if (!ally) return
     const spirit = role === 'Spirit'
     const spawn = spirit ? this.pit() : this.pit()
-    const max = spirit ? spirits.spiritHP : spirits.houndHP + p.bonus('Heart')
+    const max = spirit ? spirits.spiritHP : spirits.houndHP + p.bonus('Pauldron')
     // A first-time Hound draws a random look no other Hound holds; a respawn keeps his.
     const taken = this.players.map((q) => q.unit.look)
     const free = Array.from({ length: spirits.maxHounds }, (_, i) => i).filter((i) => !taken.includes(i))
@@ -553,7 +554,7 @@ export class Game {
     if (u.kind === 'Spirit') return
     if (p.hunter) {
       if (!this.atPit(p)) return fail(TEXT.game.returnPit)
-      if (action === 'marrow' && p.pay({ g: 64000, c: 0 }, t)) p.crystal++
+      if (action === 'crystal' && p.pay(crystalPrice, t)) p.crystal++
       if (action === 'buy' && Object.hasOwn(gear, key)) {
         const item = gear[key][tier - 1]
         if (!item) return
@@ -562,7 +563,7 @@ export class Game {
           p.items.some(
             (i) =>
               i.name === key &&
-              (['Ring', 'Cloak', 'Boots'].includes(key) || (key === 'Heart' && tier >= 11 && i.level >= 11)),
+              (['Ring', 'Cloak', 'Boots'].includes(key) || (key === 'Pauldron' && tier >= 11 && i.level >= 11)),
           )
         )
           return fail('Sell your existing ' + key + ' first')
@@ -574,7 +575,7 @@ export class Game {
         p.gold += item.g
         p.crystal += item.c
       }
-      u.max = (p.id ? spirits.houndHP : this.fiendHP) + p.bonus('Heart')
+      u.max = (p.id ? spirits.houndHP : this.fiendHP) + p.bonus('Pauldron')
       u.hp = action === 'buy' ? u.max : Math.min(u.hp, u.max)
       return
     }
@@ -920,7 +921,7 @@ export class Game {
       } else {
         p.income = 1
         const before = u.hp
-        u.hp = Math.min(u.max, u.hp + dt * (p.bonus('Salve') + (this.atPit(p) ? u.max * 0.1 : 0)))
+        u.hp = Math.min(u.max, u.hp + dt * (p.bonus('Helmet') + (this.atPit(p) ? u.max * 0.1 : 0)))
         if (this.atPit(p) && u.hp > before) this.recordHeal(p, u, u.hp - before)
       }
       if (p.bot && !this.botsPaused && p.nextThink <= t) {
@@ -1072,7 +1073,7 @@ export class Game {
           attackRate: 1 / (delay + hexDelay),
           armor: owner.bonus('Armour') / 100,
           moveSpeed: this.moveSpeed(owner),
-          regenRate: owner.bonus('Salve') + (this.atPit(owner) ? a.max * 0.1 : 0),
+          regenRate: owner.bonus('Helmet') + (this.atPit(owner) ? a.max * 0.1 : 0),
           items: a.kind === 'Hound' ? owner.items : undefined,
         }
       }

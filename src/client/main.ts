@@ -2,9 +2,11 @@ import './style.css'
 import { Multiplayer, escapeName } from './rooms.ts'
 import { activate, listen, play, setVolume, volume, musicVolume, setMusic } from './sound.ts'
 import { landscape, portrait } from './art.ts'
+import { crystalIcon, goldIcon, itemIcon } from './icons.ts'
 import {
   buildings,
   carts,
+  crystalPrice,
   spirits,
   jump,
   descriptions,
@@ -66,8 +68,8 @@ const actions = [
 const hotkeys = 'hwtmdalngs'
 const num = (n: number) => Math.floor(n + 1e-6).toLocaleString('en-US')
 const time = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
-const price = (cost: { g: number; c: number }, item = false) =>
-  [cost.g ? num(cost.g) + 'g' : '', cost.c ? num(cost.c) + (item ? 'm' : 'c') : '']
+const price = (cost: { g: number; c: number }) =>
+  [cost.g ? num(cost.g) + goldIcon : '', cost.c ? num(cost.c) + crystalIcon : '']
     .filter(Boolean)
     .join(' + ') || 'Free'
 function btn(id: string, label: string, hint = '', key = '', cls = '', pressed?: boolean) {
@@ -468,9 +470,9 @@ function inspection() {
       if (a.owner === s.me) html += btn('cart:load', 'Load nearby') + btn('cart:unload', 'Unload all') + btn('jump', 'Jump · ' + (wait > 0 ? wait + 's' : '10 tiles')) + btn('cart:stop', 'Stop')
     }
     if ((s.role === 'Fiend' && a.kind === 'Hound') || (builder() && a.kind === 'Gnome' && a.owner !== s.me))
-      html += btn('give:gold', 'Send 100g') + btn('give:resource', s.hunter ? 'Send 1 marrow' : 'Send 10 crystal')
+      html += btn('give:gold', 'Send 100g') + btn('give:resource', TEXT.hud.sendCrystal(s.hunter ? 1 : 10))
     const gearItems = a.kind === 'Hound' ? a.items ?? [] : a.kind === 'Fiend' ? (a.id === s.me && s.hunter ? s.items : s.fiendItems ?? []) : []
-    return html + (hunter(a) ? '<div class="inspect-items"><b>Equipment · ' + gearItems.length + ' / ' + itemSlots + '</b>' + gearItems.map((item) => '<span>' + item.name + ' ' + item.level + ' · ' + item.label + '</span>').join('') + ('<span>' + TEXT.hud.emptySlot + '</span>').repeat(itemSlots - gearItems.length) + '</div>' : '')
+    return html + (hunter(a) ? '<div class="inspect-items"><b>Equipment · ' + gearItems.length + ' / ' + itemSlots + '</b>' + gearItems.map((item) => '<span>' + itemIcon(item) + item.name + ' ' + item.level + ' · ' + item.label + '</span>').join('') + ('<span>' + TEXT.hud.emptySlot + '</span>').repeat(itemSlots - gearItems.length) + '</div>' : '')
   }
   if (inspectedTile) {
     const kind = board.w.rows[inspectedTile.y]?.[inspectedTile.x]
@@ -560,7 +562,7 @@ function deck() {
     )
   if ((s.role === 'Fiend' && a.kind === 'Hound') || (builder() && a.kind === 'Gnome' && !own)) {
     html +=
-      btn('give:gold', 'Send 100g') + btn('give:resource', s.hunter ? 'Send 1 marrow' : 'Send 10 crystal')
+      btn('give:gold', 'Send 100g') + btn('give:resource', TEXT.hud.sendCrystal(s.hunter ? 1 : 10))
   } else if (!s.hunter) {
     html += btn('build', 'Build', 'Choose a building', 'B', 'primary')
   } else
@@ -629,23 +631,23 @@ function popup() {
           if (!item) return '<span></span>'
           return btn(
             'buy:' + k,
-            k + ' · ' + price(item, true) + '<small>' + item.label + '</small>',
+            itemIcon(item) + k + '<small>' + price(item) + '</small><small>' + item.label + '</small>',
             item.label,
           )
         })
         .join('') +
-      btn('marrow', '1 marrow<small>64,000g</small>') +
-      '</div><h3>Inventory</h3><div class="grid shop-grid">' +
+      btn('crystal', crystalIcon + TEXT.hud.crystal('1') + '<small>' + price(crystalPrice) + '</small>') +
+      '</div><h3>Inventory</h3><div class="grid shop-grid owned">' +
       s.items
         .map((item, i) =>
           btn(
             'sellItem:' + (i + 1),
-            item.name + ' ' + item.level + '<small>Sell · ' + price(item, true) + '</small>',
+            itemIcon(item) + item.name + ' ' + item.level + '<small>Sell · ' + price(item) + '</small>',
             item.label,
           ),
         )
         .join('') +
-      ('<button disabled>' + TEXT.hud.emptySlot + '<small>&nbsp;</small></button>').repeat(
+      ('<button disabled>' + TEXT.hud.emptySlot + '</button>').repeat(
         itemSlots - s.items.length,
       ) +
       '</div>'
@@ -659,12 +661,12 @@ function popup() {
       )
       body =
         '<div class="row">' +
-        btn('trade:buy', 'Buy 10 crystal · ' + s.price + 'g') +
-        btn('trade:sell', 'Sell 10 crystal · ' + (s.price - 10) + 'g') +
+        btn('trade:buy', 'Buy 10 crystal · ' + s.price + goldIcon) +
+        btn('trade:sell', 'Sell 10 crystal · ' + (s.price - 10) + goldIcon) +
         '</div>' +
         '<div class="row">' +
-        btn('bulk:buy', 'Buy 200 · ' + num(s.price * 20 + 950) + 'g') +
-        btn('bulk:sell', 'Sell 200 · ' + num(sale) + 'g') +
+        btn('bulk:buy', 'Buy 200 · ' + num(s.price * 20 + 950) + goldIcon) +
+        btn('bulk:sell', 'Sell 200 · ' + num(sale) + goldIcon) +
         '</div>'
     } else {
       const burrow = a.kind === 'Burrow',
@@ -680,7 +682,7 @@ function popup() {
             : 'Sellsword · ' + price(b) + '<small>' + b.dmg + ' damage · ' + b.range + ' range</small>',
         ) +
         (burrow
-          ? btn('train:Builder', 'Shaft builder · 1c<small>5s · ' + s.builders + ' ready</small>') +
+          ? btn('train:Builder', 'Shaft builder · 1' + crystalIcon + '<small>5s · ' + s.builders + ' ready</small>') +
             btn('shafts', 'Dig shaft')
           : '') +
         '</div>' +
@@ -713,13 +715,14 @@ function hud() {
       '</span>' +
       (s.role === 'Spirit'
         ? '<span class="role-tag">' + TEXT.hud.spiritTag + '</span>'
-        : '<span class="money">◆ ' +
+        : '<span class="money">' +
+          goldIcon +
           num(s.gold) +
           ' gold <em>+' +
           s.income.toFixed(s.income % 1 ? 1 : 0) +
-          '/s</em></span><span class="crystal">♦ ' +
-          num(s.crystal) +
-          (!s.hunter ? ' crystal' : ' marrow') +
+          '/s</em></span><span class="crystal">' +
+          crystalIcon +
+          TEXT.hud.crystal(num(s.crystal)) +
           (s.mining ? ' +' + Number(s.mining.toFixed(3)) + '/s' : '') +
           '</span>') +
       '<div class="tools">' +
@@ -887,11 +890,11 @@ function act(id: string) {
         ? ''
         : btn(
             'practice:funds',
-            '+1,000 gold<small>' + (!s.hunter ? '+100 crystal' : '+1 marrow') + '</small>',
+            TEXT.hud.funds('1,000', s.hunter ? '1' : '100'),
           ) +
           btn(
             'practice:rich',
-            '+10M gold<small>' + (!s.hunter ? '+3M crystal' : '+512 marrow') + '</small>',
+            TEXT.hud.funds('10M', s.hunter ? '512' : '3M'),
           )) +
       '</div>' +
       (s.role === 'Gnome'
@@ -988,7 +991,7 @@ function act(id: string) {
     if (action === 'bulk') send('trade', { key, id: a.id, tier: 2 })
     if (action === 'trade' || action === 'train') send(action, { key, id: a.id, tier: shopTier })
   }
-  if (['buy', 'sellItem', 'marrow'].includes(action))
+  if (['buy', 'sellItem', 'crystal'].includes(action))
     send(action, { key, tier: action === 'sellItem' ? +key : shopTier })
   hud()
 }

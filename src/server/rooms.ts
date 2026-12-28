@@ -56,7 +56,7 @@ const allowed = new Set([
   'trade',
   'buy',
   'sellItem',
-  'marrow',
+  'crystal',
   'train',
   'send',
   'mine',

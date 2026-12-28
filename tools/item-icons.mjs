@@ -1,0 +1,77 @@
+// Draws the Fiend's items as icons from the models he wears, one for each form: src/client/icons/<item>-<form>.png
+// node tools/item-icons.mjs   (run it again after changing a fiend-* model)
+import { resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+// Item, model file, nodes with # for the form, forms, then the camera's yaw and height and the picture's turn, in degrees.
+const ITEMS = [
+  ['claw', 'claws', ['Claw#R'], 3, -25, 15, 0],
+  ['bracers', 'claws', ['Bracer#L'], 2, 50, 5, -35],
+  ['armour', 'armour', ['Armour#'], 3, 15, -4, 0],
+  ['pauldron', 'heart', ['Heart#L'], 2, 35, 20, 0],
+  ['helmet', 'salve', ['Salve#'], 2, 25, 4, 0],
+  ['boots', 'boots', ['Boots#L'], 3, 60, 15, 0],
+  ['ring', 'ring', ['Ring#'], 1, 180, 55, 0],
+  ['cloak', 'cloak', ['Cloak#'], 1, 160, 10, 0],
+]
+// Software drawing, as in shoot-asset.mjs: a still picture has no clock to race.
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+try {
+  const page = await browser.newPage()
+  await page.route('http://art.local/**', (route) => {
+    const file = new URL(route.request().url()).pathname
+    if (file === '/') return route.fulfill({ contentType: 'text/html', body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>' })
+    return route.fulfill({ path: resolve((file.endsWith('.glb') ? 'src/client/models' : 'node_modules/three') + file) })
+  })
+  await page.goto('http://art.local/')
+  const icons = await page.evaluate(async (items) => {
+    const T = await import('three')
+    const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
+    const SIZE = 128, DRAWN = 512, EDGE = 14, INK = '#0a1218'
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+    renderer.setSize(DRAWN, DRAWN)
+    // The board's lights, a little stronger so black steel reads on the dark panel.
+    const sun = new T.DirectionalLight('#fff0cb', 3.2), sky = new T.HemisphereLight('#e1faff', '#af9f85', 2.6)
+    const canvas = (size) => Object.assign(document.createElement('canvas'), { width: size, height: size })
+    const out = {}
+    for (const [item, file, nodes, forms, yaw, height, roll] of items) {
+      const { scene: model } = await new GLTFLoader().loadAsync('/fiend-' + file + '.glb')
+      for (let form = 1; form <= forms; form++) {
+        const scene = new T.Scene(), rig = new T.Group(), shown = nodes.map((n) => n.replace('#', form))
+        model.updateWorldMatrix(true, true)
+        for (const name of shown) {
+          const node = model.getObjectByName(name), copy = node.clone()
+          node.matrixWorld.decompose(copy.position, copy.quaternion, copy.scale)
+          copy.visible = true
+          rig.add(copy)
+        }
+        const rad = T.MathUtils.degToRad
+        rig.quaternion.setFromEuler(new T.Euler(rad(height), 0, rad(roll))).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, rad(-yaw), 0)))
+        sun.position.set(-5, 9, 7)
+        scene.add(rig, sun, sky)
+        const box = new T.Box3().setFromObject(rig, true), mid = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3())
+        const half = Math.max(size.x, size.y) / 2 * DRAWN / (DRAWN - 4 * EDGE)
+        const camera = new T.OrthographicCamera(-half, half, half, -half, 0.1, 50)
+        camera.position.set(mid.x, mid.y, mid.z + 20)
+        renderer.render(scene, camera)
+        const flat = canvas(DRAWN), ink = flat.getContext('2d')
+        ink.drawImage(renderer.domElement, 0, 0)
+        ink.globalCompositeOperation = 'source-in'
+        ink.fillStyle = INK
+        ink.fillRect(0, 0, DRAWN, DRAWN)
+        const icon = canvas(SIZE), ctx = icon.getContext('2d')
+        ctx.imageSmoothingQuality = 'high'
+        ctx.scale(SIZE / DRAWN, SIZE / DRAWN)
+        for (let a = 0; a < 24; a++) ctx.drawImage(flat, Math.cos(a * Math.PI / 12) * EDGE, Math.sin(a * Math.PI / 12) * EDGE)
+        ctx.drawImage(renderer.domElement, 0, 0)
+        out[item + '-' + form] = icon.toDataURL('image/png').split(',')[1]
+      }
+    }
+    return out
+  }, ITEMS)
+  for (const [name, data] of Object.entries(icons)) await writeFile(`src/client/icons/${name}.png`, Buffer.from(data, 'base64'))
+  console.log(Object.keys(icons).length + ' icons')
+} finally {
+  await browser.close()
+}

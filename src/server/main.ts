@@ -48,7 +48,11 @@ const handle: http.RequestListener = async (req, res) => {
                 ? 'audio/mpeg'
                 : file.endsWith('.wav')
                   ? 'audio/wav'
-                  : 'text/javascript',
+                  : file.endsWith('.png')
+                    ? 'image/png'
+                    : file.endsWith('.svg')
+                      ? 'image/svg+xml'
+                      : 'text/javascript',
       )
       if (file.endsWith('.html')) {
         res.setHeader('Cache-Control', 'no-store')

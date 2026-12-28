@@ -109,6 +109,8 @@ export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 
 )
 export type Item = { name: string; level: number; g: number; c: number; value: number; label: string }
 export const itemSlots = 6
+// What the Fiend and the Hounds pay at the Pit for one crystal.
+export const crystalPrice = { g: 64000, c: 0 }
 export const gear: Record<string, Item[]> = {}
 function line(name: string, values: number[], unit: string, offset = 0) {
   gear[name] = values.map((value, i) => {
@@ -124,10 +126,10 @@ function line(name: string, values: number[], unit: string, offset = 0) {
   })
 }
 line('Claw', [2, 4, 8, 16, 32, 64, 128, 256, 1280, 2560, 10240, 40960, 61440, 81920], ' damage')
-line('Heart', [250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 160000, 320000, 471000, 942000], ' health')
+line('Pauldron', [250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 160000, 320000, 471000, 942000], ' health')
 line('Armour', [9, 18, 27, 36, 45, 54, 63, 72, 92, 96, 98, 99, 99.5, 99.75], '% defence')
 line('Bracers', [20, 40, 80, 100, 150, 200, 300, 400], '% attack speed')
-line('Salve', [6, 12, 24, 48, 96, 192, 384, 768, 3840, 7680, 20480], ' HP/s')
+line('Helmet', [6, 12, 24, 48, 96, 192, 384, 768, 3840, 7680, 20480], ' HP/s')
 line(
   'Boots',
   Array.from({ length: 14 }, (_, i) => (i + 10) / 10),

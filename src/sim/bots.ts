@@ -45,7 +45,7 @@ export function think(g: Game, p: Player) {
     const victim = enemies.sort((a, b) => score(a) - score(b))[0]
     if (g.atPit(p) && (!victim || gap(victim, u) > 3)) {
       p.retreat = false
-      const plan = ['Claw', 'Heart', 'Bracers', 'Armour', 'Claw', 'Claw']
+      const plan = ['Claw', 'Pauldron','Bracers', 'Armour', 'Claw', 'Claw']
       const next = plan[p.items.length]
       if (next && p.gold >= 100) {
         const budget = Math.max(100, p.gold * (next === 'Claw' && p.items.length === 0 ? 0.85 : 0.6))
