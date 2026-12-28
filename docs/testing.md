@@ -28,55 +28,37 @@ Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulati
 
 `npm test` runs `node --test test/*.test.ts`. Node 22 runs the TypeScript directly, so there is no build step. `npm run check` type-checks `src`, `test` and `tools/*.ts` (see `tsconfig.json`), and so the browser scripts too.
 
-Each test file builds its own fixtures. There is no shared helper module, so the helpers are copied between files. The setup patterns are the same in every file:
+`npm run test:bots` runs `test/long/`: whole seeded bot matches, which take longer than all other unit tests together. Keep slow tests there, so `npm test` stays at about two seconds.
 
-1. **Build a game.** `new Game(loadMap(0), config, seed)`. `config` has the fields of `Config` in `src/shared/model.ts`: `map`, `gnomes`, `hunt`, `support` and `mobility`. The seed is the third argument.
-2. **Choose the seat.** `players[0]` is the Fiend (`g.fiend`). `players[1]` and up are Gnomes. With `hunt: true`, the viewer is the Fiend. Players other than the viewer start as bots, so tests that send their own orders set `p.bot = false` first.
-3. **Advance time.** Call `g.step()` once per tick, and `g.t` gives the time in seconds. The helpers loop `for (let i = 0; i < Math.round(s * hz); i++) g.step()`, where `hz` is 20 ticks per second in `src/shared/balance.ts`.
-4. **Place a unit.** Move a Gnome with `Object.assign(p.unit, p.plot.stand)` and the Fiend with `Object.assign(r.unit, { x, y })`. Positions are whole tiles.
-5. **Issue orders.** `g.command(player, { action, ... })`, the same entry point the server uses. Read results with `g.own(p, kind)`, `g.byId(id)` and `g.view()`.
-6. **Skip the opening.** `improvements.test.ts` sets `g.tick = start * hz - 1` and steps once, which moves the match past its opening (`start` is in `balance.ts`).
-7. **Hand-made maps.** `improvements.test.ts` builds a small 40 by 40 `World` literal in `arena()`, with one plot and optionally a second.
+Simulation tests start from `test/setup.ts`:
+
+- `match(gnomes, hunt)` is a match on Cinder Hollow from its first second, with the first Gnome on his plot. `enter(role)` kills him and brings him back as a Spirit or Hound.
+- `arena(gnomes)` is open flat ground at the moment the Fiend is released. A test can change its rows and heights.
+- Both return `r` (the Fiend), `p` and `q` (the first two Gnomes), `build`, `run(seconds)` and `skipTo(seconds)`. `run` plays every tick. `skipTo` moves the clock without income or healing, so use it to reach 5:00. No seat is a bot.
+
+Send orders with `g.command(player, { action, ... })`, the entry point the server uses. Read results with `g.own(p, kind)`, `g.byId(id)` and `g.view(id)`. Positions are whole tiles.
 
 The rooms tests use a fake client instead of sockets. `Client` in `test/rooms.test.ts` implements the `Peer` interface and stores what the server sends it. A `setup()` helper creates a room with three clients. Time is passed in milliseconds as an argument: `Rooms.receive`, `Rooms.disconnect` and `Rooms.tick` each take a `now` value that defaults to `Date.now()`. The tests pass explicit values to check the grace period boundary (`server.tick(60999)` and `server.tick(61000)`).
 
-The model and Fiend tests do not need a browser. They read the `.glb` file with `readFile`, parse it with `GLTFLoader.parseAsync`, and check the scene graph that `Models` or `Fiend` builds. Nothing is rendered.
+The model and Fiend tests do not need a browser. They load the `.glb` file with `loadModel` (`test/glb.ts`) and check the scene graph that `Models` or `Fiend` builds. Nothing is rendered.
 
 ### Test files
 
-| File | Tests | What it owns |
-|---|---|---|
-| `test/game.test.ts` | 27 | Simulation rules: gates and paths, Fiend speed, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes, orders with odd keys |
-| `test/improvements.test.ts` | 31 | Abilities and purchases on the hand-made arena: Snare, Blink and its fog rule, Recall, cast times, Rally, Scan, failed casts of every kind, what an enemy sees of a cast, Spirit, Mint crowding, height and vision, damage and bounty events, straight-line motion of players, Moles, Sellswords and Carts |
-| `test/roles.test.ts` | 12 | Pre-5:00 death and revival, Spirit, Hound slots and looks, top bar role stats, who sees his items, Burrow, carts, bot economy, mole cap |
-| `test/rooms.test.ts` | 10 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, leave stats, host migration, expiry, rematch, public guests |
-| `test/terrain.test.ts` | 3 | Client terrain: ramps, and the placement preview agreeing with the server, also right after a building is destroyed |
-| `test/models.test.ts` | 15 | Unit and building GLBs, level marks and pulses, tower recoil, Shaft lift, Hound equipment, Lantern Keeper seat color and idle, glide and cast poses |
-| `test/fiend.test.ts` | 8 | Fiend rig: walk, walk rate at his speed, swing at a gate, pause, return to idle. Worn items and the spikes and tail they cover, last seen items, stealth fade, which hand swings, cast length and restart |
-| `test/selection.test.ts` | 6 | Selection: units before buildings, cycling through what overlaps, double-click by type, box contents and order, spell targets behind other things |
-| `test/turn.test.ts` | 2 | Body turns: gradual, finished without a new direction, the short way round, still while paused |
+One file per game area. Put a new test in the file of its area.
 
-### Example: a new simulation test
-
-Put this in `test/<area>.test.ts`. `node --test test/<area>.test.ts` runs only that file. `npm test` picks up any file that matches `test/*.test.ts`.
-
-```ts
-import { test } from 'node:test'
-import assert from 'node:assert/strict'
-import { Game } from '../src/sim/game.ts'
-import { loadMap } from '../src/sim/map.ts'
-import { hz } from '../src/shared/balance.ts'
-
-test('A Gnome can raise a Wall at its gate', () => {
-  const g = new Game(loadMap(0), { map: 0, gnomes: 1, hunt: false, support: 'Snare', mobility: 'Blink' }, 49)
-  const p = g.players[1]
-  p.bot = false
-  Object.assign(p.unit, p.plot.stand)
-  g.command(p, { action: 'build', key: 'Wall', ...p.plot.gate })
-  for (let i = 0; i < 2 * hz; i++) g.step()
-  assert.equal(g.own(p, 'Wall').length, 1)
-})
-```
+| File | What it owns |
+|---|---|
+| `movement` | Paths, plot gates, straight lines, speed, stuns and teleports between tiles, for players, carts and workers |
+| `spells` | Casts, travel, refusals, failed casts, cooldowns, orders with odd keys |
+| `economy` | Build, upgrade, sell, trade, train, income, limits, the Pit shop |
+| `combat` | Fiend attacks, towers, armour, repairs, damage and bounty numbers |
+| `vision` | Fog, height, stealth, inspection, what a snapshot must not reveal |
+| `roles` | Death and return as Spirit or Hound, top bar, carts with passengers, practice tools |
+| `rooms` | The order filter, lobby, chat, reconnect, host migration, rematch |
+| `terrain` | Client ramps, and the placement preview agreeing with the server |
+| `models`, `fiend` | GLB models, levels, gear, poses and casts |
+| `selection`, `turn` | Click and box selection, body turns |
+| `long/bots` | Both match outcomes, and a bot economy on every plot |
 
 ### Bot matches
 
@@ -131,7 +113,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 ## Invariants and contracts
 
 - Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests. So does a movement or balance change: `Seeded headless matches reach both outcomes` needs one seed that Gnomes win, which is about 1 in 250 on map 0 with two to four Gnomes (6 of 1518, 2026-12-28).
-- Tests import a few constants from `src/shared/balance.ts` (`hz`, `start`, `spirits`, `carts`, `jump`), but many assertions hold literal costs, income and damage. A tuning change can therefore break tests that are still logically right: update the expected number, not the rule.
+- Prefer a constant from `src/shared/balance.ts` to a literal number. Many older assertions still hold literal costs, income and damage, so a tuning change can break a test that is logically right: update the expected number, not the rule.
 - The rooms tests use explicit millisecond clocks. Within one test, keep every `receive`, `disconnect` and `tick` on one clock. A call without `now` uses the real wall clock, and that makes every timer in the test look expired.
 - The model test and the Fiend test depend on names in the GLB files: the clips, the bones, and the `Rank`, `Helmet` and gear nodes listed in [maps-and-art.md](maps-and-art.md). Renaming them in Blender breaks the tests on purpose.
 - The browser suites check the text the client shows (`#objective`, `#inspect`, `#deck`, `#top`, `#popup`) and collect every `pageerror`. Each suite ends by asserting that the error list is empty.
@@ -155,7 +137,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - **Not covered: balance.** Tests pin individual costs and effects, not whether the sides are even. The bot sweep that counted wins was removed on 2026-12-28 (chosen by the user).
 - **Not covered: maps and tooling.** `tools/make_maps.py` checks the maps itself. No npm script runs it. The Python art scripts and the `preview-*.mjs` tools are not run by any test.
 - **Not covered: Docker and tunnels.** `Dockerfile`, `compose.yaml` and the Cloudflare setup have no tests.
-- **Not covered: snapshot filtering.** No test checks every `Snapshot` field against `Game.view`. Only tests that read a field exercise its filter. AGENTS.md's rule about `Game.view` relies on review.
+- **Partly covered: snapshot filtering.** `vision` checks that a Gnome's whole snapshot is the same wherever an unseen Fiend stands, on an otherwise quiet map. It does not cover shots, casts or hidden Gnomes.
 
 - **Trap: the solo suite races the match clock.** `tools/browser.ts` plays in real time against a bot Fiend. If drawing is slow, the match ends first and the "Defeat" dialog blocks the next click, which shows up as a timeout. On software drawing this happened in most runs. On the graphics card it passes in about 45 seconds.
 
@@ -168,7 +150,6 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - From plan.md, date unknown: Headless bot matches run at full speed to find crashes and stalls and to get first win-rate numbers. They do not replace human playtests (plan.md, section 5). Still true.
 - From plan.md, date unknown: Bots emit the same commands as people, and the simulation is pure with a seeded random generator, so it can be tested headless (plan.md, sections 2 and 3). Still true.
 - From plan.md, date unknown: Several humans are hard to test, so bots are used for testing (plan.md, section 7). Still true.
-- From plan.md, date unknown: A fog test inspects the messages each side receives (plan.md, section 5). Partly true: `test/game.test.ts` has a fog test, but no test checks every field.
 - From plan.md, date unknown: A browser check was planned at each milestone, played by hand (plan.md, section 5). Partly true: the browser scripts automate some of this, and they are run by hand.
 - Date unknown: Playwright drives the browser suites (`package.json` devDependency `playwright`). `plan.md` does not record this choice.
 

@@ -24,7 +24,8 @@ npx playwright install chromium      # once, for the browser suites
 npm run dev                          # Vite client + server on 5173; restart it after server or sim changes
 npm run play                         # build the client, then start the production server
 npm run check                        # type check
-npm test                             # unit tests (node:test, headless)
+npm test                             # unit tests (node:test, headless), about 2 seconds
+npm run test:bots                    # whole bot matches, about 6 seconds
 node --test test/rooms.test.ts       # one test file
 npm run build                        # type check + client build into dist-room/
 node tools/match.ts 0 2 4712 900     # trace one bot match: map, Gnomes, seed, seconds
@@ -49,6 +50,7 @@ Ports 5173, 5180 and 5181 may hold the user's own game, and restarting a server 
 | Change | Checks |
 |---|---|
 | Any code | `npm run check` and `npm test` |
+| Simulation, bots, balance or maps | also `npm run test:bots` |
 | Client or anything visible | also `npm run test:browser`, plus the visual check in "Gameplay feedback and animations" |
 | Rooms, server or `src/shared/rooms.ts` | also `npm run test:multiplayer` and `npm run test:duel` |
 

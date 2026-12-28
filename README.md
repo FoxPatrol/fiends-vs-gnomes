@@ -112,7 +112,7 @@ To see everything quickly in solo, start as a Gnome with at least two Gnomes tot
 
 Cycle the **1×** button up to **8×**. In the match menu, **Idle bots** stops their orders while construction, income, and tower fire continue. Use **Activate bots** to resume their decisions. Resource grants let you test later tiers immediately. These tools mark the match as practice. A rematch resets everything.
 
-- `npm test` runs the simulation suite, including every entrance on all three maps.
+- `npm test` runs the simulation suite, including every entrance on all three maps. `npm run test:bots` plays whole bot matches.
 - `node tools/match.ts 0 2 4712 900` traces one bot game. Arguments are map index, Gnome count, seed, and duration.
 - `npm run test:browser` checks both starting roles, carts, Spirits, Hounds, and sound playback in Chromium against a running server. Install the browser once with `npx playwright install chromium`. Override the address with the URL environment variable.
 

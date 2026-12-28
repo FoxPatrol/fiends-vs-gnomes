@@ -1,30 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
-import { loadMap } from '../src/sim/map.ts'
-import { carts, gear, hz, moleCap, spirits, jump } from '../src/shared/balance.ts'
-import { distance, gap, type Command, type Config } from '../src/shared/model.ts'
-const w = loadMap(0)
-const config: Config = { map: 0, gnomes: 3, hunt: false, support: 'Snare', mobility: 'Blink' }
-const HIDDEN_SECONDS = 10
-function match(n = 3) {
-  const g = new Game(w, { ...config, gnomes: n }, 47)
-  const [r, p, q] = g.players
-  for (const a of g.players) a.bot = false
-  const run = (seconds: number) => {
-    for (let i = 0; i < Math.round(seconds * hz); i++) g.step()
-  }
-  const enter = (role: string) => {
-    run(spirits.unlock)
-    g.hurt(r, p.unit, 99)
-    g.step()
-    g.command(p, { action: 'revive', key: role })
-  }
-  return { g, r, p, q, run, enter }
-}
+import { hz, jump, spirits } from '../src/shared/balance.ts'
+import { distance, gap, mid, type Command } from '../src/shared/model.ts'
+import { arena, config, match, worlds } from './setup.ts'
+
 test('Pre-5:00 death removes the base, holds the seat and permits exactly one later choice', () => {
   const { g, p, q, r, run } = match(2)
-  Object.assign(p.unit, p.plot.stand)
   g.command(p, { action: 'build', key: 'Wall', ...p.plot.gate })
   run(50)
   g.hurt(r, p.unit, 20)
@@ -51,12 +33,13 @@ test('Pre-5:00 death removes the base, holds the seat and permits exactly one la
   g.step()
   assert.equal(g.winner, 'Fiend')
 })
+
 test('Top bar stats show each role, Hound look and waiting state to every viewer', () => {
-  const { g, p, q, r, run } = match(3)
+  const { g, p, q, r, skipTo } = match(3)
   const stats = () => g.view(q.id).stats
   assert.equal(stats()[p.id].role, 'Gnome')
   assert.equal(stats()[p.id].waiting, false)
-  run(spirits.unlock)
+  skipTo(spirits.unlock)
   g.hurt(r, p.unit, 99)
   g.step()
   assert.equal(stats()[p.id].role, 'Gnome')
@@ -76,12 +59,9 @@ test('Top bar stats show each role, Hound look and waiting state to every viewer
   assert.equal(stats()[q.id].look, undefined)
   assert.equal(stats()[q.id].waiting, false)
 })
-test('Mole cap is 15 plus 5 per Granary', () => {
-  assert.equal(moleCap(0), 15)
-  assert.equal(moleCap(2), 25)
-})
+
 test('Spirit magic, tower aura, visibility, no economy or construction', () => {
-  const { g, p, r, q, run, enter } = match()
+  const { g, p, r, q, run, enter } = match(3)
   Object.assign(q.unit, p.plot.stand)
   g.command(q, { action: 'build', key: 'Tower', ...p.plot.towers[0] })
   enter('Spirit')
@@ -104,8 +84,9 @@ test('Spirit magic, tower aura, visibility, no economy or construction', () => {
   assert.equal(p.gold, 0)
   assert.ok(r.unit.hp < 500 && r.unit.hp > 490)
 })
+
 test('Spirit bonus to crystal income expires when leaving the mining area', () => {
-  const { g, p, q, run, enter } = match()
+  const { g, p, q, run, enter } = match(3)
   Object.assign(q.unit, p.plot.stand)
   q.gold = 3000
   g.command(q, { action: 'build', key: 'Burrow', ...p.plot.home })
@@ -121,8 +102,32 @@ test('Spirit bonus to crystal income expires when leaving the mining area', () =
   assert.ok(q.mining > 0)
   assert.equal(boosted, 1.1 * q.mining)
 })
+
+test('Spirit spawns near the Pit, stays concealed from the hunter for ten seconds, and respawns', () => {
+  const { g, r, p, run } = arena(2)
+  g.defeat(p, false)
+  g.revive(p, 'Spirit', true)
+  assert.equal(p.unit.kind, 'Spirit')
+  assert.ok(distance(mid(p.unit), mid(g.w.pit)) < g.w.pit.size)
+  assert.equal(p.unit.hidden, g.t + 10)
+  assert.equal(g.visible(r, p.unit), false)
+  run(10)
+  assert.equal(g.visible(r, p.unit), true)
+  g.defeat(p)
+  run(60)
+  assert.equal(p.unit.kind, 'Spirit')
+  assert.equal(p.unit.hidden, g.t + 10)
+  const gnome = g.players[2]
+  gnome.spells = [] // Bot seats may hold Fleet, which is faster.
+  assert.equal(p.unit.hp, gnome.unit.hp)
+  assert.equal(p.unit.max, gnome.unit.max)
+  assert.equal(g.moveSpeed(p), g.moveSpeed(gnome), 'Spawn stealth gives no extra speed')
+  g.command(p, { action: 'spell', key: 'Veil' })
+  assert.equal(g.moveSpeed(p), g.moveSpeed(gnome) * 1.5)
+})
+
 test('Hound shares hunter vision, equipment, donations, recall and a 60s respawn', () => {
-  const { g, p, r, q, run, enter } = match()
+  const { g, p, r, q, run, enter } = match(3)
   Object.assign(q.unit, p.plot.stand)
   enter('Hound')
   assert.equal(p.unit.size, 2)
@@ -155,37 +160,15 @@ test('Hound shares hunter vision, equipment, donations, recall and a 60s respawn
   g.step()
   assert.equal(g.winner, 'Gnomes')
 })
-test("A Hound's items reach only the players who see him", () => {
-  const { g, p, q, r, enter } = match()
-  enter('Hound')
-  p.gold = gear.Claw[0].g + gear.Bracers[0].g
-  g.command(p, { action: 'buy', key: 'Claw' })
-  g.command(p, { action: 'buy', key: 'Bracers' })
-  const hound = () => g.view(q.id).units.find((a) => a.id === p.unit.id)
-  Object.assign(q.unit, p.plot.stand)
-  Object.assign(p.unit, p.plot.stand)
-  assert.deepEqual(hound()?.items?.map((i) => i.name), ['Claw', 'Bracers'])
-  Object.assign(p.unit, g.players[3].plot.stand)
-  assert.ok(!g.visible(q, p.unit))
-  assert.equal(hound(), undefined)
-  assert.ok(!JSON.stringify(g.view(q.id)).includes('"Claw"'))
-  Object.assign(p.unit, p.plot.stand)
-  p.unit.hidden = g.t + HIDDEN_SECONDS
-  assert.equal(hound(), undefined)
-  assert.ok(!JSON.stringify(g.view(q.id)).includes('"Claw"'))
-  const fiend = (seat: typeof r) => g.view(seat.id).units.find((a) => a.id === r.unit.id)
-  assert.deepEqual(g.view(r.id).units.find((a) => a.id === p.unit.id)?.items?.map((i) => i.name), ['Claw', 'Bracers'])
-  assert.ok(fiend(r))
-  for (const seat of g.players) assert.equal(fiend(seat)?.items, undefined)
-})
+
 test('Three Hound slots and looks stay reserved across deaths, towers target visible hunters', () => {
-  const { g, r, p, q, run } = match(5)
+  const { g, r, p, q, run, skipTo } = match(5)
   const late = g.players[4]
   const defender = g.players[5]
   const looks = () => [p, q, g.players[3]].map((player) => player.unit.look)
   Object.assign(defender.unit, p.plot.stand)
   g.command(defender, { action: 'build', key: 'Tower', ...p.plot.towers[0] })
-  run(300)
+  skipTo(spirits.unlock)
   for (const player of [p, q, g.players[3], late]) {
     g.hurt(r, player.unit, 20)
     g.step()
@@ -210,28 +193,7 @@ test('Three Hound slots and looks stay reserved across deaths, towers target vis
   assert.equal(late.unit.kind, 'Spirit')
   assert.equal(late.unit.look, undefined)
 })
-test('Burrow offers one of each cart size, consumes gold and validates ownership', () => {
-  const { g, p, q, run } = match()
-  Object.assign(p.unit, p.plot.stand)
-  g.command(p, { action: 'build', key: 'Burrow', ...p.plot.home })
-  assert.equal(g.own(p, 'Burrow').length, 0)
-  p.gold = 40000
-  g.command(p, { action: 'build', key: 'Burrow', ...p.plot.home })
-  run(5)
-  const burrow = g.own(p, 'Burrow')[0]
-  for (let tier = 1; tier <= 3; tier++) {
-    const order: Command = { action: 'train', key: 'Cart', tier, id: burrow.id }
-    g.command(p, order)
-    g.command(p, order)
-    g.command(q, order)
-  }
-  assert.deepEqual(
-    g.own(p, 'Cart').map((c) => c.hp),
-    carts.map((c) => c.hp),
-  )
-  assert.equal(p.gold, 40000 - 256 - 1024 - 4096 - 20480)
-  assert.equal(g.own(q, 'Cart').length, 0)
-})
+
 test('Cart boards five Gnomes, rejects hijack, jumps, drives, and ejects on destruction', () => {
   const { p, q, g, r, run } = match(7)
   const pit = g.pit()
@@ -270,18 +232,7 @@ test('Cart boards five Gnomes, rejects hijack, jumps, drives, and ejects on dest
   assert.ok(!g.byId(cart.id))
   assert.equal(g.winner, '')
 })
-test('Bots build a working economy on every starting plot', () => {
-  for (const index of [0, 1, 2]) {
-    const world = loadMap(index)
-    for (const plot of world.plots) {
-      const g = new Game(world, { ...config, map: index, hunt: true, gnomes: 1 }, 9999)
-      const bot = g.players[1]
-      bot.plot = plot
-      for (let i = 0; i < 280 * hz; i++) g.step()
-      assert.ok(g.own(bot, 'Market').length, world.name + ' #' + plot.id + ' ' + bot.notice)
-    }
-  }
-})
+
 test('A refused order stamps refused for that seat only, and news does not', () => {
   const { g, p, q, r, run } = match(2)
   run(1)
@@ -298,4 +249,19 @@ test('A refused order stamps refused for that seat only, and news does not', () 
   g.hurt(r, wall, 1e6)
   assert.equal(g.view(q.id).message, 'Wall destroyed!')
   assert.equal(g.view(q.id).refused, 0)
+})
+
+test('Solo test tools pause bots independently and keep granted gold out of match earnings', () => {
+  const g = new Game(worlds[0], { ...config, hunt: true })
+  g.practiceTool('bots')
+  g.practiceTool('funds')
+  for (let i = 0; i < 30 * hz; i++) g.step()
+  assert.equal(g.fiend.gold, 1040)
+  assert.equal(g.fiend.earned, 0)
+  assert.equal(g.own(g.players[1]).length, 1)
+  g.practiceTool('bots')
+  for (let i = 0; i < 30 * hz; i++) g.step()
+  assert.ok(g.own(g.players[1], 'Tower').length)
+  assert.equal(g.view().practice, true)
+  assert.equal(g.view().botsPaused, false)
 })

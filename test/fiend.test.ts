@@ -1,15 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import * as T from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Fiend } from '../src/client/fiend.ts'
 import { wear } from '../src/client/gear.ts'
 import { FIEND_GEAR } from '../src/client/consts.ts'
 import { gear, hz, start, type Item, type ItemName } from '../src/shared/balance.ts'
 import { mid, type Entity, type Snapshot } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
-import { loadMap } from '../src/sim/map.ts'
+import { loadModel } from './glb.ts'
+import { config, worlds } from './setup.ts'
 
 const FRAME = 1 / hz
 const POSE_TOLERANCE = 1e-3
@@ -21,19 +20,15 @@ const CAST_LONG = 5
 const HIDDEN_SECONDS = 3
 
 // Read-only: the Fiend's entity and a snapshot the tests reuse.
-const sample = new Game(loadMap(0), { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: true }, 49)
+const sample = new Game(worlds[0], { ...config, hunt: true }, 49)
 const view = sample.view()
 const pos = mid(sample.fiend.unit)
 const item = (name: ItemName, level: number) => gear[name][level - 1]
 
-async function load(name: string) {
-  const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
-  return new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
-}
 // Builds the Fiend as loadFiend does: his gear is worn before the rig is made.
 async function build() {
-  const body = await load('fiend')
-  for (const part of FIEND_GEAR) wear(body.scene, (await load('fiend-' + part)).scene)
+  const body = await loadModel('fiend')
+  for (const part of FIEND_GEAR) wear(body.scene, (await loadModel('fiend-' + part)).scene)
   return new Fiend(body)
 }
 // The gear nodes showing on the Fiend, and his Spikes and Tail.
@@ -61,17 +56,12 @@ function swing(actor: Fiend, s: Snapshot, t: number, items: Item[]) {
 }
 
 test('Fiend rig walks, swings at a real gate, pauses and returns to idle', async () => {
-  const file = await readFile(new URL('../src/client/models/fiend.glb', import.meta.url))
-  const asset = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
+  const asset = await loadModel('fiend')
   assert.deepEqual(asset.animations.map((a) => a.name).sort(), ['Cast', 'Hit', 'HitRight', 'Idle', 'Walk'])
   const actor = new Fiend(asset)
   const thigh = actor.model.getObjectByName('ThighL')!
   const shoulder = actor.model.getObjectByName('ShoulderL')!
-  const game = new Game(
-    loadMap(0),
-    { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: true },
-    49,
-  )
+  const game = new Game(worlds[0], { ...config, hunt: true }, 49)
   for (const player of game.players) player.bot = false
   const p = game.players[1]
   Object.assign(p.unit, p.plot.stand)

@@ -1,16 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
 import * as T from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Models, UNIT_MODELS, modelName } from '../src/client/models.ts'
 import { wear } from '../src/client/gear.ts'
 import { FIEND_GEAR, GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, SHAFT_LIFT } from '../src/client/consts.ts'
 import { buildings, carts, gear, isBuilding, moles, spirits, swords, type ItemName } from '../src/shared/balance.ts'
 import { mid, type Entity, type Kind, type Shot, type Snapshot, type World } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
-import { loadMap } from '../src/sim/map.ts'
+import { loadModel } from './glb.ts'
+import { config, worlds } from './setup.ts'
 
 const WEAR_TOLERANCE = 1e-4
 const HOUND_ID = 1
@@ -29,7 +28,7 @@ const LIFT_TOLERANCE = 1e-9
 const PLAIN_SCALE = 1
 
 const newGame = () =>
-  new Game(loadMap(0), { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }, SEED)
+  new Game(worlds[0], config, SEED)
 const levelCount = (kind: Kind) =>
   kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : isBuilding(kind) ? buildings[kind].length : 0
 // A unit of this kind and level, placed where the sample Gnome stands.
@@ -43,14 +42,10 @@ function snap(s: Snapshot, t: number, shots: Shot[] = []): Snapshot {
 function draw(models: Models, a: Entity, s: Snapshot, w: World) {
   return models.update(a, s, { x: a.x, y: a.y }, 0, FRAME, w, false)
 }
-async function load(name: string) {
-  const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
-  return new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
-}
 // Loads a model the way Models.load does, with the mole's helmets worn.
 async function loadUnit(name: string) {
-  const asset = await load(name)
-  if (name === 'mole') wear(asset.scene, (await load('mole-helmets')).scene)
+  const asset = await loadModel(name)
+  if (name === 'mole') wear(asset.scene, (await loadModel('mole-helmets')).scene)
   return asset
 }
 async function ensure(models: Models, a: Entity) {
@@ -73,11 +68,7 @@ test('every unit and building model draws, animates and is removed again', async
   // A Hound's look picks his body, so each look gets a Hound here.
   assert.equal(HOUND_MODELS.length, spirits.maxHounds)
   const kinds: Kind[] = ['Gnome', 'Spirit', 'Sellsword', 'Mole', 'Cart', 'Mint', 'Wall', 'Tower', 'Lantern', 'Market', 'Burrow', 'Library', 'Hall', 'Granary', 'Shaft', 'Barrier']
-  const game = new Game(
-    loadMap(0),
-    { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false },
-    49,
-  )
+  const game = new Game(worlds[0], config, SEED)
   const s = game.view()
   const hounds = HOUND_MODELS.map((_, look): { kind: Kind; look: number } => ({ kind: 'Hound', look }))
   const units = [...kinds.map((kind) => ({ kind, look: undefined })), ...hounds].map(({ kind, look }, id) => {
@@ -85,8 +76,7 @@ test('every unit and building model draws, animates and is removed again', async
   })
   for (const unit of units) {
     const name = modelName(unit)
-    const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
-    models.assets.set(name, await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, ''))
+    models.assets.set(name, await loadModel(name))
   }
   for (const t of [1, 1.1]) {
     const now = { ...s, t, speed: 1, shots: units.map((u) => ({ a: { x: u.x + u.size / 2, y: u.y + u.size / 2 }, b: { x: 0, y: 0 }, t, hunt: false })) }
@@ -130,17 +120,9 @@ test('Lantern Keeper wears the seat color, glides, raises the lantern and return
 })
 
 test('The Hound wears the forms of his items', async () => {
-  const load = async (name: string) => {
-    const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
-    return new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
-  }
   const scene = new T.Scene(),
     models = new Models(scene)
-  const game = new Game(
-    loadMap(0),
-    { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false },
-    SEED,
-  )
+  const game = new Game(worlds[0], config, SEED)
   const s = game.view()
   const shown = () => {
     const names: string[] = []
@@ -165,8 +147,8 @@ test('The Hound wears the forms of his items', async () => {
     { id: 'Pauldron 5', items: [['Pauldron', 5]], worn: [] },
   ]
   for (const [look, body] of HOUND_MODELS.entries()) {
-    const bodyAsset = await load(body),
-      claws = await load(body + '-claws')
+    const bodyAsset = await loadModel(body),
+      claws = await loadModel(body + '-claws')
     const before = ['Claw1R', 'Bracer1L'].map((name) => {
       const at = new T.Vector3()
       claws.scene.getObjectByName(name)!.getWorldPosition(at)

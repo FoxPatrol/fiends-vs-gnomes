@@ -4,9 +4,9 @@ import { Terrain, rampPoint, buildGrid, fitsBuilding } from '../src/client/terra
 import { hz, rebuildDelay } from '../src/shared/balance.ts'
 import { mid } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
-import { loadMap } from '../src/sim/map.ts'
+import { config, worlds } from './setup.ts'
 test('Every high plot slopes down through a four-wide ramp to the lane', () => {
-  for (const w of [0, 1, 2].map(loadMap)) {
+  for (const w of worlds) {
     const ground = new Terrain(w)
     for (const plot of w.plots) {
       assert.ok(ground.at(plot.stand.x + 0.5, plot.stand.y + 0.5) > 1)
@@ -24,8 +24,8 @@ test('Every high plot slopes down through a four-wide ramp to the lane', () => {
   }
 })
 test('The placement preview agrees with the server and excludes occupied cells', () => {
-  const w = loadMap(0)
-  const game = new Game(w, { map: 0, gnomes: 1, hunt: false, support: 'Ward', mobility: 'Blink' })
+  const w = worlds[0]
+  const game = new Game(w, config)
   const p = game.players[1]
   Object.assign(p.unit, p.plot.stand)
   const center = mid(p.unit)
@@ -48,8 +48,8 @@ test('The placement preview agrees with the server and excludes occupied cells',
   }
 })
 test('A destroyed building blocks its spot for one second, in the preview and on the server', () => {
-  const w = loadMap(0)
-  const game = new Game(w, { map: 0, gnomes: 1, hunt: false, support: 'Ward', mobility: 'Blink' })
+  const w = worlds[0]
+  const game = new Game(w, config)
   for (const player of game.players) player.bot = false
   const p = game.players[1]
   Object.assign(p.unit, p.plot.stand)

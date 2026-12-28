@@ -1,12 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Rooms, order, type Peer } from '../src/server/rooms.ts'
-import { loadMap } from '../src/sim/map.ts'
 import type { Snapshot } from '../src/shared/model.ts'
 import type { RoomInfo, ChatLine } from '../src/shared/rooms.ts'
 import { hz } from '../src/shared/balance.ts'
+import { worlds } from './setup.ts'
 
-const worlds = [0, 1, 2].map(loadMap)
 const settings = { map: 0, seats: 4, fill: true, difficulty: 'Standard' }
 const profile = (name: string, role = 'Gnome') => ({ name, role, support: 'Ward', mobility: 'Blink' })
 class Client implements Peer {
@@ -70,6 +69,12 @@ test('Group orders take ids only for group actions, with safe integers and a siz
   assert.ok(order({ action: 'mine', ids: new Array(200).fill(1) }))
 })
 
+test('Orders with an unknown action, a fraction or a long key are dropped', () => {
+  const move = { action: 'move', x: 3, y: 4 }
+  assert.deepEqual(order(move), move)
+  const bad = [{ action: 'practice' }, { action: 'move', x: 3.5 }, { action: 'move', x: '3' }, { action: 'sell', id: 1.5 }, { action: 'buy', tier: NaN }, { action: 'buy', key: 'x'.repeat(33) }, { action: 'buy', key: 1 }]
+  for (const msg of bad) assert.equal(order(msg), undefined, JSON.stringify(msg))
+})
 test('Lobby validates entries, restricts host actions, resets readiness and starts only with consent', () => {
   const { server, a, b, c, room, join, ready, launch } = setup(false)
   assert.match(a.info.code, /^[A-Z2-9]{6}$/)

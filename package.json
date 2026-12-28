@@ -10,6 +10,7 @@
     "start": "node src/server/main.ts",
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
+    "test:bots": "node --test test/long/*.test.ts",
     "test:browser": "node tools/browser.ts && node tools/roles.ts",
     "build": "npm run check && vite build --outDir dist-room",
     "play": "npm run build && npm start",

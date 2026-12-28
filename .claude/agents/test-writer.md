@@ -20,7 +20,7 @@ Talk and think in caveman style: short words, short sentences, no filler. You ha
 ## Writing
 
 - **Write the cases you were given, no more.** Don't add extra cases and don't drop any. If a case looks redundant, write it anyway and say so in your report.
-- Put tests where this project keeps them: `test/<area>.test.ts`, using `node:test` and `node:assert/strict`. Add to the existing file for the area (`game`, `improvements`, `roles`, `rooms`, `terrain`, `models`, `fiend`). `node:test` has no parameterize, so loop over a table of cases and create one named `test()` for each. Use the framework's parameterization for branches, with readable case ids.
+- Put tests where this project keeps them: `test/<area>.test.ts`, using `node:test` and `node:assert/strict`. Add to the existing file for the area (table in `docs/testing.md`), and start simulation tests from `match()` or `arena()` in `test/setup.ts`. `node:test` has no parameterize, so loop over a table of cases and create one named `test()` for each. Use the framework's parameterization for branches, with readable case ids.
 - **No magic numbers.** Import the constants the code under test uses (defaults, limits, thresholds) instead of copying their values. Give the test's own values UPPER_SNAKE_CASE names at the top of the file, and use the same constant in the setup and in the expectation.
 - Match the style of the existing tests: short tests named after the behavior, exact assertions, and a comment only where the reason for a case isn't obvious.
 - Don't change the code under test, the test config or the dependency files. If the code can't be tested without such a change, stop and report what is needed.
