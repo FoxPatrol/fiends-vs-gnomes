@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gear, start } from '../src/shared/balance.ts'
+import { buildings, drops, durations, gear, scans, spells, start } from '../src/shared/balance.ts'
 import { distance, mid, type Command } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
 import { visible } from '../src/sim/view.ts'
@@ -224,4 +224,157 @@ test('A snapshot is the same wherever an unseen Fiend stands', () => {
   assert.equal(seen(36, false), seen(34, false), 'out of sight')
   assert.equal(seen(24, true), seen(26, true), 'hidden beside a Gnome')
   assert.notEqual(seen(24, false), seen(26, false), 'seen')
+})
+
+// Fiend and Gnome spots for the tests below. The Fiend sees 9 tiles, a Gnome 8.
+const FIEND_AT = { x: 20, y: 22 }
+const GNOME_AT = { x: 20, y: 20 }
+const ROW_Y = 22
+const NEAR_X = 22
+const NEARER_X = 24
+const FAR_X = 34
+const FARTHER_X = 36
+const TOWER_AT = { x: 20, y: 17 }
+const BLINK_TILES = 3
+const SHOT_LENGTH = 2
+const HIT_DAMAGE = 1
+const OWN_GOLD = 300
+const OTHER_GOLD = 500
+const OTHER_CRYSTAL = 50
+const NOTICE = 'Your Mint is ready'
+type Arena = ReturnType<typeof arena>
+
+test('The Fiend view is the same wherever an unseen Gnome stands', () => {
+  // Two copies of one match, so any difference comes from where the Gnome is.
+  const seen = (x: number, hidden: boolean) => {
+    const { g, r, p } = arena()
+    Object.assign(r.unit, FIEND_AT)
+    Object.assign(p.unit, { x, y: ROW_Y, hidden: hidden ? g.t + HIDDEN_SECONDS : 0 })
+    return JSON.stringify(g.view(r.id))
+  }
+  assert.equal(seen(FARTHER_X, false), seen(FAR_X, false), 'out of sight')
+  assert.equal(seen(NEAR_X, true), seen(NEARER_X, true), 'hidden beside the Fiend')
+  assert.notEqual(seen(NEAR_X, false), seen(NEARER_X, false), 'seen')
+})
+
+test('The Fiend view is the same whether an unseen Gnome casts Blink or not', () => {
+  const seen = (x: number, hidden: boolean, cast: boolean) => {
+    const { g, r, p } = arena()
+    Object.assign(r.unit, FIEND_AT)
+    Object.assign(p.unit, { x, y: ROW_Y, hidden: hidden ? g.t + HIDDEN_SECONDS : 0 })
+    if (cast) g.command(p, { action: 'spell', key: 'Blink', x: x - BLINK_TILES, y: ROW_Y })
+    return JSON.stringify(g.view(r.id))
+  }
+  assert.equal(seen(FARTHER_X, false, true), seen(FARTHER_X, false, false), 'out of sight')
+  assert.equal(seen(NEAR_X, true, true), seen(NEAR_X, true, false), 'hidden beside the Fiend')
+  assert.notEqual(seen(NEAR_X, false, true), seen(NEAR_X, false, false), 'seen casting')
+})
+
+test('A shot reaches the Fiend view only when one of its ends is in his sight', () => {
+  const sent = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const { g, r } = arena()
+    Object.assign(r.unit, FIEND_AT)
+    g.shots.push({ a, b, hunt: false, t: g.t })
+    return g.view(r.id).shots.length
+  }
+  assert.equal(sent({ x: FARTHER_X, y: ROW_Y }, { x: FARTHER_X + SHOT_LENGTH, y: ROW_Y }), 0, 'both ends out of sight')
+  assert.equal(sent({ x: FARTHER_X, y: ROW_Y }, { x: NEAR_X, y: ROW_Y }), 1, 'far end out, near end in sight')
+  assert.equal(sent({ x: NEAR_X, y: ROW_Y }, { x: FARTHER_X, y: ROW_Y }), 1, 'near end in, far end out of sight')
+})
+
+test('Damage text and hit markers on a building show only in the Fiend sight', () => {
+  const hit = (x: number) => {
+    const { g, r, p } = arena()
+    p.gold = buildings.Tower[0].g
+    g.command(p, { action: 'build', key: 'Tower', x: TOWER_AT.x, y: TOWER_AT.y })
+    const tower = g.own(p, 'Tower')[0]
+    Object.assign(r.unit, { x, y: ROW_Y })
+    hurt(g, r, tower, HIT_DAMAGE)
+    const view = g.view(r.id)
+    return {
+      hits: view.hits.length,
+      text: view.events.some((e) => e.kind === 'damage' && e.entityId === tower.id),
+    }
+  }
+  assert.deepEqual(hit(FARTHER_X), { hits: 0, text: false }, 'out of sight')
+  assert.deepEqual(hit(NEAR_X), { hits: 1, text: true }, 'in sight')
+})
+
+test('Gnome trade events never reach the Fiend, and the bounty never reaches a Gnome', () => {
+  const { g, r, p, q, build, run } = arena(2)
+  p.gold = 1000
+  const market = build('Market', p.plot.market)
+  run(buildings.Market[0].seconds)
+  g.command(p, { action: 'trade', key: 'buy', id: market.id })
+  assert.ok(
+    g.view(p.id).events.some((e) => e.kind === 'buy'),
+    'the Gnome sees his own trade',
+  )
+  assert.ok(!g.view(r.id).events.some((e) => e.kind === 'buy' || e.kind === 'sell'), 'the Fiend does not')
+  hurt(g, r, q.unit, 99)
+  g.step()
+  assert.ok(
+    g.view(r.id).events.some((e) => e.kind === 'bounty'),
+    'the Fiend sees the bounty',
+  )
+  assert.ok(!g.view(p.id).events.some((e) => e.kind === 'bounty'), 'the Gnome does not')
+})
+
+test("A Gnome's view does not change when another player's private state changes", () => {
+  // Each change runs in its own copy of the match, so only the change differs.
+  const view = (change: (m: Arena) => void) => {
+    const m = arena(2)
+    Object.assign(m.r.unit, m.g.pit())
+    Object.assign(m.p.unit, GNOME_AT)
+    change(m)
+    return JSON.stringify(m.g.view(m.p.id))
+  }
+  const before = view(() => {})
+  const changes: [string, (m: Arena) => void][] = [
+    ['gold', ({ q }) => (q.gold = OTHER_GOLD)],
+    ['crystal', ({ q }) => (q.crystal = OTHER_CRYSTAL)],
+    ['cooldown', ({ q, g }) => (q.cooldown.Snare = g.t + spells.Snare.cooldown)],
+    [
+      'order',
+      ({ q, g }) => {
+        g.command(q, { action: 'move', x: FARTHER_X, y: ROW_Y })
+        assert.ok(q.order, 'the move order is set')
+      },
+    ],
+    ['notice', ({ q, g }) => q.tell(NOTICE, g.t)],
+    [
+      'items',
+      ({ r, g }) => {
+        r.gold = OTHER_GOLD
+        g.command(r, { action: 'buy', key: 'Claw', tier: 1 })
+        assert.equal(r.items.length, 1, 'the Fiend bought a Claw')
+      },
+    ],
+    [
+      'scan',
+      ({ r, g }) => {
+        r.scan = { x: FIEND_AT.x, y: FIEND_AT.y, radius: scans.radius[0], end: g.t + durations.Scan }
+      },
+    ],
+  ]
+  for (const [name, change] of changes) assert.equal(view(change), before, `${name} of another player`)
+  // Control: the Gnome's own gold does show.
+  assert.notEqual(
+    view(({ p }) => (p.gold = OWN_GOLD)),
+    before,
+    'own gold',
+  )
+})
+
+test('Drops out of sight are not sent, and drops in sight are', () => {
+  const sent = (x: number) => {
+    const { g, r, p } = arena()
+    Object.assign(r.unit, FIEND_AT)
+    Object.assign(p.unit, GNOME_AT)
+    // A match starts with loose gold on the map, so keep only this one.
+    g.drops = [{ x, y: ROW_Y, value: drops.value, cache: false }]
+    return [g.view(r.id).drops.length, g.view(p.id).drops.length]
+  }
+  assert.deepEqual(sent(FARTHER_X), [0, 0], 'out of sight for both sides')
+  assert.deepEqual(sent(NEAR_X), [1, 1], 'in sight for both sides')
 })
