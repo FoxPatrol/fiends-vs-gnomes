@@ -37,4 +37,4 @@ If a report starts with `PARTIAL`, the slice was too big. Give a **fresh** agent
 
 ## Hooks
 
-The hooks in `.claude/settings.json` deny edits to protected files (`.claude/hooks/config.json`, with the way to change each file instead), show the session's cost, and block stopping while a doc is older than the code it covers. They see only files changed with Edit or Write, so **edit code with those tools, not with Bash** (sed or heredocs).
+The hooks in `.claude/settings.json` deny edits to protected files (`.claude/hooks/config.json`, with the way to change each file instead), show the session's cost, and block stopping while a doc is older than the code it covers. The docs check sees edits made with Bash too, but the protection of files does not, so **edit with Edit or Write, not with Bash** (sed or heredocs). A doc that names a path or symbol that is gone also blocks, and fails `npm test`.

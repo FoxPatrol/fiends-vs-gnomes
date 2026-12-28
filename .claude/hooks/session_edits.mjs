@@ -3,9 +3,10 @@
 //
 // PostToolUse on Edit|Write|MultiEdit|NotebookEdit. Subagent edits share the
 // parent's session_id, so they are recorded too. Prints nothing, so it never
-// adds to Claude's context. Edits made through Bash (sed, heredocs) are not seen.
+// adds to Claude's context. Edits made through Bash are recorded by bash_edits.mjs.
 //
-// `--prune` (SessionStart) deletes records older than PRUNE_DAYS.
+// `--prune` (SessionStart) deletes records older than PRUNE_DAYS, and the
+// bash-*.json state files left behind by a Bash call that never reached its Post hook.
 import fs from "node:fs";
 import path from "node:path";
 import { STORE, readStdinJson, recordEdit, relPath } from "./lib.mjs";
@@ -17,7 +18,9 @@ if (process.argv.includes("--prune")) {
   try {
     for (const name of fs.readdirSync(STORE)) {
       const file = path.join(STORE, name);
-      if (name.endsWith(".txt") && fs.statSync(file).mtimeMs < cutoff) fs.unlinkSync(file);
+      // bash-*.json is written by bash_edits.mjs; its Post hook deletes it, so only calls that were denied or interrupted leave one.
+      const record = name.endsWith(".txt") || (name.startsWith("bash-") && name.endsWith(".json"));
+      if (record && fs.statSync(file).mtimeMs < cutoff) fs.unlinkSync(file);
     }
   } catch {
     // no store yet
