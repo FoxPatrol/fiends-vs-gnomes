@@ -35,6 +35,7 @@ test('Snare immunity, invisibility, charges and cooldowns', () => {
   g.command(g.players[2], cmd)
   run(1)
   assert.ok(r.unit.stun > g.t)
+  assert.equal(g.view(r.id).units.find((a) => a.id === r.id)?.immuneUntil, r.immune)
   const firstStun = r.unit.stun
   g.command(g.players[2], cmd)
   run(1)
@@ -55,6 +56,7 @@ test('Blink and Recall take a full cast time before relocating the caster', () =
   run(0.95)
   assert.deepEqual({ x: p.unit.x, y: p.unit.y }, prior)
   run(0.05)
+  assert.deepEqual(g.view(p.id).units.find((a) => a.id === p.id)?.arrival, { key: 'Blink', t: g.t })
   assert.equal(p.unit.x, 22)
   assert.equal(p.unit.y, 22)
   Object.assign(r.unit, { x: 16, y: 16 })
@@ -153,6 +155,7 @@ test('A cast that loses its target or ground keeps the cooldown free and says so
   run(1)
   assert.equal(p.unit.x, 22)
   assert.equal(p.cooldown.Blink, undefined)
+  assert.equal(p.unit.arrival, undefined)
   const fiend = g.fiend.unit
   Object.assign(fiend, { x: 18, y: 20 })
   g.command(p, { action: 'spell', key: 'Hex', id: fiend.id })

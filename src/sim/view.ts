@@ -90,6 +90,7 @@ export function snapshot(g: Game, seat: number): Snapshot {
       if (hunter(a)) {
         return {
           ...a,
+          immuneUntil: owner.immune > g.t ? owner.immune : undefined,
           attackDamage: attackDamage(owner),
           attackRate: 1 / attackDelay(owner, a, g.t),
           armor: owner.bonus('Armour') / 100,
@@ -102,6 +103,7 @@ export function snapshot(g: Game, seat: number): Snapshot {
         return {
           ...a,
           armor: 0,
+          fleet: owner.spells.includes('Fleet') || undefined,
           moveSpeed: moveSpeed(g, owner),
           regenRate: g.t - a.hit > regen.delay ? regen.gnome : 0,
         }

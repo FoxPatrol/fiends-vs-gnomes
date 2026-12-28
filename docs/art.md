@@ -26,6 +26,12 @@ covers:
 
 Every 3D model comes from a script. A Blender builder, `tools/build_<name>.py`, writes a `.blend` source and a GLB, and the browser client loads the GLBs when a match is drawn. Change the builder, never the exported file. The Blender procedure itself is in [art/BLENDER.md](../art/BLENDER.md).
 
+### Clockwork spells
+
+The spell buttons in `src/client/icons/spell-*.png` are individual tiles from the approved Clockwork sheets. Shared spells use the same picture for every caster. Use lowercase names and replace spaces with hyphens. The Pack Speed, Spell Immunity and Spirit aura pictures use the shorter names `pack`, `immunity` and `aura`.
+
+The temporary ram and barricade use Three.js geometry in `src/client/clockwork.ts`. Adjust the legs, key, wool and horns in `WindupRam` and the telescoping posts and steel plates in `barricade`. The match no longer loads the old Barrier GLB.
+
 ## Invariants and contracts
 
 - **Model file names are keys.** A GLB name must match the lookup key used in `board.ts` or `models.ts`. Clip and node names in the table below must match what the exporter writes.

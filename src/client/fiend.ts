@@ -109,7 +109,7 @@ export class Fiend {
     if (moving) turnTo = { x: dx, y: dz }
     turn(model, entity?.facing ?? turnTo, reset ? 1 : turnEase(dt * s.speed))
     const cast = entity?.cast && entity.cast.end > s.t ? entity.cast : undefined
-    if (cast) {
+    if (cast && cast.key !== 'Recall') {
       // A second cast right after the first has no other clip in between to restart it.
       if (cast.start !== this.castAt) this.cast.reset()
       this.castAt = cast.start
@@ -117,7 +117,16 @@ export class Fiend {
       this.cast.setEffectiveTimeScale(this.cast.getClip().duration / (cast.end - cast.start))
     }
     this.walk.setEffectiveTimeScale((entity?.moveSpeed ?? fiendSpeed.base) / FIEND_STRIDE)
-    const action = striking ? this.strike : cast ? this.cast : s.t < this.movingUntil ? this.walk : this.idle
+    const action =
+      cast?.key === 'Recall'
+        ? this.idle
+        : striking
+          ? this.strike
+          : cast
+            ? this.cast
+            : s.t < this.movingUntil
+              ? this.walk
+              : this.idle
     if (action !== this.current) {
       this.current?.fadeOut(0.07)
       action

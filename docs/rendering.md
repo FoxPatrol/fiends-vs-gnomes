@@ -10,6 +10,11 @@ covers:
   - src/client/aim.ts
   - src/client/status.ts
   - src/client/shots.ts
+  - src/client/spellFx.ts
+  - src/client/recall.ts
+  - src/client/snare.ts
+  - src/client/spellArt.ts
+  - src/client/clockwork.ts
   - src/client/numbers.ts
   - src/client/minimap.ts
   - src/client/models.ts
@@ -25,14 +30,14 @@ covers:
 
 ## Purpose
 
-The browser draws each match from the latest snapshot the server sends. `Board` in `board.ts` owns the Three.js scene, the camera and picking. What is painted on the 2D overlay canvas above it has one file per job (see [Key files](#key-files)). `models.ts` loads the Blender GLB models and animates them for every unit and building except the Fiend. `fiend.ts` handles the Fiend on its own. `terrain.ts` builds the height field, the ramp geometry and the placement grid. The client only draws. It never decides results, and it never draws units the server did not send. See [simulation.md](simulation.md) for how snapshots are made.
+The browser draws each match from the latest snapshot the server sends. `Board` in `board.ts` owns the Three.js scene, the camera and picking. What is painted on the 2D overlay canvas above it has one file per job (see [Key files](#key-files)). `models.ts` loads the Blender GLB models and animates them for every unit and building except the Fiend and Barrier. `fiend.ts` handles the Fiend on its own. `terrain.ts` builds the height field, the ramp geometry and the placement grid. The client only draws. It never decides results, and it never draws units the server did not send. See [simulation.md](simulation.md) for how snapshots are made.
 
 ## Invariants and contracts
 
 - The Board draws only what the latest snapshot holds. Hidden units, paths and labels must be filtered by `Game.view`, not here.
 - The only units drawn without being visible now are ghosts: remembered structures, drawn grey.
 - The sim creates one Fiend per match (id 0), so one `Fiend` object is enough.
-- Missing assets must fall back, not throw. The one exception is the non-null node lookups in `Models.update` (`SpinSocket`, `Lens`, `Center`, `Inner`, `Outer`, `Bucket`, `Rope`, `Spool`). The current GLBs contain these names. A new model without them throws inside `draw`, and that frame stops drawing.
+- Missing assets must fall back, not throw. The one exception is the non-null node lookups in `Models.update` (`SpinSocket`, `Lens`, `Bucket`, `Rope`, `Spool`). The current GLBs contain these names. A new model without them throws inside `draw`, and that frame stops drawing.
 - A shot counts as this unit's attack when its origin is within 0.05 tiles of the unit centre (`Models.update`).
 
 ## Gotchas
@@ -45,7 +50,7 @@ Suspected bugs (found by reading the code, not reproduced):
 
 Gaps against AGENTS.md feedback rules:
 
-- **Interrupted casts have no cue.** The sim clears a cast when the unit is stunned (`src/sim/game.ts`, `step`), and it clears a finished cast in the same block. Neither path sends a generic completion or interruption event. Spell-specific text such as `Hexed` is the only signal. The Board shows the cast bar until `cast.end` or until the cast is gone, so it cannot tell an interrupted cast from a completed one.
+- **Only a stun shows an interrupted cast.** The sim sends no interruption event. `SpellFx` draws a red burst when a cast vanishes before its end while the caster is stunned. A cast lost by boarding a cart, or one that fails at its end, has no cue on the board.
 - **Fiend has no team tint.** Its team colour appears only in the 2D overlay.
 - **Not built: floating income numbers.** No event kind carries income.
 
@@ -65,7 +70,7 @@ Gaps against AGENTS.md feedback rules:
 2. Camera: an orthographic camera at a fixed tilt. Follow mode (`Board.follow`, a player's id) tracks your own unit or its cart, or another player's unit while the snapshot holds it. Arrow keys pan, and `cam` is clamped to the map.
 3. 3D units: the Fiend goes to `Fiend.update` when its model has loaded. Other units go to `Models.update`. If that returns false, because the asset is missing, the primitive from `parts()` goes into the shared `Batch`.
 4. `Models.finish` removes actors that were not drawn this frame and rebuilds the loot models.
-5. `renderer.render`, then the overlay canvas: clear, floor (2D fallback only), fog, rings, previews, placement grid, unit bars and labels, shots, impact rings, floating text, minimap.
+5. `renderer.render`, then the overlay canvas: clear, floor (2D fallback only), fog, rings, previews, placement grid, unit bars and labels, shots, impact rings, floating text, minimap. Spell effects come right before the unit bars.
 
 ### Models, loading and fallbacks
 
@@ -89,7 +94,7 @@ Gaps against AGENTS.md feedback rules:
 | Walking | Position change over 0.006 tiles with `Snapshot.speed > 0`. Movement holds for 0.14 s. The Spirit uses `Glide` and returns to `Idle` when stopped. The Fiend's clip rate is `Entity.moveSpeed / FIEND_STRIDE` | `Models.update`, `Fiend.update` |
 | Attacking | `Snapshot.shots` (`fiend` flag for the Fiend, unit centre as origin for others) | `Hit` or `Fire` clip. The Fiend uses `HitRight` with one Claw and switches hands otherwise. A Tower has no clip: code moves its crystal (`RECOIL`), 2.1x faster at level 13. |
 | Repairing | `Entity.repairing` | `Build` clip |
-| Casting | `Entity.cast` | Any clip named like cast, spell or channel. `Cast` is stretched to last exactly as long as the cast. |
+| Casting | `Entity.cast` | Recall and Snare use the poses described below. Other spells use a clip named like cast, spell or channel. `Cast` is stretched to last exactly as long as the cast. |
 | Stun | `Entity.stun` | Rotation wobble, and the Team tint flashes (Models only) |
 | Stealth | `hidden` or `stealthUntil` after `s.t` | Transparent fade near 0.34 opacity |
 | Construction | `ready` after `s.t` | Upper, Granary_Upper, WallBody and Frame parts squash to 0.38 height |
@@ -108,9 +113,16 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 ### Spells, projectiles and previews
 
-- A shot is a dot that moves from `a` to `b` at `shot.speed` tiles per second. Spell shots are purple and larger. Hunter shots are red.
-- When a shot arrives, a ring grows at the target for 320 ms. Its size is fixed and does not use the spell's radius.
-- A cast draws a pulsing ring around the caster, three orbiting dots (orange for Recall, purple for others), and a dashed line to its spot or its target. `cast.radius` (Snare, Scan) fills the area it will hit, Barrier shows its footprint, and Surge, Ward and Rally ring the target. A flying Snare keeps its area on the ground until it lands.
+- `Recall.draw` in `src/client/recall.ts` layers three digging strokes over the idle rig. `DIG` in `consts.ts` sets contact times, separate Fiend and Hound poses, the dive, displaced soil and dust. The hole follows terrain height. The terrain hides the model as it dives. `Board` restores the pose after rendering so equipment, facing and the next animation stay aligned.
+- Only a successful `arrival` starts the emergence at the Pit. An interrupted Recall restores the hunter and collapses the hole. The client eases between snapshots by at most one tick and freezes when paused.
+
+- A shot is a dot that moves from `a` to `b` at `shot.speed` tiles per second. Hunter shots are red. A Snare is a spinning bola on an arc instead, and a burst covers its full radius at `shot.impactAt`.
+- `Snare.draw` in `src/client/snare.ts` draws the bola in 3D: the Gnome swings it during the cast and throws it, it flies along `shot`, then its cords wind round the legs of each hunter it stunned. `BOLA` in `consts.ts` holds its sizes and times. Like Recall, it poses bones over the running clip, and `Board` restores them after rendering. Without WebGL, `shots.ts` and `spellFx.ts` draw a flat bola and bindings instead.
+- When any other shot arrives, a ring of fixed size grows at the target for 320 ms.
+- `src/client/spellFx.ts::SpellFx` draws the spells on the overlay, under the unit bars: casts, arrivals, lasting effects, passives and active scans. It uses the shapes of `spellArt.ts`, the colors of `SPELL_COLOR` and the sizes and times of `FX` (`consts.ts`).
+- All teleports skip position smoothing on the first frame. Blink, Long Blink and Rally draw a portal at the landing spot from `Entity.arrival`, and one at the departure spot if the viewer saw the cast there.
+- A hexed Fiend is drawn as a wind-up ram (`src/client/clockwork.ts::WindupRam`) in place of his model. A Barrier is built from parts by `src/client/clockwork.ts::barricade`, not from a GLB.
+- Casts other than Recall and Snare draw a portal ring around the caster in the spell's color, a glowing orb with the spell's sign, and a dashed line to its spot or its target. `cast.radius` (Snare, Scan) fills the area it will hit, Barrier shows its footprint, and Surge, Ward and Rally ring the target. A flying Snare keeps its area on the ground until it lands.
 - `Board.preview` (target, range and radius, set from the HUD) draws a range ring around the caster, on the board and on the minimap, because Rally reaches past the screen. A spell on ground shows its area at the tile it will hit, red when out of range. A spell on a unit or building rings every valid target in range, and the one `Board.aimed` picks at the cursor in yellow; with none there, the cursor marker is red. The Blink marker also turns red on fogged ground, using `sees` and `Snapshot.sight`, the same rule `Game.command` enforces.
 - The Jump preview checks `jump.range`, the terrain characters `.`, `D` and `S`, and unit overlap. It mirrors `transport.ts`.
 
@@ -147,7 +159,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 |---|---|---|
 | A new unit animation | `Entity` state field, or a new `Snapshot` field (filter it in `Game.view`) | `Models.update` clip choice, or `Fiend.update` for the Fiend |
 | A new timed effect | `Entity` timer field | `bars` list and label in `drawUnits` (`status.ts`); tint slot in `Models.paint` |
-| A new spell cue | `Entity.cast` or `Snapshot.shots` (`spell`, `speed`) | The cast block in `drawUnits`, and `drawShots` (`shots.ts`) |
+| A new spell cue | `Entity.cast` or `Snapshot.shots` (`spell`, `speed`) | `channel` and `active` in `spellFx.ts`, `SPELL_COLOR`, and `drawShots` (`shots.ts`) |
 | Combat or trade text | `Snapshot.hits` or `Snapshot.events` (`kind`) | `Numbers` (`numbers.ts`) |
 | Build or upgrade progress | `Entity.ready` or `Entity.finish` | `Models.update` squash or pulse, and the `build` and `ready` bars |
 | A new placement rule | Same as the simulation's rule | `fitsBuilding` and `buildGrid` in `terrain.ts`, and the reach in `drawAim` (`aim.ts`) |
@@ -162,8 +174,12 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 | `src/client/scenery.ts::buildLand` | Floor and minimap pictures, terrain mesh, static scenery |
 | `src/client/fog.ts::drawFog` | Darkness over what the player's side can't see |
 | `src/client/aim.ts::drawAim` | Previews: jump, aimed spell, build grid |
-| `src/client/status.ts::drawUnits` | Selection rings, health bars, labels, timed bars, casts |
+| `src/client/status.ts::drawUnits` | Selection rings, health bars, labels, timed bars |
+| `src/client/spellFx.ts::SpellFx` | Casts, arrivals, lasting spell effects, passives, scans |
+| `src/client/spellArt.ts` | The 2D shapes and icon badges those effects use |
+| `src/client/clockwork.ts::WindupRam`, `barricade` | The hexed Fiend and the Barrier in 3D |
 | `src/client/shots.ts::drawShots` | Projectiles, Snare ground and impact rings |
+| `src/client/snare.ts` | The Snare in 3D: swing, flight and bound legs |
 | `src/client/numbers.ts::Numbers` | Floating damage, healing and trade text |
 | `src/client/minimap.ts::drawMinimap` | The minimap |
 | `src/client/paint.ts::Paint` | Shared overlay strokes: ring, area, text, outline, box. Also the colors and the camera tilt |

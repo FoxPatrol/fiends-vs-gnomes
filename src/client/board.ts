@@ -1,3 +1,7 @@
+import { Snare } from './snare.ts'
+import { Recall } from './recall.ts'
+import { WindupRam, barricade } from './clockwork.ts'
+import { SpellFx } from './spellFx.ts'
 import * as T from 'three'
 import { type Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
@@ -41,6 +45,12 @@ export class Board {
   scene = new T.Scene()
   camera = new T.OrthographicCamera()
   renderer?: T.WebGLRenderer
+  private snare = new Snare()
+  private recall = new Recall()
+  private ram?: WindupRam
+  private spells = new SpellFx()
+  private lastGameTime = 0
+  private landings = new Map<number, number>()
   private fiend?: Fiend
   private disposed = false
   models = new Models(this.scene)
@@ -56,7 +66,7 @@ export class Board {
   state?: Snapshot
   numbers = new Numbers()
   statusStarts = new Map<string, { end: number; start: number }>()
-  impactFxs: { key: string; pos: Point; born: number; hunt: boolean }[] = []
+  impactFxs: { key: string; pos: Point; born: number; hunt: boolean; snare?: boolean }[] = []
   sightTiles = new Map<string, Point[]>()
   constructor(w: World) {
     this.w = w
@@ -179,6 +189,9 @@ export class Board {
   dispose() {
     cancelAnimationFrame(this.frame)
     this.disposed = true
+    this.snare.dispose()
+    this.recall.dispose()
+    this.ram?.dispose()
     this.fiend?.dispose()
     for (const mesh of this.land.children.flatMap((g) => g.children)) (mesh as T.InstancedMesh).dispose()
     this.models.dispose()
@@ -211,7 +224,10 @@ export class Board {
           continue
         }
       }
-      const v = distance(p, dst) > 3 || !s.speed ? 1 : 1 - Math.exp(-delta * 15 * s.speed)
+      // Even a one-tile Blink must arrive before drawing the landing burst.
+      const landed = a.arrival && this.landings.get(a.id) !== a.arrival.t
+      if (a.arrival) this.landings.set(a.id, a.arrival.t)
+      const v = landed || distance(p, dst) > 3 || !s.speed ? 1 : 1 - Math.exp(-delta * 15 * s.speed)
       p.x += (dst.x - p.x) * v
       p.y += (dst.y - p.y) * v
       this.positions.set(a.id, p)
@@ -220,11 +236,25 @@ export class Board {
   // Puts each unit into the 3D scene, or draws its flat stand-in when there is no WebGL.
   private drawUnitModels(s: Snapshot, delta: number) {
     const z = this.zoom
+    let drewRam = false
     let drewFiend = false
     const modelled = new Set<number>()
     for (const a of s.units) {
       const pos = this.positions.get(a.id)!
       if (this.renderer) {
+        if (a.kind === 'Fiend' && (a.hex ?? 0) > s.t) {
+          if (!this.ram) {
+            this.ram = new WindupRam()
+            this.scene.add(this.ram.root)
+          }
+          this.ram.update(a, s, pos, this.ground.at(pos.x, pos.y), delta)
+          drewRam = true
+          continue
+        }
+        if (a.kind === 'Barrier') {
+          this.actors.add(barricade(a, pos, this.ground.at(pos.x, pos.y), s.t))
+          continue
+        }
         if (a.kind === 'Fiend' && this.fiend) {
           this.fiend.update(s, pos, this.ground.at(pos.x, pos.y), delta, a, a.id === s.me ? s.items : s.fiendItems)
           drewFiend = true
@@ -249,7 +279,12 @@ export class Board {
         ctx.globalAlpha = 1
       }
     }
+    if (!drewRam && this.ram) this.ram.root.visible = false
     if (!drewFiend && this.fiend) this.fiend.model.visible = false
+    this.snare.draw(this, s, delta, drewFiend ? this.fiend?.model : undefined)
+    this.recall.draw(this, s, delta, (a) =>
+      a.kind === 'Fiend' ? (drewRam ? this.ram?.root : this.fiend?.model) : this.models.actorRoot(a.id),
+    )
     this.actors.finish()
     if (this.renderer) this.models.finish(s, modelled, (i, j) => this.ground.at(i, j))
   }
@@ -260,6 +295,12 @@ export class Board {
     const delta = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
     const mine = s.units.find((a) => a.id === (s.riding ?? s.me))
+    if (s.t < this.lastGameTime) {
+      this.landings.clear()
+      this.impactFxs = []
+      this.spells = new SpellFx()
+    }
+    this.lastGameTime = s.t
     this.smoothPositions(s, delta)
     const dx = Number(this.keys.has('ArrowRight')) - Number(this.keys.has('ArrowLeft'))
     const dy = Number(this.keys.has('ArrowDown')) - Number(this.keys.has('ArrowUp'))
@@ -295,7 +336,12 @@ export class Board {
     const corner = this.screen({ x: 0, y: 0 })
     if (!this.renderer) ctx.drawImage(this.floor, corner.x, corner.y, this.w.w * z, this.w.h * z * tilt)
     this.drawUnitModels(s, delta)
-    this.renderer?.render(this.scene, camera)
+    try {
+      this.renderer?.render(this.scene, camera)
+    } finally {
+      this.recall.restore()
+      this.snare.restore()
+    }
     drawFog(this, s)
     const paint = new Paint((p) => this.screen(p), z)
     const pit = this.screen(mid(this.w.pit))
@@ -324,8 +370,9 @@ export class Board {
       ctx.setLineDash([])
       paint.ring(s.goal, 0.39, gold)
     }
-    drawUnits(this, s, paint)
+    this.spells.draw(this, s, paint)
     drawShots(this, s, paint, now)
+    drawUnits(this, s, paint)
     if (this.drag && this.boxing()) {
       const x0 = Math.min(this.drag.x, this.pointer.x),
         y0 = Math.min(this.drag.y, this.pointer.y)

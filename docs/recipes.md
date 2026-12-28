@@ -34,7 +34,7 @@ Before any of them: the rule or number must already be in `game-design.md` or `b
 4. Who gets it: `p.spells` in `src/sim/game.ts` (Fiend, bots) or `src/sim/afterlife.ts::revive` (Spirit, Hound).
 5. An effect that lasts needs a field on `Entity` in `src/shared/model.ts`, and its rule in `src/sim/rules.ts` if both the tick and the snapshot use it.
 6. What an enemy may see: `src/sim/view.ts::snapshot` hides an enemy's target and unseen spot. Check any new field there.
-7. Client: the aim hint in `src/client/deck.ts`, the overhead bar in `src/client/status.ts`, a projectile in `src/client/shots.ts`, the cast pose in `src/client/models.ts` or `src/client/fiend.ts`, and a sound in `src/client/sound.ts`.
+7. Add a Clockwork tile in `src/client/icons/` as described in [art.md](art.md#clockwork-spells). Set the spell color in `src/client/consts.ts` and draw its channel and lasting effects in `src/client/spellFx.ts`. Check the aim hint in `src/client/deck.ts`, the overhead bar in `src/client/status.ts`, a projectile in `src/client/shots.ts`, the cast pose in `src/client/models.ts` or `src/client/fiend.ts`, and a sound in `src/client/sound.ts`.
 8. `src/sim/bots.ts` if bots should cast it. `balance.md`, abilities table. Tests in `test/spells.test.ts`, and `test/vision.test.ts` if it hides or reveals.
 
 ### A building

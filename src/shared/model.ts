@@ -111,6 +111,9 @@ export type Entity = Box & {
   ghost?: boolean
   passengers?: number[]
   jumpAt?: number
+  arrival?: { key: 'Blink' | 'Long Blink' | 'Rally' | 'Recall'; t: number }
+  immuneUntil?: number
+  fleet?: boolean
   hex?: number
   haste?: number
   facing?: Point
@@ -134,7 +137,7 @@ export type Entity = Box & {
 }
 export type Drop = Point & { value: number; cache: boolean }
 export type Rubble = Box & { until: number }
-export type Sight = Point & { radius: number; height: number }
+export type Sight = Point & { radius: number; height: number; end?: number }
 export type CombatEvent = Point & {
   id: number
   t: number

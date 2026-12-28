@@ -574,7 +574,7 @@ export function dockCells(): DockCells {
     const locked = key === 'Scan' && boots < scans.boots
     cells[letter] = {
       act: key === 'Fleet' ? undefined : 'spell:' + key,
-      icon: 'glyph:' + key,
+      icon: 'spell:' + key,
       name: key,
       hint: TEXT.spells[key],
       hot: board.skill === key,

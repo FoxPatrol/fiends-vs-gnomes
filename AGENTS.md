@@ -32,6 +32,7 @@ node --test test/rooms.test.ts       # one test file
 npm run build                        # type check + client build into dist-room/
 node tools/match.ts 0 2 4712 900     # trace one bot match: map, Gnomes, seed, seconds (--events, --refused, --json)
 node tools/scene.ts out.png --at 65  # screenshot of the client in a match state you set up with --do "CODE"; no arguments: help
+node tools/spells.ts                 # test world with a button for each spell: http://127.0.0.1:5323
 npm run assets                       # asset viewer: http://localhost:5390/art/world.html
 python3 tools/make_maps.py           # regenerate and check maps/
 ```

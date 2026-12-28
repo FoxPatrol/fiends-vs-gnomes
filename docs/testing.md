@@ -12,6 +12,7 @@ covers:
   - tools/suite.ts
   - tools/stage.ts
   - tools/scene.ts
+  - tools/spells.ts
   - tools/verify.ts
   - package.json
   - tsconfig.json
@@ -141,6 +142,10 @@ Timeouts are 7.5 seconds in `browser.ts` and `roles.ts`, and 15 seconds in `mult
 
 `node tools/scene.ts out.png` saves a screenshot of the real client in a state you choose, in about 5 seconds. It serves the current source with Vite, so it needs no build and no server. `--do` runs JavaScript on the live `Game` first, with the helpers its usage text lists (run it with no arguments to see them). Use it for the visual check that [AGENTS.md](../AGENTS.md#gameplay-feedback-and-animations) asks for, once for each role that can see the change (`--role`). It shows one still moment, so watch a moving effect in the game or in several pictures.
 
+### Every spell in one test world
+
+`node tools/spells.ts` serves the real client on port 5323 (`PORT` changes it) in the flat world of `test/setup.ts::arena`. A panel has one button for each active spell. A click starts a fresh match, places the caster and what the spell needs, and casts it. The match then keeps running without cooldowns, so the spells in the dock can be cast by hand. When you play a Gnome or a Spirit, the Fiend is held in place. It is for people to judge by eye and ear, and it checks nothing.
+
 ### Invites in the multiplayer suite
 
 The suite copies the host's invite and opens it in other browsers. The invite is built by `url()` in `src/client/rooms.ts` from `Rooms.invite`:
@@ -159,6 +164,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 | `tools/verify.ts` | Picks and runs the checks a change needs |
 | `tools/stage.ts` | The solo match held by a browser test |
 | `tools/scene.ts` | A screenshot of the client in a chosen match state |
+| `tools/spells.ts` | A test world with a button for each spell |
 | `tools/match.ts` | One traced bot match, printed every 20 game seconds |
 | `tools/browser.ts`, `tools/roles.ts` | Solo and role browser flows |
 | `tools/multi.ts`, `tools/duel.ts` | Multiplayer lobby and two-human duel |

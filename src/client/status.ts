@@ -1,6 +1,6 @@
-import { hunter, mid, type Snapshot } from '../shared/model.ts'
+import { hunter, type Snapshot } from '../shared/model.ts'
 import { buildings, durations, isBuilding, spirits, tiersOf } from '../shared/balance.ts'
-import { FIEND_BAR_LIFT, GNOME_COLORS } from './consts.ts'
+import { BOLA, DIG, SPELL_COLOR, FIEND_BAR_LIFT, GNOME_COLORS } from './consts.ts'
 import { TEXT } from '../shared/text.ts'
 import { clamp, blue, ctx, gold, green, red, type Paint } from './paint.ts'
 import type { Board } from './board.ts'
@@ -15,7 +15,12 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       p = board.screen(pos)
     if (p.x < -4 * z || p.y < -4 * z || p.x > w + 4 * z || p.y > h + 4 * z) continue
     const col = hunter(a) !== s.hunter ? red : a.owner === s.me ? green : blue
-    if (board.group.includes(a.id)) {
+    if (
+      board.group.includes(a.id) &&
+      a.cast?.key !== 'Recall' &&
+      a.cast?.key !== 'Snare' &&
+      !(a.arrival?.key === 'Recall' && s.t - a.arrival.t < DIG.close)
+    ) {
       paint.ring(pos, a.size * 0.7, '#fff6b8')
       if (board.group.length === 1 && a.kind === 'Spirit') paint.ring(pos, spirits.aura, '#adbeffcc')
       if (board.group.length === 1 && a.kind === 'Tower')
@@ -25,7 +30,8 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
     const yy =
         p.y -
         z *
-          (0.57 * (board.jumps.get(a.id)?.height ?? 0) +
+          ((a.cast?.key === 'Snare' && board.renderer ? BOLA.barLift : 0) +
+            0.57 * (board.jumps.get(a.id)?.height ?? 0) +
             Math.max(
               a.size * 0.43 + (a.kind === 'Tower' ? 1.72 : a.kind === 'Fiend' ? FIEND_BAR_LIFT : 1.04),
               0.57 * board.models.top(a.id) + a.size * 0.2,
@@ -74,7 +80,7 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       ['hex', a.hex ?? 0, '#d4a0ff', (a.hex ?? 0) - durations.Hex],
       ['haste', a.haste ?? 0, '#83ffd2', (a.haste ?? 0) - durations.Haste],
     ]
-    if (a.cast && a.cast.end > s.t) bars.push(['cast', a.cast.end, '#c6a5ff', a.cast.start])
+    if (a.cast && a.cast.end > s.t) bars.push(['cast', a.cast.end, SPELL_COLOR[a.cast.key], a.cast.start])
     if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (tiersOf(a.kind)?.[a.level]?.seconds ?? 6)])
     if (a.ready > s.t)
       bars.push(['ready', a.ready, '#ffc477', a.ready - (tiersOf(a.kind)?.[a.level - 1]?.seconds ?? 6)])
@@ -109,42 +115,6 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       ctx.strokeText(name + ' ' + Math.ceil(end - s.t) + 's', p.x + bw / 2 + 5, barY + 4)
       ctx.fillText(name + ' ' + Math.ceil(end - s.t) + 's', p.x + bw / 2 + 5, barY + 4)
       barY += 11
-    }
-    if (a.cast && a.cast.end > s.t) {
-      const center = board.screen(pos)
-      const pulse = 0.5 + 0.5 * Math.sin(s.t * 12)
-      const recall = a.cast.key === 'Recall'
-      paint.ring(pos, a.size * (0.8 + pulse * 0.18), recall ? '#ffc77ccc' : '#c6a5ffcc')
-      for (let dot = 0; dot < 3; dot++) {
-        const angle = s.t * (recall ? -3 : 3.8) + dot * ((Math.PI * 2) / 3)
-        const orbit = a.size * (0.72 + pulse * 0.16)
-        const q = board.screen({ x: pos.x + Math.cos(angle) * orbit, y: pos.y + Math.sin(angle) * orbit })
-        ctx.beginPath()
-        ctx.arc(q.x, q.y, 3 + pulse * 2, 0, Math.PI * 2)
-        ctx.fillStyle = recall ? '#ffda91' : '#e1caff'
-        ctx.fill()
-      }
-      const { key, target, x, y, radius } = a.cast
-      let to = target === undefined ? undefined : board.positions.get(target)
-      if (x !== undefined && y !== undefined) {
-        to = { x, y }
-        if (radius) paint.area(to, radius, col)
-        if (key === 'Barrier') {
-          paint.box({ x, y, size: 2 }, col)
-          to = mid({ x, y, size: 2 })
-        }
-      } else if (to) paint.ring(to, 0.8 + pulse * 0.18, '#c6a5ff')
-      if (to) {
-        ctx.lineWidth = 2
-        ctx.setLineDash([5, 5])
-        ctx.beginPath()
-        ctx.moveTo(center.x, center.y)
-        const dest = board.screen(to)
-        ctx.lineTo(dest.x, dest.y)
-        ctx.strokeStyle = recall ? '#ffc77c99' : '#c6a5ff99'
-        ctx.stroke()
-        ctx.setLineDash([])
-      }
     }
     if (s.t - a.hit < 0.22) paint.ring(pos, a.size * 0.66, red)
   }

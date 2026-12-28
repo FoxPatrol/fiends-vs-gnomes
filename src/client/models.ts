@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { carts, durations, isBuilding, swords, tiersOf } from '../shared/balance.ts'
+import { carts, isBuilding, swords, tiersOf } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
 import {
   GNOME_COLORS,
@@ -56,7 +56,6 @@ export const UNIT_MODELS = [
   'library',
   'hall',
   'granary',
-  'barrier',
   ...Object.entries(LEVELS_PER_MODEL).flatMap(([kind, per]) => {
     const levels = kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : tiersOf(kind)!.length
     return Array.from({ length: Math.ceil(levels / per) }, (_, i) => kind.toLowerCase() + '-' + (i + 1))
@@ -173,20 +172,14 @@ export class Models {
       socket.position.y = actor.rest.get(socket)! + RECOIL.evaluate(since)[0]
     } else if (name === 'lantern') {
       root.getObjectByName('Lens')!.rotation.y = s.t
-    } else if (name === 'barrier') {
-      const age = durations.Barrier - (a.ward - s.t)
-      for (const [part, delay] of [
-        ['Center', 0],
-        ['Inner', 0],
-        ['Outer', 2 / 24],
-      ] as const)
-        root.getObjectByName(part)!.scale.y = clamp(Math.min(age - delay, a.ward - s.t) * 4, 0.05, 1)
     } else if (a.kind === 'Shaft') {
       this.hoist(actor, a.ready > s.t ? 0 : s.t, a.size === 4 ? SHAFT_LIFT : 1)
     } else if (isBuilding(a.kind)) {
       // Other buildings stay still.
     } else {
       if (a.facing) turnTo = a.facing
+      if (a.cast?.key === 'Snare' && a.cast.x !== undefined && a.cast.y !== undefined)
+        turnTo = { x: a.cast.x - pos.x, y: a.cast.y - pos.y }
       let clip =
         a.repairing && actor.clips.has('Build')
           ? 'Build'
@@ -233,7 +226,12 @@ export class Models {
       const oneShot = actor.clips.get('Fire') ?? actor.clips.get('Hit')
       if (shot && oneShot) oneShot.reset()
       const striking = oneShot && (shot || (actor.current === oneShot && oneShot.isRunning()))
-      const action = striking ? oneShot : actor.clips.get(clip)
+      const action =
+        a.cast?.key === 'Recall' || a.cast?.key === 'Snare'
+          ? actor.clips.get('Idle')
+          : striking
+            ? oneShot
+            : actor.clips.get(clip)
       if (action && action !== actor.current) {
         actor.current?.fadeOut(0.07)
         action
@@ -246,6 +244,10 @@ export class Models {
     }
     mixer.update(dt * s.speed)
     return true
+  }
+
+  actorRoot(id: number) {
+    return this.actors.get(id)?.root
   }
 
   // Height of the drawn model in tiles, for health bars and picking.
@@ -317,7 +319,7 @@ export class Models {
           ? Math.sin(s.t * 21) > 0
             ? '#fff1aa'
             : '#ff766b'
-          : a.cast && a.cast.end > s.t
+          : a.cast && a.cast.key !== 'Snare' && a.cast.end > s.t
             ? Math.sin(s.t * 12) > 0
               ? '#d7c2ff'
               : '#7b65bb'

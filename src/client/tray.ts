@@ -23,9 +23,10 @@ const svg = (box: string, body: string) => '<svg viewBox="' + box + '" aria-hidd
 const MARK = { lock: svg(MARK_VIEW, LOCK), done: svg(MARK_VIEW, TICK) }
 const cls = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
 
-// Icon spec from views.ts (glyph:, unit:, item:, img:, logo:) to markup.
+// Icon spec from views.ts (glyph:, spell:, unit:, item:, img:, logo:) to markup.
 function icon(spec: string) {
   const [kind, name, level, look] = spec.split(':')
+  if (kind === 'spell') return img('spell-' + name.toLowerCase().replaceAll(' ', '-') + '.png', 'spell')
   if (kind === 'glyph')
     return '<i class="gl" style="background:' + GLYPHS[name][0] + '">' + svg(GLYPH_VIEW, GLYPHS[name][1]) + '</i>'
   if (kind === 'unit') return img('unit-' + modelName({ kind: name as Kind, level: +level, look: 0 }) + '.png', 'ic')
@@ -72,7 +73,14 @@ const empty = (key: string, quiet: boolean) =>
   '<span class="sw"><span class="sl no">' + (quiet ? '' : '<kbd>' + key + '</kbd>') + '</span></span>'
 
 function stat(s: Stat) {
-  const body = s.stat === 'gold' ? goldIcon : s.stat === 'crystal' ? crystalIcon : svg(GLYPH_VIEW, STATS[s.stat])
+  const body =
+    s.stat === 'aura'
+      ? img('spell-aura.png', 'coin')
+      : s.stat === 'gold'
+        ? goldIcon
+        : s.stat === 'crystal'
+          ? crystalIcon
+          : svg(GLYPH_VIEW, STATS[s.stat])
   return (
     '<span class="sw"><span class="st" aria-label="' +
     escapeName(s.name) +

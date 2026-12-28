@@ -130,6 +130,9 @@ export function finishCast(g: Game, p: Player, cast: NonNullable<Entity['cast']>
       } else done = false
     }
   }
-  if (done) p.cooldown[cast.key] = t + cooldown
-  else p.tell(TEXT.game.castFailed(cast.key), t)
+  if (done) {
+    if (cast.key === 'Blink' || cast.key === 'Long Blink' || cast.key === 'Rally' || cast.key === 'Recall')
+      u.arrival = { key: cast.key, t }
+    p.cooldown[cast.key] = t + cooldown
+  } else p.tell(TEXT.game.castFailed(cast.key), t)
 }

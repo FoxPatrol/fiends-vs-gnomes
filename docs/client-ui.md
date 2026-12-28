@@ -110,7 +110,7 @@ The bottom bar is one centred column with a fixed width. The **dock** is always 
 - `ui.levels` remembers the page of the shop, the Shafts, the Digsite and the Recruiter. `1` and `2` turn it through `level:-1` and `level:1`, and `maxLevel` takes the last page from the balance arrays.
 - **Selling items.** A click on an item in your own bag sells it at once, in the shop or with your hunter selected. An allied Hound's bag only shows. The server refuses a sale away from the Pit. Draw a bag by each item's `slot`, not by its place in the array, because a sold item leaves a gap.
 - **Sell mode.** `3` in the shop lends the keys `Q W E` and `A S D` to the bag. The shop stays in sight without keys, and a click there still buys. Escape or `3` ends it.
-- `glyphs.ts` holds the drawn signs of the actions, spells and stats. Buildings, units and items use the pictures of `icons.ts`.
+- `glyphs.ts` holds the drawn signs of the actions and stats. Spells, buildings, units and items use the pictures of `icons.ts`. A spell's picture is `icons/spell-<key>.png`, in lower case with `-` for spaces.
 - `#deck` shrinks with `zoom` on narrow screens.
 
 ### Follow, shop and names
@@ -120,7 +120,7 @@ The bottom bar is one centred column with a fixed width. The **dock** is always 
 - `cancel()` keeps the shop open, so moving and casting do not close it. Escape, the arrow in the tray, B, selecting something and a role change close it, through `cancel(true)` or the panel toggle.
 - The Fiend and the Hounds see the same item names. `nameOf` translates the gear keys for players. Claw displays as Quills and Cloak as Effigy. The tray lists the Fiend's and a Hound's equipment for every viewer who can see him.
 - The tray keeps one size in every state. A gear line with no item at a level leaves an empty slot, and the bag and the gear row always show `itemSlots` places.
-- `icons.ts` holds the pictures: `goldIcon` and `crystalIcon` stand in for the currency in the top bar and in every `price()`, and `itemIcon(item)` picks the picture of the item's form. Cloak uses `effigy-1.png` and Quills retain the `claw-` file prefix. `moleIcon` marks the Moles, and `logo(role, seat, look)` picks a player's logo. `logoImages` preloads every logo, so a new role never flashes blank. How they are drawn is in [art.md](art.md).
+- `icons.ts` holds the pictures: `goldIcon` and `crystalIcon` stand in for the currency in the top bar and in every `price()`, and `itemIcon(item)` picks the picture of the item's form. Cloak uses `effigy-1.png` and Quills retain the `claw-` file prefix. `moleIcon` marks the Moles, and `logo(role, seat, look)` picks a player's logo. `logoImages` preloads every logo, so a new role never flashes blank, and `spellBadges` preloads the spell pictures for the board's effects. How they are drawn is in [art.md](art.md).
 - `GNOME_COLORS` in `consts.ts` gives each Gnome seat its own color. `tools/player-logos.ts` draws the player logos with it: `icons/logo-gnome-<seat>.png`, `logo-spirit-<seat>.png` and one `logo-<hound>.png` for each entry of `HOUND_MODELS`. Run it again after changing a color or one of those models. The Gnome logo comes from `art/gnome/model.glb`, not from the client's copy.
 - Gnomes and hunters share one second currency, crystal (`Snapshot.crystal`). Gnomes mine and trade it, hunters buy it at the Pit.
 - Players read other names than the code uses: `src/shared/text.ts::nameOf` turns a kind or item into its display name, such as Mint into Foundry. Ids, file names and tests keep the old ones.
