@@ -7,7 +7,7 @@ const gpu = existsSync('/dev/dxg') && !!process.env.DISPLAY
 // Set CHROMIUM to a browser build when yours differs from Playwright's own.
 const executablePath = process.env.CHROMIUM
 
-// Headless and muted. Software drawing is too slow for the solo suite, which races the match clock.
+// Headless and muted, on the graphics card when there is one: software drawing works, but is slow.
 export const launch = (): Promise<Browser> =>
   chromium.launch({
     ...(gpu
