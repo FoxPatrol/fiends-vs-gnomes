@@ -1,22 +1,10 @@
 // node tools/preview-spirits.mjs workshop-spirit [--stills]
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { chromium } from 'playwright'
+import { studio, savePng, writeVideo } from './studio.ts'
 
 const slug = process.argv[2]
 if (!/^[a-z]+-spirit$/.test(slug ?? '')) throw Error('Expected a Spirit asset slug')
 const folder = 'art/' + slug
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  await page.route('http://art.local/**', route => {
-    const file = new URL(route.request().url()).pathname
-    if (file === '/') return route.fulfill({ contentType: 'text/html', body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>' })
-    return route.fulfill({ path: resolve(file === '/model.glb' ? folder + file : 'node_modules/three' + file) })
-  })
-  await page.goto('http://art.local/')
+await studio(async (page) => {
   const result = await page.evaluate(async slug => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -118,18 +106,11 @@ try {
     return { still, bounds: [bounds.min.toArray(), bounds.max.toArray()] }
   }, slug)
   console.log(slug, result.bounds)
-  const bytes = url => Buffer.from(url.split(',')[1], 'base64')
-  await writeFile(folder + '/views.png', bytes(result.still))
+  await savePng(folder + '/views.png', result.still)
   if (!process.argv.includes('--stills')) {
-    const video = spawn('ffmpeg', ['-loglevel','error','-framerate','24','-f','image2pipe','-i','-',
-      '-c:v','libx264','-pix_fmt','yuv420p','-crf','16','-movflags','+faststart','-y',folder+'/motion.mp4'],
-      { stdio: ['pipe','ignore','inherit'] })
-    const done = once(video, 'close')
-    for (let i = 0; i < 440; i++)
-      if (!video.stdin.write(bytes(await page.evaluate(i => window.frame(i), i)))) await once(video.stdin, 'drain')
-    video.stdin.end()
-    if ((await done)[0]) throw Error('Video export failed')
+    await writeVideo(folder + '/motion.mp4', 440, async (i) => page.evaluate((n) => window.frame(n), i), {
+      input: ['-framerate', '24', '-f', 'image2pipe'],
+      output: ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-movflags', '+faststart'],
+    })
   }
-} finally {
-  await browser.close()
-}
+}, (file) => file === '/model.glb' ? folder + file : undefined)

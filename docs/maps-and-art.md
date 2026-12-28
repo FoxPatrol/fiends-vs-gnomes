@@ -6,12 +6,13 @@ covers:
   - "tools/build_*.py"
   - "tools/blender_mcp.py"
   - "tools/asset_pipeline.py"
-  - "tools/shoot-asset.mjs"
+  - "tools/shoot-asset.ts"
+  - "tools/studio.ts"
   - "tools/preview-*.mjs"
   - "tools/drafts.mjs"
   - "tools/icon_drafts.py"
-  - "tools/item-icons.mjs"
-  - "tools/player-logos.mjs"
+  - "tools/item-icons.ts"
+  - "tools/player-logos.ts"
   - "src/client/icons/*"
   - "maps/*"
   - "src/client/models/*"
@@ -69,18 +70,18 @@ Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#`
 3. `tools/build_<name>.py` is a Blender 4.5 script. It writes `art/<slug>/source.blend` and `src/client/models/<slug>.glb`. `tools/build_barrier.py` shows the pattern: it saves the `.blend` and exports the GLB with the settings in [art/BLENDER.md](../art/BLENDER.md).
 4. `tools/blender_mcp.py` runs Blender in background mode through `run()`. It finds Blender from the `BLENDER` environment variable, or from `~/.local/opt/blender-4.5.3-linux-x64/blender` if that is not set. Its MCP server exposes only `inspect_imp_demon` and `build_imp_demon`. For other assets, [art/BLENDER.md](../art/BLENDER.md) calls `run` directly.
 5. Reopen the `.blend` and the GLB to check mesh, triangle, bone and action counts. The snippet is in [art/BLENDER.md](../art/BLENDER.md).
-6. `tools/preview-<name>.mjs` loads the exported GLB with GLTFLoader and saves a preview image. `preview-barrier.mjs` writes `art/barrier/preview.png` and has its paths hard-coded, so a new preview is a copy with the names changed. Animated assets also get a silent `motion.mp4` (present in `art/barrier/` and `art/lantern/`). Only assets that still match their old brief have such a script; for the rest use `shoot-asset.mjs`.
+6. `tools/preview-<name>.mjs` loads the exported GLB with GLTFLoader and saves a preview image. `preview-barrier.mjs` writes `art/barrier/preview.png` and has its paths hard-coded, so do not copy it for a new asset. For a still picture, use `tools/shoot-asset.ts`. The drawing scripts `tools/item-icons.ts` and `tools/player-logos.ts` share their browser setup in `tools/studio.ts`, which is the one to copy for a new drawing script. Animated assets also get a silent `motion.mp4` (present in `art/barrier/` and `art/lantern/`). Only assets that still match their old brief have such a script; for the rest use `shoot-asset.ts`.
 7. Integration into the client is a separate change, covered in the next section.
 
 ### Models from an image draft
 
 The [Spirit comparison](../art/spirit/animations.png) shows frames from the three motion reels. The rows show idle, glide and cast from top to bottom.
 
-The [Spirit brief](../art/rebrand.md#5-spirit) maps the draft names to the three Spirits. Lantern Spirit keeps its original `lantern-keeper` folder. Run `tools/build_lantern_keeper.py` through the Blender bridge to rebuild the source and GLB in `art/lantern-keeper/`. Copy the approved `model.glb` to `src/client/models/spirit.glb`, then run `node tools/player-logos.mjs` to refresh the portraits. The older `tools/build_spirit.py` builds the previous design.
+The [Spirit brief](../art/rebrand.md#5-spirit) maps the draft names to the three Spirits. Lantern Spirit keeps its original `lantern-keeper` folder. Run `tools/build_lantern_keeper.py` through the Blender bridge to rebuild the source and GLB in `art/lantern-keeper/`. Copy the approved `model.glb` to `src/client/models/spirit.glb`, then run `node tools/player-logos.ts` to refresh the portraits. The older `tools/build_spirit.py` builds the previous design.
 
 The [Workshop Spirit](../art/workshop-spirit/motion.mp4) and [Crystal Spirit](../art/crystal-spirit/motion.mp4) live only in the asset viewer. Run `tools/build_workshop_spirit.py` or `tools/build_crystal_spirit.py` through the bridge. Both use `tools/build_spirit_parts.py` for the forked beard, materials and export. They share Lantern Spirit's clip names and timing. The Workshop rig gives the tail tip its own joint. The Crystal rig moves the core and both shards independently.
 
-Run `node tools/shoot-asset.mjs workshop-spirit` for the draft comparison and `node tools/preview-spirits.mjs workshop-spirit` for the pose sheet and silent reel. Substitute `crystal-spirit` for the other model. The second command checks the exported skin, paint, clip lengths, loop endpoints and ground clearance. Pass `--stills` to skip the ffmpeg step.
+Run `node tools/shoot-asset.ts workshop-spirit` for the draft comparison and `node tools/preview-spirits.mjs workshop-spirit` for the pose sheet and silent reel. Substitute `crystal-spirit` for the other model. The second command checks the exported skin, paint, clip lengths, loop endpoints and ground clearance. Pass `--stills` to skip the ffmpeg step.
 
 Open `/art/world.html?asset=lantern-keeper` in the asset viewer or watch the [motion reel](../art/lantern-keeper/motion.mp4). At 24 fps, `Idle` loops over 144 frames and `Glide` over 32. The 24-frame `Cast` ends with the lantern raised. The reel blends back to idle after each cast. The viewer loops the raw clip. Clean each joint separately before joining the mesh, or the glove can weld to the handle and stretch across the chest when the hand opens. The hat crown takes the `Team` tint. The eyes and lantern share the emissive `Soul` material.
 
@@ -96,7 +97,7 @@ The `asset-maker` agent (`.claude/agents/asset-maker.md`) is a second, newer way
 2. `finish` joins the parts and always runs the same five steps: merge by distance, decimate to `max_triangles` (5000 unless the builder passes another number), recolor to at most 6 flat colors, cut at x = 0 and mirror the +X half, then degenerate dissolve, delete loose and smooth by angle. It stops with an error if the result has too many colors or is not symmetric.
 3. Optional arguments cover the other cases. `ground=False` keeps the modeled position, for parts worn by another model. `bones` and `clips` add an armature after the cleanup, with each vertex on exactly one bone. The mirror turns the `.L` parts into `.R`. `nodes` keeps parts in named nodes with their own turning point, and `paint(..., slot=)` gives a part a named material, for the names in the tables below. `uneven(part)` skips the mirror for that part.
 4. It saves `art/<slug>/source.blend` and `art/<slug>/model.glb`. The game does not load `model.glb`. Copy an approved model into `src/client/models/` with a command such as `cp art/mastiff/model.glb src/client/models/mastiff.glb`.
-5. `tools/shoot-asset.mjs` draws the model under its draft in `art/<slug>/preview.png`, and two large views, front and back, in `close.png`. The agent checks both. With a clip name it draws four moments of that clip in `preview-<clip>.png`.
+5. `tools/shoot-asset.ts` draws the model under its draft in `art/<slug>/preview.png`, and two large views, front and back, in `close.png`. The agent checks both. With a clip name it draws four moments of that clip in `preview-<clip>.png`.
 6. `npm run assets` serves `art/world.html` on port 5390: every `art/*/model.glb` on a tile grid, with the game's lights, an orbit camera, the draft, the triangle count and a button for each clip.
 
 ### Client integration
@@ -153,14 +154,14 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 | `tools/hound-drafts.mjs` | Draws three Hound options to `art/hound-drafts/draft.png`, shapes included. The user chose all three on 2026-12-27: `art/hellhound`, `art/mastiff` and `art/two-heads` are built from it with `tools/build_<name>.py` |
 | `tools/imp-drafts.mjs` | Draws the three clawed Hound options (`draft.png`) and three Claw and Bracers looks for the Demon (`items.png`) to `art/test-imp-4/`, shapes included. The Demon (`art/imp-demon`) stopped being a Hound when the three dogs came in. It was the Fiend's body until Nightstalker, and is the style reference now |
 | `tools/icon_drafts.py` | Draws the icon drafts in `art/icons/drafts/*.svg`, shapes included, and `art/icons/drafts.html` shows them. The user chose A for gold and crystal on 2026-12-28: `src/client/icons/gold.svg` and `crystal.svg` are copies. The item drafts were not chosen |
-| `tools/item-icons.mjs` | Draws the item icons in `src/client/icons/*.png` from the `fiend-*.glb` models, one for each form, and the `unit-<model>.png` logos of the group panel from the whole unit and building models in its `UNITS` list. Run it again after changing one of those models, and add a new building there. The camera angle of each item is in its `ITEMS` table |
-| `tools/player-logos.mjs` | Draws the top bar's player logos, `src/client/icons/logo-*.png`: the Gnome and the Spirit in each of `GNOME_COLORS`, and the three Hounds. |
+| `tools/item-icons.ts` | Draws the item icons in `src/client/icons/*.png` from the `fiend-*.glb` models, one for each form, and the `unit-<model>.png` logos of the group panel from the whole unit and building models in its `UNITS` list. Run it again after changing one of those models, and add a new building there. The camera angle of each item is in its `ITEMS` table |
+| `tools/player-logos.ts` | Draws the top bar's player logos, `src/client/icons/logo-*.png`: the Gnome and the Spirit in each of `GNOME_COLORS`, and the three Hounds. |
 | `tools/build_<name>.py` | Blender builder for one asset or a family of forms |
 | `tools/build_nightstalker.py` | Holds the Fiend's body, rig and five clips. Run directly, it builds the [Nightstalker study](../art/nightstalker/preview.png); `tools/build_fiend.py` builds the same model for the game. In the asset viewer, open `/art/world.html?asset=nightstalker` to play them individually. The [motion reel](../art/nightstalker/motion.mp4) shows them at their authored speed alongside the overhead view. |
 | `tools/asset_pipeline.py::finish` | The five cleanup steps and checks for assets made from an image |
-| `art/world.html`, `tools/shoot-asset.mjs` | Browser viewer for those assets, and its still picture |
+| `art/world.html`, `tools/shoot-asset.ts` | Browser viewer for those assets, and its still picture |
 | `tools/blender_mcp.py::run` | Runs Blender in background mode; MCP tools for the reference Demon only |
-| `tools/preview-<name>.mjs` | Renders the exported GLB to a preview image (10 scripts) |
+| `tools/preview-<name>.mjs` | Renders the exported GLB to a preview image (11 scripts) |
 | `src/client/models.ts::Models` | Loads, places, animates and fades the GLB assets |
 | `src/client/fiend.ts::loadFiend`, `Fiend` | The Fiend's own loader and animation |
 | `src/client/board.ts` (model name list) | Which GLBs are loaded |
@@ -175,7 +176,7 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 - **Walkable ground is `.`, `D` and `S` .** `make_maps.py::WALKABLE` and `src/sim/map.ts::Grid` both use this set, so forest, rock, water and crystals block movement. Building is stricter: `legalGround` accepts only `.`. Plots and lanes are `.`, and the Pit is `D`. Crystals (`*`, `$`) sit on the plot rim and are mines, and `loadMap` raises them to height 1.
 - **Each plot has one opening.** Only the chosen door's neck is carved to `.`. The other door candidates stay as border.
 - **Gold plots are the nearest plots to the Pit.** `build` takes the first `gold` sites after sorting by walk distance, and `check` asserts that a gold site is no farther than the median walk.
-- **Index order is shared state.** Map index selects a map in the lobby, the server, the tests and `tools/duel.mjs`. Reordering `maps` in `balance.ts` moves the meaning of every index.
+- **Index order is shared state.** Map index selects a map in the lobby, the server, the tests and `tools/duel.ts`. Reordering `maps` in `balance.ts` moves the meaning of every index.
 - **Model file names are keys.** A GLB name must match the lookup key used in `board.ts` or `models.ts`. Clip and node names in the table above must match what the exporter writes.
 
 ## Gotchas
@@ -183,7 +184,7 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 - **Changing Nightstalker changes the Fiend's items (trap).** All worn items are fitted to the body in `tools/build_nightstalker.py` by hand-copied numbers. After moving a shape or a joint there, rebuild the Fiend with `build_fiend.py`, then refit and rebuild the items: `build_fiend_claws.py`, `build_fiend_body_gear.py` and `build_fiend_small_gear.py`. Copy each `art/<slug>/model.glb` into `src/client/models/`.
 - **Plot counts in the spec are not the counts in the files (limitation).** `MAPS` asks for 11, 18 and 22 plots. The generated files hold 10, 16 and 21 (`maps/*.json`), because `check` accepts up to two fewer. [maps.md](../maps.md) shows the file counts.
 - **Gnome counts are hard-coded per map index (bug risk).** `src/client/main.ts` sets `config.gnomes = [2, 4, 6][config.map]` when the map changes. A new map without a new entry gets `undefined` Gnomes.
-- **Tests and the duel script depend on map 0 and on names.** Several test files use `[0, 1, 2].map(loadMap)` or `map: 0`. `tools/duel.mjs` has Cinder Hollow coordinates and waits for the dialog text `Drowned Reach`.
+- **Tests and the duel script depend on map 0 and on names.** Several test files use `[0, 1, 2].map(loadMap)` or `map: 0`. `tools/duel.ts` has Cinder Hollow coordinates and waits for the dialog text `Drowned Reach`.
 - **`loadMap` uses paths relative to the working directory (limitation).** `map.ts` reads `maps/...` relative to the process's current directory. This works from the repo root and from `/app` in Docker, where `Dockerfile` copies `maps/`. It fails when the server is started from elsewhere.
 - **A failed check leaves stale files.** `make_maps.py` writes the PNG before `check`, and `check` runs before the `.txt` and `.json` are written. After a failure the PNG is new and the rest are old.
 - **Whole maps change on any generator edit.** Review the `.txt` diff for all three maps after running the script, not only the map you meant to change.

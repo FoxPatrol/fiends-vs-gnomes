@@ -4,11 +4,12 @@ summary: "How the game is tested: unit tests, seeded bot matches, browser suites
 covers:
   - test/*
   - tools/match.ts
-  - tools/chromium.mjs
-  - tools/browser.mjs
-  - tools/roles.mjs
-  - tools/multi.mjs
-  - tools/duel.mjs
+  - tools/chromium.ts
+  - tools/browser.ts
+  - tools/roles.ts
+  - tools/multi.ts
+  - tools/duel.ts
+  - tools/suite.ts
   - package.json
   - tsconfig.json
 ---
@@ -25,7 +26,7 @@ Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulati
 
 ### Unit tests
 
-`npm test` runs `node --test test/*.test.ts`. Node 22 runs the TypeScript directly, so there is no build step. `npm run check` type-checks `src`, `test` and `tools/*.ts` (see `tsconfig.json`), but not the `.mjs` browser scripts.
+`npm test` runs `node --test test/*.test.ts`. Node 22 runs the TypeScript directly, so there is no build step. `npm run check` type-checks `src`, `test` and `tools/*.ts` (see `tsconfig.json`), and so the browser scripts too.
 
 Each test file builds its own fixtures. There is no shared helper module, so the helpers are copied between files. The setup patterns are the same in every file:
 
@@ -85,35 +86,36 @@ Seeds are fixed, so the same code gives the same output. Changing the order or n
 
 ### Browser suites
 
-All four scripts use Playwright's Chromium and need a running server. `npm run test:browser` runs `browser.mjs`, then `roles.mjs`. The server must be built first, because `npm start` serves the client from `dist-room` (`src/server/main.ts`).
+All four scripts use Playwright's Chromium and need a running server. `npm run test:browser` runs `browser.ts`, then `roles.ts`. The server must be built first, because `npm start` serves the client from `dist-room` (`src/server/main.ts`).
 
 | Script | npm script | What it covers |
 |---|---|---|
-| `tools/browser.mjs` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Claw purchase and sale, Recall) |
-| `tools/roles.mjs` | `test:browser` | The top bar keeping its size when a Gnome becomes a Spirit, Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
-| `tools/multi.mjs` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
-| `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Claw purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |
+| `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Claw purchase and sale, Recall) |
+| `tools/roles.ts` | `test:browser` | The top bar keeping its size when a Gnome becomes a Spirit, Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
+| `tools/multi.ts` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
+| `tools/duel.ts` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Claw purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |
 
 Environment variables read by these scripts. Grep `process.env` in `tools/` to confirm the list:
 
 - `URL` (all four): the origin to open. Default `http://127.0.0.1:5173/`.
 - `SHOTS` (all four): when set, saves screenshots to a fixed `/tmp` path.
+- `CHROMIUM` (all four, and the art tools): path of a browser build to use instead of Playwright's own.
 - `PORT` is not read by the suites. It is read by the server (`src/server/main.ts`), and AGENTS.md uses it to start a spare server.
 - `INVITE_ORIGIN` is not read by the suites. The server reads it (`src/server/main.ts`), and it decides the invite the multiplayer suite copies.
 
-Chromium flags. `browser.mjs` and `roles.mjs` start the browser through `tools/chromium.mjs::launch`: always headless and muted. In WSL it draws on the Windows graphics card, through Mesa's `d3d12` driver. It has to drop Playwright's default `--enable-unsafe-swiftshader`, or Chromium silently picks SwiftShader, a software renderer. Elsewhere it falls back to SwiftShader. `multi.mjs` and `duel.mjs` pass `--disable-webgl`, so they check the DOM and game state, not the 3D picture. `roles.mjs` also adds an init script that counts `AudioBufferSourceNode.start` calls.
+Chromium flags. `browser.ts` and `roles.ts` start the browser through `tools/chromium.ts::launch`: always headless and muted. In WSL it draws on the Windows graphics card, through Mesa's `d3d12` driver. It has to drop Playwright's default `--enable-unsafe-swiftshader`, or Chromium silently picks SwiftShader, a software renderer. Elsewhere it falls back to SwiftShader. `multi.ts` and `duel.ts` pass `--disable-webgl`, so they check the DOM and game state, not the 3D picture. `roles.ts` also adds an init script that counts `AudioBufferSourceNode.start` calls.
 
-Timeouts are 7.5 seconds in `browser.mjs`, `roles.mjs` and `duel.mjs`, and 15 seconds in `multi.mjs`. Some waits are longer, such as up to 55 seconds for the head start in `duel.mjs`.
+Timeouts are 7.5 seconds in `browser.ts` and `roles.ts`, and 15 seconds in `multi.ts` and `duel.ts` (`suite.ts::player`). Some waits are longer, such as up to 55 seconds for the head start in `duel.ts`.
 
 ### Invites in the multiplayer suite
 
 The suite copies the host's invite and opens it in other browsers. The invite is built by `url()` in `src/client/rooms.ts` from `Rooms.invite`:
 
-1. If `INVITE_ORIGIN` is set, the server uses it as `Rooms.invite`. `tools/private.mjs` sets it to the host's Tailscale address.
-2. If `setInvite` (in `src/server/main.ts`) has been called, as `tools/friends.mjs` does for its tunnel, that origin is used.
+1. If `INVITE_ORIGIN` is set, the server uses it as `Rooms.invite`. `tools/private.ts` sets it to the host's Tailscale address.
+2. If `setInvite` (in `src/server/main.ts`) has been called, as `tools/friends.ts` does for its tunnel, that origin is used.
 3. If neither is set, the invite is the origin of the host's own page.
 
-So the copied link must be reachable from the Chromium that the suite runs. The guest opens the invite (or `URL`) and the hunter joins through the copied link. If the link is unreachable, the join steps fail at their timeouts. When the host name ends in `.trycloudflare.com`, the suite treats the link as a public one and checks for `https:` (`tools/multi.mjs`).
+So the copied link must be reachable from the Chromium that the suite runs. The guest opens the invite (or `URL`) and the hunter joins through the copied link. If the link is unreachable, the join steps fail at their timeouts. When the host name ends in `.trycloudflare.com`, the suite treats the link as a public one and checks for `https:` (`tools/multi.ts`).
 
 ## Key files
 
@@ -121,8 +123,8 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 |---|---|
 | `test/*.test.ts` | The nine unit test files above |
 | `tools/match.ts` | One traced bot match, printed every 20 game seconds |
-| `tools/browser.mjs`, `tools/roles.mjs` | Solo and role browser flows |
-| `tools/multi.mjs`, `tools/duel.mjs` | Multiplayer lobby and two-human duel |
+| `tools/browser.ts`, `tools/roles.ts` | Solo and role browser flows |
+| `tools/multi.ts`, `tools/duel.ts` | Multiplayer lobby and two-human duel |
 | `package.json` | The `test*` scripts and their order |
 | `tsconfig.json` | Which files `npm run check` reads |
 
@@ -136,26 +138,26 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 ## Gotchas
 
-- **Trap: the default port is the dev port.** All four browser scripts default to `http://127.0.0.1:5173/` (`tools/browser.mjs`, `tools/roles.mjs`, `tools/multi.mjs`, `tools/duel.mjs`). That is the port of the user's own game. Always set `URL` to your own server on a spare port, as AGENTS.md shows.
-- **Trap: an idle Fiend attacks.** He attacks any Gnome he can see within 12 tiles, and kills a new one in about two seconds. His base sight on Cinder Hollow is 9 tiles, so that is the real limit there. A browser flow that needs a living Gnome near him must hide the Gnome, as `tools/duel.mjs` does with Veil, or keep him out of sight.
-- **Trap: fixed screen positions.** The suites click fixed pixel positions, such as `page.mouse.click(683, 321)` in `tools/browser.mjs`. `tools/duel.mjs` also builds its clicks from a camera `zoom` and `tilt`. These assume a 1366 by 768 viewport, the Cinder Hollow layout and the current camera. A change to any of these moves the clicks.
-- **Trap: slow software WebGL.** On a machine without a GPU, `browser.mjs` can take a minute to reach its first building steps, and the hunt then breaks the later ones. Run it alone, or run a copy with `--disable-webgl` to check the flows without the 3D board.
-- **Trap: fixed sleeps.** `tools/browser.mjs` waits 4650, 2800 and 8100 ms with `wait(...)`. A slow machine can miss the state a step expects. Waiting for a visible state is more reliable.
-- **Trap: the sound count.** `tools/roles.mjs` asserts exactly 22 distinct mp3 or wav responses: 7 mp3 (build, bolt, spirit, magic, gold, cart, glade) and 15 wav (the pack). The `import.meta.glob` in `src/client/sound.ts` loads every file in `src/client/sounds/`. Adding or removing a sound breaks this assertion.
+- **Trap: the default port is the dev port.** All four browser scripts default to `http://127.0.0.1:5173/` (`tools/browser.ts`, `tools/roles.ts`, `tools/multi.ts`, `tools/duel.ts`). That is the port of the user's own game. Always set `URL` to your own server on a spare port, as AGENTS.md shows.
+- **Trap: an idle Fiend attacks.** He attacks any Gnome he can see within 12 tiles, and kills a new one in about two seconds. His base sight on Cinder Hollow is 9 tiles, so that is the real limit there. A browser flow that needs a living Gnome near him must hide the Gnome, as `tools/duel.ts` does with Veil, or keep him out of sight.
+- **Trap: fixed screen positions.** The suites click fixed pixel positions, such as `page.mouse.click(683, 321)` in `tools/browser.ts`. `tools/duel.ts` also builds its clicks from a camera `zoom` and `tilt`. These assume a 1366 by 768 viewport, the Cinder Hollow layout and the current camera. A change to any of these moves the clicks.
+- **Trap: slow software WebGL.** On a machine without a GPU, `browser.ts` can take a minute to reach its first building steps, and the hunt then breaks the later ones. Run it alone, or run a copy with `--disable-webgl` to check the flows without the 3D board.
+- **Trap: fixed sleeps.** `tools/browser.ts` waits 4650, 2800 and 8100 ms with `wait(...)`. A slow machine can miss the state a step expects. Waiting for a visible state is more reliable.
+- **Trap: the sound count.** `tools/roles.ts` asserts exactly 22 distinct mp3 or wav responses: 7 mp3 (build, bolt, spirit, magic, gold, cart, glade) and 15 wav (the pack). The `import.meta.glob` in `src/client/sound.ts` loads every file in `src/client/sounds/`. Adding or removing a sound breaks this assertion.
 - **Trap: model list is hand-kept.** The draw test in `test/models.test.ts` lists its kinds by hand, at level 1. Map pieces and loot (`boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine`, `ramp-beacon`) are not in it. A new building must be added to the list by hand, or it is not drawn in a test. This is a limitation.
 - **Trap: a hard-coded tick rate.** `tools/match.ts` uses the literal `20` in its loop limit and its output interval, not `hz`. If the tick rate changes, the trace runs for the wrong length.
-- **Trap: the TypeScript check skips the browser scripts.** `tsconfig.json` includes `tools/*.ts`, not `tools/*.mjs`. A typo in a browser script shows up only when the script runs against a server.
-- **Trap: screenshots.** `SHOTS` writes to fixed paths under `/tmp` (`tools/browser.mjs`, `tools/roles.mjs`, `tools/multi.mjs`, `tools/duel.mjs`). Nothing is written to the project.
-- **Limitation: no WebGL in two suites.** `multi.mjs` and `duel.mjs` run with WebGL disabled, so a broken 3D board does not fail them.
+- **Trap: `npm run check` only checks the types of the browser scripts.** A wrong selector or flow shows up only when the script runs against a server.
+- **Trap: screenshots.** `SHOTS` writes to fixed paths under `/tmp` (`tools/browser.ts`, `tools/roles.ts`, `tools/multi.ts`, `tools/duel.ts`). Nothing is written to the project.
+- **Limitation: no WebGL in two suites.** `multi.ts` and `duel.ts` run with WebGL disabled, so a broken 3D board does not fail them.
 - **Limitation: the invite path needs a reachable link.** See "Invites in the multiplayer suite" above. The suite does not check that the link works from another network.
-- **Not covered: the server entry point.** No test imports `src/server/main.ts`. HTTP, the WebSocket origin check, `openGuestPort` and `guest` run only through `tools/friends.mjs`, and no suite opens the guest port.
+- **Not covered: the server entry point.** No test imports `src/server/main.ts`. HTTP, the WebSocket origin check, `openGuestPort` and `guest` run only through `tools/friends.ts`, and no suite opens the guest port.
 - **Not covered: visual quality.** The model tests check that models draw and animate. They do not check how they look. The browser suites take screenshots only when `SHOTS` is set, and they compare no images.
 - **Not covered: balance.** Tests pin individual costs and effects, not whether the sides are even. The bot sweep that counted wins was removed on 2026-12-28 (chosen by the user).
 - **Not covered: maps and tooling.** `tools/make_maps.py` checks the maps itself. No npm script runs it. The Python art scripts and the `preview-*.mjs` tools are not run by any test.
 - **Not covered: Docker and tunnels.** `Dockerfile`, `compose.yaml` and the Cloudflare setup have no tests.
 - **Not covered: snapshot filtering.** No test checks every `Snapshot` field against `Game.view`. Only tests that read a field exercise its filter. AGENTS.md's rule about `Game.view` relies on review.
 
-- **Trap: the solo suite races the match clock.** `tools/browser.mjs` plays in real time against a bot Fiend. If drawing is slow, the match ends first and the "Defeat" dialog blocks the next click, which shows up as a timeout. On software drawing this happened in most runs. On the graphics card it passes in about 45 seconds.
+- **Trap: the solo suite races the match clock.** `tools/browser.ts` plays in real time against a bot Fiend. If drawing is slow, the match ends first and the "Defeat" dialog blocks the next click, which shows up as a timeout. On software drawing this happened in most runs. On the graphics card it passes in about 45 seconds.
 
 ## Decisions
 

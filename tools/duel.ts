@@ -1,21 +1,11 @@
-import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({ args: ['--disable-webgl'] })
-const origin = process.env.URL || 'http://127.0.0.1:5173/'
-const errors = []
-async function seat(name, role) {
-  const p = await browser.newPage({ viewport: { width: 1366, height: 768 } })
-  p.setDefaultTimeout(7500)
-  p.on('pageerror', (err) => errors.push(String(err)))
-  await p.goto(origin)
-  await p.click('#multi-tab')
-  await p.fill('#nickname', name)
-  await p.selectOption('#preference', role)
-  return p
-}
+import { launchPlain } from './chromium.ts'
+import { player, shot } from './suite.ts'
+const browser = await launchPlain(['--disable-webgl'])
+const errors: string[] = []
 try {
-  const a = await seat('Aspen', 'Gnome'),
-    b = await seat('Fang', 'Fiend')
+  const a = await player(browser, errors, 'Aspen', 'Gnome'),
+    b = await player(browser, errors, 'Fang', 'Fiend')
   await a.click('#create')
   await a.uncheck('#fill')
   await a.selectOption('#dash', 'Veil')
@@ -41,7 +31,7 @@ try {
   await b.keyboard.press('b')
   await b.click('[data-act="buy:Claw"]')
   await a.waitForSelector('.inspect-items:has-text("Claw 1")')
-  if (process.env.SHOTS) await a.screenshot({ path: '/tmp/inspect.png' })
+  await shot(a, 'inspect')
   await b.keyboard.press('Escape')
   // Veil ends and the idle Fiend attacks on his own.
   await a.waitForSelector('dialog:has-text("Defeat")', { timeout: 20000 })

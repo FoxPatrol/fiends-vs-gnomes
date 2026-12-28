@@ -1,24 +1,11 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { studio, savePng } from './studio.ts'
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  await page.route('http://art.local/**', route => {
-    const file = new URL(route.request().url()).pathname
-    return file === '/' ? route.fulfill({
-      contentType: 'text/html',
-      body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>'
-    }) : route.fulfill({
-      path: resolve({
-        '/granary.glb':'src/client/models/granary.glb',
-        '/hall.glb':'art/hall/draft.glb',
-        '/lantern.glb':'art/lantern/draft.glb'
-      }[file] ?? 'node_modules/three'+file)
-    })
-  })
-  await page.goto('http://art.local/')
+const files = (file) => ({
+  '/granary.glb': 'src/client/models/granary.glb',
+  '/hall.glb': 'art/hall/draft.glb',
+  '/lantern.glb': 'art/lantern/draft.glb',
+})[file]
+await studio(async (page) => {
   const { png, report } = await page.evaluate(async () => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -131,10 +118,8 @@ try {
     }
   })
   console.log(report)
-  await writeFile('art/granary/preview.png',Buffer.from(png.split(',')[1],'base64'))
-} finally {
-  await browser.close()
-}
+  await savePng('art/granary/preview.png', png)
+}, files)
 
 
 

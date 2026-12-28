@@ -1,22 +1,9 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
-import { writeFile } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { studio, savePng, writeVideo } from './studio.ts'
 
 const paths = {'/barrier.glb':'src/client/models/barrier.glb'}
 paths['/wall.glb'] = 'src/client/models/wall-1.glb'
 paths['/crystal-seam.glb'] = 'src/client/models/crystal-seam.glb'
-const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']})
-try {
-  const page = await browser.newPage()
-  await page.route('http://art.local/**', route=>{
-    const f = new URL(route.request().url()).pathname
-    return f==='/' ? route.fulfill({contentType:'text/html',
-      body:'<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>'})
-      : route.fulfill({path:resolve(paths[f] || 'node_modules/three'+f)})
-  })
-  await page.goto('http://art.local/')
+await studio(async (page) => {
   const result = await page.evaluate(async () => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -150,24 +137,15 @@ try {
       clips:animations.map(c=>[c.name,c.duration]),primitives,
       pivots:nodes.map(n=>[n.name,n.position.toArray()]),checkedFrames:145,cached}
   })
-  const data=url=>Buffer.from(url.split(',')[1],'base64')
-  await writeFile('art/barrier/preview.png',data(result.png))
-  const ff=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','image2pipe',
-    '-framerate','24','-vcodec','mjpeg','-i','pipe:0','-an','-c:v','libx264','-pix_fmt','yuv420p',
-    '-movflags','+faststart','art/barrier/motion.mp4'],{stdio:['pipe','inherit','inherit']})
-  const done=once(ff,'close')
-  async function send(key) {
-    if(!ff.stdin.write(data(result.cached[key]))) await once(ff.stdin,'drain')
-  }
+  await savePng('art/barrier/preview.png', result.png)
+  const order = []
   for(let cycle=0;cycle<2;cycle++) {
-    for(let f=0;f<144;f++) await send(f>=6&&f<=138?6:f)
-    await send(144)
+    for(let f=0;f<144;f++) order.push(f>=6&&f<=138?6:f)
+    order.push(144)
   }
-  for (let f=0;f<=3;f++) for(let hold=0;hold<3;hold++) await send(f)
-  for(let f=0;f<24;f++) await send('removed')
-  ff.stdin.end()
-  const [code]=await done
-  if(code) throw new Error('ffmpeg failed')
+  for (let f=0;f<=3;f++) for(let hold=0;hold<3;hold++) order.push(f)
+  for(let f=0;f<24;f++) order.push('removed')
+  await writeVideo('art/barrier/motion.mp4', order.length, async (i) => result.cached[order[i]])
   delete result.cached; delete result.png
   console.log(JSON.stringify(result,null,2))
-} finally { await browser.close() }
+}, (path) => paths[path])

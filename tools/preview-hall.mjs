@@ -1,24 +1,16 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { studio, savePng } from './studio.ts'
 import { existsSync } from 'node:fs'
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  await page.route('http://art.local/**', route => {
-    const file = new URL(route.request().url()).pathname
-    if (file === '/') return route.fulfill({ contentType: 'text/html',
-      body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>' })
-    if (file.endsWith('.glb')) {
-      const slug = file.slice(1, -4)
-      const finished = 'src/client/models/' + slug + '.glb'
-      return route.fulfill({ path: resolve(existsSync(finished) ? finished : 'art/' + slug + '/draft.glb') })
-    }
-    return route.fulfill({ path: resolve('node_modules/three' + file) })
-  })
-  await page.goto('http://art.local/')
-  const result = await page.evaluate(async () => {
+// A finished model when there is one, else the draft from the art folder.
+const files = (file) => {
+  if (!file.endsWith('.glb')) return undefined
+  const slug = file.slice(1, -4)
+  const finished = 'src/client/models/' + slug + '.glb'
+  return existsSync(finished) ? finished : 'art/' + slug + '/draft.glb'
+}
+let result
+await studio(async (page) => {
+  result = await page.evaluate(async () => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
     const loader = new GLTFLoader()
@@ -131,9 +123,7 @@ try {
     draw(clone('#116c67'), 990, 890, 270, 350, 38, 55.5, 20, '20 PX/TILE')
     return { png: sheet.toDataURL(), dimensions: dimensions.toArray(), meshes, materials: [...materials] }
   })
-  await writeFile('art/hall/preview.png', Buffer.from(result.png.split(',')[1], 'base64'))
+  await savePng('art/hall/preview.png', result.png)
   delete result.png
   console.log(result)
-} finally {
-  await browser.close()
-}
+}, files)

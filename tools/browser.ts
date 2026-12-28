@@ -1,45 +1,31 @@
 import assert from 'node:assert/strict'
 import { loadMap } from '../src/sim/map.ts'
-import { launch } from './chromium.mjs'
+import { launch } from './chromium.ts'
+import { collectErrors, origin, shot, topBoxes } from './suite.ts'
 const browser = await launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
-  const errors = []
-  page.on('pageerror', (e) => errors.push(String(e)))
+  const errors: string[] = []
+  collectErrors(page, errors)
   page.setDefaultTimeout(7500)
-  await page.goto(process.env.URL || 'http://127.0.0.1:5173/')
-  const shot = async (n) => {
-    if (process.env.SHOTS) await page.screenshot({ path: '/tmp/' + n + '.png' })
-  }
-  const click = async (id) => {
+  await page.goto(origin)
+  const click = async (id: string) => {
     await page
       .locator('[data-act="' + id + '"]')
       .first()
       .click()
     await page.waitForTimeout(140)
   }
-  const wait = (t) => page.waitForTimeout(t)
-  const key = (k) => page.keyboard.press(k)
-  // Rounded boxes of the top bar, so any size or position change fails the check.
-  const topBoxes = () =>
-    page.evaluate(() =>
-      JSON.stringify(
-        ['#top .board', '#top .clock', '#top .cell'].flatMap((sel) =>
-          [...document.querySelectorAll(sel)].map((e) => {
-            const r = e.getBoundingClientRect()
-            return [r.x, r.y, r.width, r.height].map(Math.round)
-          }),
-        ),
-      ),
-    )
-  await shot('menu')
+  const wait = (t: number) => page.waitForTimeout(t)
+  const key = (k: string) => page.keyboard.press(k)
+  await shot(page, 'menu')
   await page.locator('#minus').click()
   await page.locator('#play').click()
   await page.locator('#mini').waitFor()
   const world = loadMap(0)
-  const mini = await page.locator('#mini').boundingBox()
+  const mini = (await page.locator('#mini').boundingBox())!
   for (const [kind, label] of [['*', 'Blue crystal seam'], ['$', 'Yellow crystal seam']]) {
-    const seam = world.mines.find(({ x, y }) => world.rows[y][x] === kind)
+    const seam = world.mines.find(({ x, y }) => world.rows[y][x] === kind)!
     await page.mouse.click(mini.x + (seam.x + 0.5) * mini.width / world.w, mini.y + (seam.y + 0.5) * mini.height / world.h)
     await wait(160)
     await page.mouse.click(683, 321)
@@ -75,36 +61,37 @@ try {
     { button: 'right' },
   )
   await wait(4650)
-  await shot('plot')
+  await shot(page, 'plot')
   assert.equal(await page.locator('#objective').innerText(), '')
-  for (const [kind, x, y] of [
+  const spots: [string, number, number][] = [
     ['Mint', 536, 334],
     ['Wall', 797, 334],
     ['Tower', 699, 281],
-  ]) {
+  ]
+  for (const [kind, x, y] of spots) {
     await click('build')
     await click('place:' + kind)
     await page.mouse.move(x, y)
     if (kind === 'Wall') {
       await page.waitForFunction(() => {
-        const ctx = document.querySelector('#overlay').getContext('2d')
+        const ctx = (document.querySelector('#overlay') as HTMLCanvasElement).getContext('2d')!
         const [r, , b] = ctx.getImageData(534, 325, 1, 1).data
         const [r2, , b2] = ctx.getImageData(637, 383, 1, 1).data
         return r > b && b2 > r2
       })
-      await shot('grid')
+      await shot(page, 'grid')
     }
     await page.mouse.click(x, y)
     await wait(300)
   }
-  await shot('base')
+  await shot(page, 'base')
   await page.mouse.move(400, 180)
   await page.mouse.down()
   await page.mouse.move(900, 470, { steps: 4 })
-  await shot('box')
+  await shot(page, 'box')
   await page.mouse.up()
   assert.match(await page.locator('#inspect').innerText(), /4 selected/)
-  await shot('group')
+  await shot(page, 'group')
   await page.locator('#inspect .group [title^=Gnome]').click({ button: 'right' })
   assert.match(await page.locator('#inspect').innerText(), /3 selected/)
   await page.locator('#inspect .group [title^=Tower]').click()
@@ -114,9 +101,9 @@ try {
   assert.equal(await page.locator('#inspect').isVisible(), true)
   assert.match(await page.locator('#inspect').innerText(), /Wall/)
   assert.match(await page.locator('#inspect').innerText(), /Armour/)
-  const gnomeBoxes = await topBoxes()
+  const gnomeBoxes = await topBoxes(page)
   const clockMid = await page.evaluate(() => {
-    const r = document.querySelector('#top .clock').getBoundingClientRect()
+    const r = document.querySelector('#top .clock')!.getBoundingClientRect()
     return [r.x + r.width / 2, innerWidth / 2]
   })
   assert.ok(Math.abs(clockMid[0] - clockMid[1]) <= 1, 'Top bar clock is off centre')
@@ -127,20 +114,20 @@ try {
   await page.locator('#objective:has-text("Paused")').waitFor()
   await key('p')
   await wait(300)
-  assert.equal(await topBoxes(), gnomeBoxes, 'Top bar moved on pause')
+  assert.equal(await topBoxes(page), gnomeBoxes, 'Top bar moved on pause')
   await click('speed')
   await click('speed')
   await wait(2000)
   await key('u')
   await wait(1600)
-  await shot('up')
+  await shot(page, 'up')
   assert.match(await page.locator('#inspect').innerText(), /Wall · 2/)
   await click('speed')
   await wait(2800)
-  await shot('attack')
-  assert.equal(await topBoxes(), gnomeBoxes, 'Top bar moved in the hunt')
+  await shot(page, 'attack')
+  assert.equal(await topBoxes(page), gnomeBoxes, 'Top bar moved in the hunt')
   await page.locator('dialog[open]').waitFor({ timeout: 26000 })
-  await shot('end')
+  await shot(page, 'end')
   await page.locator('dialog [data-act=again]').click()
   await page.locator('#deck [data-act=build]').waitFor()
   await click('menu')
@@ -150,8 +137,8 @@ try {
   await page.locator('#play').click()
   await click('skip')
   await wait(700)
-  await shot('hunter')
-  const fiendBoxes = await topBoxes()
+  await shot(page, 'hunter')
+  const fiendBoxes = await topBoxes(page)
   await click('menu')
   await click('practice:bots')
   await wait(250)
@@ -160,23 +147,23 @@ try {
   await click('practice:funds')
   await wait(250)
   assert.match(await page.locator('#top').innerText(), /1,0/)
-  assert.equal(await topBoxes(), fiendBoxes, 'Top bar moved after practice:funds')
+  assert.equal(await topBoxes(page), fiendBoxes, 'Top bar moved after practice:funds')
   const overflow = await page.locator('#top .cell').evaluateAll((cells) => cells.filter((e) => e.scrollWidth > e.clientWidth).length)
   assert.equal(overflow, 0, 'A top bar cell overflows after practice:funds')
   await click('menu')
   if (await page.locator('[data-act="practice:rich"]').count()) {
     await click('practice:rich')
     await wait(250)
-    assert.equal(await topBoxes(), fiendBoxes, 'Top bar moved after practice:rich')
+    assert.equal(await topBoxes(page), fiendBoxes, 'Top bar moved after practice:rich')
   } else await click('menu')
   await click('menu')
   await click('practice:bots')
   await key('b')
-  await shot('shop')
+  await shot(page, 'shop')
   const shopSize = async () => {
-    const { width, height } = await page.locator('#popup').boundingBox()
+    const { width, height } = (await page.locator('#popup').boundingBox())!
     const content = await page.locator('#popup').evaluate((e) => e.scrollHeight)
-    const cells = await page.locator('#popup .grid').evaluateAll((all) => all.map((e) => [e.offsetWidth, e.offsetHeight]))
+    const cells = await page.locator('#popup .grid').evaluateAll((all) => all.map((e) => [(e as HTMLElement).offsetWidth, (e as HTMLElement).offsetHeight]))
     return JSON.stringify({ width, height, content, cells })
   }
   const size = await shopSize()
@@ -184,7 +171,7 @@ try {
     await click('tier:1')
     assert.equal(await shopSize(), size, 'Shop size changed at tier ' + tier)
   }
-  await shot('shoplast')
+  await shot(page, 'shoplast')
   await page.mouse.click(230, 300)
   await page.mouse.click(683, 321, { button: 'right' }) // Move in place, still inside the Pit
   await wait(160)

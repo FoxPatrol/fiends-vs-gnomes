@@ -1,7 +1,5 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
+import { studio, savePng } from './studio.ts'
 import { existsSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
 
 const neighbors = ['crystal-seam', 'gold-pickup', 'mole']
 const models = { 'gold-seam': 'src/client/models/gold-seam.glb' }
@@ -11,17 +9,7 @@ for (const name of neighbors) {
 }
 const drafts = neighbors.filter(name => models[name].endsWith('/draft.glb'))
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  await page.route('http://art.local/**', route => {
-    const file = new URL(route.request().url()).pathname
-    return file === '/' ? route.fulfill({
-      contentType: 'text/html',
-      body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>',
-    }) : route.fulfill({ path: resolve(models[file.slice(1, -4)] ?? 'node_modules/three' + file) })
-  })
-  await page.goto('http://art.local/')
+await studio(async (page) => {
   const { png, report } = await page.evaluate(async drafts => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -160,8 +148,6 @@ try {
     }
   }, drafts)
   console.log(JSON.stringify(report, null, 2))
-  await writeFile('art/gold-seam/preview.png', Buffer.from(png.split(',')[1], 'base64'))
-} finally {
-  await browser.close()
-}
+  await savePng('art/gold-seam/preview.png', png)
+}, (file) => models[file.slice(1, -4)])
 

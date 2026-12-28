@@ -58,11 +58,11 @@ The client reconnects after an interruption or reload. If you closed the tab, op
 
 ### Public hosting without Docker
 
-For a fresh checkout, run `npm ci` and `npm run build` in Ubuntu first. Run `npm run friends` from the project directory. Keep that terminal open and press Ctrl+C to stop. If starting from Windows PowerShell with a built client, use `node tools/friends.mjs`. If the earlier Ubuntu playtest service is still running on port 5180, stop it between matches with `systemctl --user stop thornhold-friends`. Docker runs independently of that service.
+For a fresh checkout, run `npm ci` and `npm run build` in Ubuntu first. Run `npm run friends` from the project directory. Keep that terminal open and press Ctrl+C to stop. If starting from Windows PowerShell with a built client, use `node tools/friends.ts`. If the earlier Ubuntu playtest service is still running on port 5180, stop it between matches with `systemctl --user stop thornhold-friends`. Docker runs independently of that service.
 
 The host launcher downloads and verifies a pinned Cloudflare connector on Linux or Windows x64, then caches it under the host's home directory. To use an existing connector, set `CLOUDFLARED` to its executable path. The launcher creates a [temporary Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) to a separate guest listener. Guests can join or resume a room. Only the local listener can create a room or start a solo game. The computer must stay awake and online. Stopping the server clears rooms. Copy a new link after restarting the host or replacing a lost tunnel.
 
-For private Tailscale play instead, use `node tools/private.mjs` on Windows with Tailscale connected. For custom hosting, `npm start` accepts `HOST`, `PORT` and `INVITE_ORIGIN`. The standard server defaults to loopback and generates links from the address in the browser.
+For private Tailscale play instead, use `node tools/private.ts` on Windows with Tailscale connected. For custom hosting, `npm start` accepts `HOST`, `PORT` and `INVITE_ORIGIN`. The standard server defaults to loopback and generates links from the address in the browser.
 
 ## First match
 

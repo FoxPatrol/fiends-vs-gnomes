@@ -1,23 +1,11 @@
-import { chromium } from 'playwright'
+import { studio, savePng } from './studio.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  await page.route('http://draft.local/**', (route) => {
-    const file = new URL(route.request().url()).pathname
-    return file === '/'
-      ? route.fulfill({
-          contentType: 'text/html',
-          body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>',
-        })
-      : route.fulfill({ path: resolve('node_modules/three' + file) })
-  })
-  await page.goto('http://draft.local/')
+
+await studio(async (page) => {
   await page.exposeFunction('saveDraft', async (name, png, model) => {
     const dir = 'art/' + name
     await mkdir(dir, { recursive: true })
-    await writeFile(dir + '/draft.png', Buffer.from(png.split(',')[1], 'base64'))
+    await savePng(dir + '/draft.png', png)
     await writeFile(dir + '/draft.glb', Buffer.from(model, 'base64'))
   })
   await page.evaluate(async () => {
@@ -392,6 +380,4 @@ try {
       group.children.forEach((m) => m.geometry.dispose())
     }
   })
-} finally {
-  await browser.close()
-}
+})

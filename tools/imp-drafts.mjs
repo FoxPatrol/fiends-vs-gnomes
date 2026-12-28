@@ -1,21 +1,11 @@
 // Three Imp designs with claws, and three ways the chosen Demon shows his Blade and Gloves.
 // Run: node tools/imp-drafts.mjs -> art/test-imp-4/draft.png and items.png
 import { writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { chromium } from 'playwright'
+import { studio } from './studio.ts'
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--mute-audio'] })
-try {
-  const page = await browser.newPage()
+await studio(async (page) => {
   page.on('pageerror', (e) => console.error(e))
   page.on('console', (m) => m.type() === 'log' && console.log(m.text()))
-  await page.route('http://draft.local/**', (route) => {
-    const file = new URL(route.request().url()).pathname
-    return file === '/'
-      ? route.fulfill({ contentType: 'text/html', body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>' })
-      : route.fulfill({ path: resolve('node_modules/three' + file) })
-  })
-  await page.goto('http://draft.local/')
   const [draft, items] = await page.evaluate(async () => {
     const T = await import('three')
     const V = (p) => new T.Vector3(p[0], p[1], p[2])
@@ -392,6 +382,4 @@ try {
   })
   await writeFile('art/test-imp-4/draft.png', Buffer.from(draft, 'base64'))
   await writeFile('art/test-imp-4/items.png', Buffer.from(items, 'base64'))
-} finally {
-  await browser.close()
-}
+})

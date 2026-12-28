@@ -4,4 +4,4 @@
 !index.html
 !package*.json
 !tsconfig.json
-!tools/friends.mjs
+!tools/friends.ts

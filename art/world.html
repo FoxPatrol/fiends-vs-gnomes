@@ -36,7 +36,7 @@
       const drafts = import.meta.glob('./*/draft.{png,jpg,jpeg,webp}', { query: '?url', import: 'default', eager: true })
       const $ = id => document.getElementById(id)
       const query = new URLSearchParams(location.search)
-      // ?sheet=<slug> draws four fixed views for tools/shoot-asset.mjs, with &clip=<name> four moments
+      // ?sheet=<slug> draws four fixed views for tools/shoot-asset.ts, with &clip=<name> four moments
       // of a clip, or with &close two large views, front and back. &show=<n> picks the numbered nodes, see `show`.
       const sheet = query.get('sheet')
       const GAME_TILT = Math.asin(0.824) // `tilt` in src/client/board.ts

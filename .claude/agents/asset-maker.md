@@ -212,7 +212,7 @@ Success prints one `ASSET {...}` line. Read it: `open_edges` should be 0 (a high
 ## 4. Look, compare, fix
 
 ```bash
-node tools/shoot-asset.mjs <slug>
+node tools/shoot-asset.ts <slug>
 ```
 
 This writes `art/<slug>/preview.png` (the draft on top, your asset below from the front, side, diagonal and game camera) and `art/<slug>/close.png` (two large views, front and back). Read both every round, and be a hard judge:
@@ -229,13 +229,13 @@ This writes `art/<slug>/preview.png` (the draft on top, your asset below from th
 For a model with clips, also shoot each one and read it. It shows the start, a quarter, half and three quarters of the clip:
 
 ```bash
-node tools/shoot-asset.mjs <slug> <clip>   # writes art/<slug>/preview-<clip>.png
+node tools/shoot-asset.ts <slug> <clip>   # writes art/<slug>/preview-<clip>.png
 ```
 
 For a model with numbered nodes, also shoot each number, alone or with a clip:
 
 ```bash
-node tools/shoot-asset.mjs <slug> --show 2   # writes preview-2.png and close-2.png
+node tools/shoot-asset.ts <slug> --show 2   # writes preview-2.png and close-2.png
 ```
 
 In clips, look for joints that open, parts that cut through each other, feet under the ground, limbs that bend the wrong way, and a pose too weak to read from above.

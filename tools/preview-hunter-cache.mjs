@@ -1,22 +1,11 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { studio, savePng } from './studio.ts'
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  const assets = {
-    '/cache.glb': 'src/client/models/hunter-cache.glb',
-    '/fiend.glb': 'src/client/models/fiend.glb',
-    '/coins.glb': 'src/client/models/gold-pickup.glb',
-  }
-  await page.route('http://art.local/**', route => {
-    const file = new URL(route.request().url()).pathname
-    return file === '/' ? route.fulfill({ contentType: 'text/html',
-      body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>' })
-      : route.fulfill({ path: resolve(assets[file] ?? 'node_modules/three' + file) })
-  })
-  await page.goto('http://art.local/')
+const assets = {
+  '/cache.glb': 'src/client/models/hunter-cache.glb',
+  '/fiend.glb': 'src/client/models/fiend.glb',
+  '/coins.glb': 'src/client/models/gold-pickup.glb',
+}
+await studio(async (page) => {
   const result = await page.evaluate(async () => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -121,9 +110,7 @@ try {
       vertexColors:mesh.geometry.attributes.color.count,
       triangles:(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count)/3 }
   })
-  await writeFile('art/hunter-cache/preview.png',Buffer.from(result.png.split(',')[1],'base64'))
+  await savePng('art/hunter-cache/preview.png', result.png)
   delete result.png
   console.log(JSON.stringify(result,null,2))
-} finally {
-  await browser.close()
-}
+}, (file) => assets[file])

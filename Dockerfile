@@ -23,6 +23,6 @@ FROM cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d21
 FROM local AS friends
 COPY --from=connector /usr/local/bin/cloudflared /usr/local/bin/cloudflared
 COPY --from=connector /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY tools/friends.mjs ./tools/friends.mjs
+COPY tools/friends.ts ./tools/friends.ts
 ENV CLOUDFLARED=/usr/local/bin/cloudflared
-CMD ["node", "tools/friends.mjs", "--container"]
+CMD ["node", "tools/friends.ts", "--container"]

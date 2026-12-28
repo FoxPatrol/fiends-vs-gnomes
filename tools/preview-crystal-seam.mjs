@@ -1,22 +1,12 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
+import { studio, savePng } from './studio.ts'
 import { existsSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
 
 const assets = Object.fromEntries(['crystal-seam', 'mole', 'barrier', 'gold-seam'].map((name) => {
   const finished = `src/client/models/${name}.glb`
   return [`/${name}.glb`, existsSync(finished) ? finished : `art/${name}/draft.glb`]
 }))
 const goldDraft = assets['/gold-seam.glb'].includes('draft')
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  await page.route('http://art.local/**', (route) => {
-    const file = new URL(route.request().url()).pathname
-    return file === '/' ? route.fulfill({ contentType: 'text/html', body: '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>' })
-      : route.fulfill({ path: resolve(assets[file] ?? 'node_modules/three' + file) })
-  })
-  await page.goto('http://art.local/')
+await studio(async (page) => {
   const result = await page.evaluate(async (goldDraft) => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -103,7 +93,5 @@ try {
       material: meshes[0].material.name, color: meshes[0].geometry.attributes.color.count, clips: animations.map((a) => [a.name, a.duration]) } }
   }, goldDraft)
   console.log(result.stats, { assets })
-  await writeFile('art/crystal-seam/preview.png', Buffer.from(result.png.split(',')[1], 'base64'))
-} finally {
-  await browser.close()
-}
+  await savePng('art/crystal-seam/preview.png', result.png)
+}, (file) => assets[file])

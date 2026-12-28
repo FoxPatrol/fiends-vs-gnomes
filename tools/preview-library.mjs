@@ -1,17 +1,7 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { studio, savePng } from './studio.ts'
 
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
-try {
-  const page=await browser.newPage()
-  await page.route('http://art.local/**',route=>{
-    const file=new URL(route.request().url()).pathname
-    const paths={'/library.glb':'src/client/models/library.glb','/lantern.glb':'src/client/models/lantern.glb'}
-    return file==='/' ? route.fulfill({contentType:'text/html',body:'<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>'}) :
-      route.fulfill({path:resolve(paths[file]??'node_modules/three'+file)})
-  })
-  await page.goto('http://art.local/')
+const paths={'/library.glb':'src/client/models/library.glb','/lantern.glb':'src/client/models/lantern.glb'}
+await studio(async (page)=>{
   await page.evaluate(async()=>{
     const T=await import('three')
     const {GLTFLoader}=await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -113,9 +103,7 @@ try {
       compressedHeight:compressed.max.y}
   })
   const {sheet,...stats}=await page.evaluate(()=>window.result)
-  await writeFile('art/library/preview.png',Buffer.from(sheet.split(',')[1],'base64'))
+  await savePng('art/library/preview.png',sheet)
   console.log(stats)
-}finally{
-  await browser.close()
-}
+}, (file)=>paths[file])
 

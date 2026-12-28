@@ -1,5 +1,5 @@
 // Start the local host UI and forward a separate, guest-only listener.
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile, rename, access } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 chdir(fileURLToPath(new URL('../', import.meta.url)))
 const version = '2026.12.2'
-const binaries = {
+const binaries: Record<string, [string, string]> = {
   'linux-x64': [
     'cloudflared-linux-amd64',
     '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2',
@@ -28,7 +28,7 @@ async function connector() {
   const dir = join(homedir(), '.cache', 'thornhold')
   await mkdir(dir, { recursive: true })
   const path = join(dir, 'cloudflared-' + version + (process.platform === 'win32' ? '.exe' : ''))
-  const digest = (data) => createHash('sha256').update(data).digest('hex')
+  const digest = (data: Buffer) => createHash('sha256').update(data).digest('hex')
   const existing = await readFile(path).catch((e) => {
     if (e.code !== 'ENOENT') throw e
   })
@@ -58,7 +58,7 @@ delete process.env.INVITE_ORIGIN
 const { openGuestPort, setInvite } = await import('../src/server/main.ts')
 const port = await openGuestPort()
 let stopping = false,
-  child
+  child: ChildProcess | undefined
 function stop() {
   stopping = true
   child?.kill()
@@ -68,7 +68,7 @@ process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
 process.on('exit', () => child?.kill())
 function connect() {
-  let origin
+  let origin: string | undefined
   child = spawn(
     executable,
     [
@@ -84,7 +84,7 @@ function connect() {
     { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true },
   )
   child.on('error', (e) => console.error('Connector error', e.message))
-  const lines = createInterface({ input: child.stderr })
+  const lines = createInterface({ input: child.stderr! })
   lines.on('line', (line) => {
     const match = line.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/)
     if (match) origin = match[0]

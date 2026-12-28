@@ -1,6 +1,4 @@
-import { chromium } from 'playwright'
-import { resolve } from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { studio, savePng } from './studio.ts'
 import { loadMap } from '../src/sim/map.ts'
 import { Terrain, rampPoint } from '../src/client/terrain.ts'
 import { maps } from '../src/shared/balance.ts'
@@ -46,16 +44,7 @@ const bases = depths.flatMap(depth => offsets.map(offset => {
 const start = rampPoint(plot, 0, 0)
 console.log({ map: world.name, plot: plot.id, bases, maxDrop, centralLane: 4.06 - 0.55 })
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-try {
-  const page = await browser.newPage()
-  await page.route('http://art.local/**', route => {
-    const file = new URL(route.request().url()).pathname
-    return file === '/' ? route.fulfill({ contentType: 'text/html', body:
-      '<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>' })
-      : route.fulfill({ path: resolve(file === '/ramp-beacon.glb' ? 'src/client/models/ramp-beacon.glb' : 'node_modules/three' + file) })
-  })
-  await page.goto('http://art.local/')
+await studio(async (page) => {
   const output = await page.evaluate(async ({ bases, heights, span, center, min, start, outward, mapName, plotId }) => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
@@ -162,7 +151,5 @@ try {
   }, { bases, heights, span, center, min, start, outward: plot.outward, mapName: world.name, plotId: plot.id })
   const { png, ...measurements } = output
   console.log(measurements)
-  await writeFile('art/ramp-beacon/preview.png', Buffer.from(png.split(',')[1], 'base64'))
-} finally {
-  await browser.close()
-}
+  await savePng('art/ramp-beacon/preview.png', png)
+}, (file) => file === '/ramp-beacon.glb' ? 'src/client/models/ramp-beacon.glb' : undefined)

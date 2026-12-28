@@ -4,8 +4,8 @@ summary: "How the server hosts games: HTTP, WebSocket, rooms, seats, reconnects,
 covers:
   - src/server/*
   - src/shared/rooms.ts
-  - tools/friends.mjs
-  - tools/private.mjs
+  - tools/friends.ts
+  - tools/private.ts
   - Dockerfile
   - compose.yaml
   - Makefile
@@ -128,9 +128,9 @@ To add a command action:
 
 ### Guest listener and public invites
 
-`tools/friends.mjs` imports `main.ts`, which starts the host listeners, then calls `openGuestPort()`. That opens a second HTTP and WebSocket server on `127.0.0.1` at a random port, with at most 96 connections. Until the tunnel is up, `setInvite('')` keeps `/ready` at 503.
+`tools/friends.ts` imports `main.ts`, which starts the host listeners, then calls `openGuestPort()`. That opens a second HTTP and WebSocket server on `127.0.0.1` at a random port, with at most 96 connections. Until the tunnel is up, `setInvite('')` keeps `/ready` at 503.
 
-1. `friends.mjs` starts `cloudflared tunnel` over HTTP/2, pointed at the guest port.
+1. `friends.ts` starts `cloudflared tunnel` over HTTP/2, pointed at the guest port.
 2. When stderr shows a `trycloudflare.com` URL and then `Registered tunnel connection`, it calls `setInvite(origin)`, which sends the origin to every room.
 3. When the tunnel closes, `setInvite('')` runs and the connector restarts after 10 s.
 
@@ -138,7 +138,7 @@ Privileges come from the accepting socket. `guest(req)` compares `req.socket.loc
 
 The client builds the invite link from the room's `invite` origin (`url` in `src/client/rooms.ts`), or from the page origin when there is none (the plain `npm start` case).
 
-`friends.mjs` pins one cloudflared version with a SHA-256 digest for `linux-x64` and `win32-x64`, and caches it in `~/.cache/thornhold` unless `CLOUDFLARED` is set. `tools/private.mjs` takes the tailnet IPv4 address from `tailscale ip -4`, sets `HOST`, `PORT` and `INVITE_ORIGIN` to that address, and imports `main.ts`. It starts no guest listener and no tunnel.
+`friends.ts` pins one cloudflared version with a SHA-256 digest for `linux-x64` and `win32-x64`, and caches it in `~/.cache/thornhold` unless `CLOUDFLARED` is set. `tools/private.ts` takes the tailnet IPv4 address from `tailscale ip -4`, sets `HOST`, `PORT` and `INVITE_ORIGIN` to that address, and imports `main.ts`. It starts no guest listener and no tunnel.
 
 ## Docker
 
@@ -146,11 +146,11 @@ The client builds the invite link from the room's `invite` origin (`url` in `src
 |---|---|
 | `build` | `npm ci`, `npm run build` (which runs `npm run check` and `vite build --outDir dist-room`), then `npm prune --omit=dev`. |
 | `local` | Runtime: `package.json`, `node_modules`, `dist-room`, `maps`, `src/shared`, `src/sim`, `src/server`. `HOST=0.0.0.0`, `PORT=5173`. Runs `src/server/main.ts`. No tunnel. |
-| `friends` | `local`, plus the pinned cloudflared binary from the `connector` image and `tools/friends.mjs`. Runs `tools/friends.mjs --container`. |
+| `friends` | `local`, plus the pinned cloudflared binary from the `connector` image and `tools/friends.ts`. Runs `tools/friends.ts --container`. |
 
 - `compose.yaml` builds `${FVG_MODE:-friends}`, publishes `127.0.0.1:${FVG_PORT:-5181}` to 5173, and sets `init: true` and `restart: "no"`, so neither a crash nor opening Docker Desktop starts it again. Its health check fetches `/ready` with a 60 s start period.
 - `Makefile`: `make` runs `friends`. `make local` sets `FVG_MODE=local`. Both run `docker compose up --build` in the foreground: logs show in the terminal and Ctrl+C stops the container. `compose.yaml` sets `PLAY_URL` so the server logs the host's link, not its address inside the container (`0.0.0.0:5173`).
-- `.dockerignore` keeps only `src`, `maps`, `index.html`, `package*.json`, `tsconfig.json` and `tools/friends.mjs`. So `test/` is absent during the build's `npm run check`. I did not run a Docker build to confirm it passes.
+- `.dockerignore` keeps only `src`, `maps`, `index.html`, `package*.json`, `tsconfig.json` and `tools/friends.ts`. So `test/` is absent during the build's `npm run check`. I did not run a Docker build to confirm it passes.
 - The server never imports `src/client/` (checked by grep), which is why `local` copies only server runtime folders.
 - `src/sim/map.ts` reads maps relative to the working directory. Every entry point therefore starts in the app root.
 - `node:22-slim` is a floating tag, and `package.json` requires Node `>=22.18`. I did not check which version the image gets.
@@ -159,14 +159,14 @@ The client builds the invite link from the room's `invite` origin (`url` in `src
 
 | Variable | Read in | Default | Purpose |
 |---|---|---|---|
-| `PORT` | `main.ts` (`port`), `friends.mjs`, `private.mjs` | `5173` (`5180` in the tools) | Port for each host listener |
-| `HOST` | `main.ts` (listen loop), `friends.mjs`, `private.mjs` | `127.0.0.1` | Comma-separated bind addresses. `friends.mjs` uses `0.0.0.0` with `--container`. |
-| `INVITE_ORIGIN` | `main.ts` (`Rooms` constructor), `private.mjs` | unset | Origin used for invites and `/ready`. Unset means no invite service. `friends.mjs` deletes it, and the tunnel sets the invite at runtime. |
+| `PORT` | `main.ts` (`port`), `friends.ts`, `private.ts` | `5173` (`5180` in the tools) | Port for each host listener |
+| `HOST` | `main.ts` (listen loop), `friends.ts`, `private.ts` | `127.0.0.1` | Comma-separated bind addresses. `friends.ts` uses `0.0.0.0` with `--container`. |
+| `INVITE_ORIGIN` | `main.ts` (`Rooms` constructor), `private.ts` | unset | Origin used for invites and `/ready`. Unset means no invite service. `friends.ts` deletes it, and the tunnel sets the invite at runtime. |
 | `PLAY_URL` | `main.ts` (listen loop) | `http://<host>:<port>` | Play link to log. `compose.yaml` sets it to the published port. |
-| `CLIENT_DIST` | `main.ts` (`handle`), `friends.mjs` | `dist-room` | Folder with the built client |
-| `CLOUDFLARED` | `friends.mjs` (`connector`) | downloaded binary | Path to a cloudflared executable |
+| `CLIENT_DIST` | `main.ts` (`handle`), `friends.ts` | `dist-room` | Folder with the built client |
+| `CLOUDFLARED` | `friends.ts` (`connector`) | downloaded binary | Path to a cloudflared executable |
 
-Compose and Make read `FVG_MODE` and `FVG_PORT`, not the server. Flags: `--dev` (`main.ts`) and `--container` (`friends.mjs`).
+Compose and Make read `FVG_MODE` and `FVG_PORT`, not the server. Flags: `--dev` (`main.ts`) and `--container` (`friends.ts`).
 
 ## Invariants and contracts
 

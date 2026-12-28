@@ -1,37 +1,16 @@
-import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({ args: ['--disable-webgl'] })
-const origin = process.env.URL || 'http://127.0.0.1:5173/'
-const errors = []
-async function player(name, role = 'Gnome', link = origin) {
-  const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
-  await context.addInitScript(() => {
-    const Native = window.WebSocket
-    window.WebSocket = class extends Native {
-      constructor(...args) {
-        super(...args)
-        window.testSocket = this
-      }
-    }
-  })
-  const p = await context.newPage()
-  p.setDefaultTimeout(15000)
-  p.on('pageerror', (err) => errors.push(String(err)))
-  await p.goto(link)
-  if (link === origin) await p.click('#multi-tab')
-  await p.fill('#nickname', name)
-  await p.selectOption('#preference', role)
-  return p
-}
-async function shot(page, id) {
-  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/' + id + '.png' })
-}
-async function say(p, text) {
+import type { Page } from 'playwright'
+import { launchPlain } from './chromium.ts'
+import { origin, player, shot, type TestWindow } from './suite.ts'
+type MultiWindow = TestWindow & { oldSocket?: WebSocket }
+const browser = await launchPlain(['--disable-webgl'])
+const errors: string[] = []
+async function say(p: Page, text: string) {
   await p.fill('#message', text)
   await p.press('#message', 'Enter')
 }
 try {
-  const host = await player('Aster')
+  const host = await player(browser, errors, 'Aster')
   await shot(host, 'room-entry')
   await host.click('#create')
   await host.waitForSelector('#lobby')
@@ -51,7 +30,7 @@ try {
   await host.uncheck('#fill')
   await host.waitForSelector('#launch:disabled')
   const publicLink = link.hostname.endsWith('.trycloudflare.com')
-  const guest = await player('Fern <b>', 'Gnome', publicLink ? link.href : origin)
+  const guest = await player(browser, errors, 'Fern <b>', 'Gnome', publicLink ? link.href : origin)
   if (publicLink) {
     assert.equal(link.protocol, 'https:')
     assert.equal(await guest.inputValue('#code'), code)
@@ -65,7 +44,7 @@ try {
   await guest.selectOption('#assist', 'Ward')
   await guest.selectOption('#dash', 'Fleet')
   await guest.waitForSelector('#dash:has(option:checked[value="Fleet"])')
-  const hunter = await player('Ember', 'Either', link.href)
+  const hunter = await player(browser, errors, 'Ember', 'Either', link.href)
   assert.equal(await hunter.inputValue('#code'), code)
   await hunter.click('#join')
   await hunter.click('#choices button:has-text("Fiend")')
@@ -100,17 +79,20 @@ try {
   await hunter.keyboard.press('Enter')
   await say(hunter, 'My plan')
   await hunter.waitForSelector('#top .unread')
-  assert.doesNotMatch(await hunter.textContent('#lines'), /Build here/)
+  assert.doesNotMatch(String(await hunter.textContent('#lines')), /Build here/)
   await guest.evaluate(() => {
-    window.oldSocket = window.testSocket
-    window.testSocket.close()
+    const w = window as MultiWindow
+    w.oldSocket = w.testSocket
+    w.testSocket!.close()
   })
-  await guest.waitForFunction(
-    () =>
-      window.testSocket !== window.oldSocket &&
-      window.testSocket.readyState === 1 &&
-      document.getElementById('connection').hidden,
-  )
+  await guest.waitForFunction(() => {
+    const w = window as MultiWindow
+    return (
+      w.testSocket !== w.oldSocket &&
+      w.testSocket!.readyState === 1 &&
+      document.getElementById('connection')!.hidden
+    )
+  })
   await guest.waitForSelector('#deck:has-text("Ward")')
   await guest.reload()
   await guest.waitForSelector('#game #top button')
