@@ -69,7 +69,50 @@ Then run the plugin's `sfx.py` with `~/.music-skill/venv/bin/python`, `--music-s
 3. **Render** into `audio-source/sfx/render_N` (ignored by git). Read the flags and traits, and fix what is off.
 4. **The user listens.** You can't hear. Give them the path of `audition.html` and wait for their keep, change or drop. Never say a sound is good. Repeat until they keep it.
 5. **Export** with `--target web --formats wav`, and copy only the kept files into `src/client/sounds/` as `cue_NN.wav`. Every player downloads all of them at the start, so keep a cue under about 150 KB, and use MP3 for anything longer than 3 seconds.
-6. **Wire it** (next section), then run `npm run verify`.
+6. **Wire it** (see "Every place a new cue touches"), then run `npm run verify`.
+
+## What we learned
+
+From the Recall dig and climb (`audio-source/sfx/fiend_recall.py`), the first spell sounds the user approved. Copy that script for the next spell.
+
+**Time the sound to the animation first.** Find the drawing's constants in `src/client/consts.ts` (for Recall, `DIG`) and put every hit on them, as named times at the top of the script. The user asked for four swipes, but the game draws three digs, and three is what shipped. Tell the user about such a mismatch before you build. A spell with a start and an end on screen gets two cues, one for each.
+
+**Let the material lead, not the creature.** The user chose the version without a growl, then asked for more dirt and sand. Ask what the thing touches (dirt, wood, rope, stone) and make that the loudest group. The creature shows in weight, rhythm and pitch.
+
+**Build one hit from these parts, all peaking on the same moment:**
+
+| Part | Recall's version |
+|---|---|
+| Bite, 10 to 40 ms | ElevenLabs claws, low-passed at 3 kHz, about as loud as the dirt step |
+| Body | a dirt footstep, a gravel step and a boot in soil, each pitched down 300 to 900 cents |
+| Drag, about 0.2 s | a wheel throwing gravel, band-passed |
+| Loose grains | `sand()` in the script: 30 to 110 noise ticks of 4 to 12 ms that thin out |
+| Weight | `thump`, kept well under the rest |
+
+Repeated hits must grow: each one lower, longer and 1 to 3 dB louder. End with the material settling.
+
+**Traps in making it:**
+
+- **The first draft is too boomy.** Drafts came out with a centroid near 250 to 360 Hz. The approved sounds sit near 700 Hz, with about 30 to 40% of their energy in the low band (`check render_N --traits`). Cut the thumps and boots before you add treble.
+- **You can't hear, so read the shape.** Print the level every 20 ms and each layer's `peak_db` from `resolved.json`. Hits should stand about 10 dB above the gaps between them. A layer more than 15 dB under the loudest does nothing: raise it or delete it.
+- **Library recordings hide things.** The gravel wheel has an engine under it, so band-pass it. A boot step longer than 0.1 s can bring in the next step. Look with `samples --events` and `--map` before you use one.
+- **The library has no digging, shovel, sand or rubble.** Search for steps, gravel, soil and tearing instead.
+- **ElevenLabs gave one clean hit for a prompt that asked for many.** That is the better result: place it with `lands()`, alternate two takes, and lower each one a bit more. A 1.5 s request held about 0.2 s of claws.
+- **The `click` flag** on a late sand grain is expected. Anywhere else, fix it.
+- **Add new sounds after the old ones** in a script that uses a seeded `rng`, or the old ones change. Compare the exported WAV with the shipped one using `cmp`.
+
+**Working with the user:**
+
+- Put two to four versions on one page, each different in one way (with or without a growl, recordings or ElevenLabs). They pick fast and say what is missing.
+- Give the Windows path from `wslpath -w` for `audition.html`, and the folder with the WAV files. Add a `flows` entry for sounds that play in a row.
+- Keep the last render they heard until they choose.
+
+**Wiring a cast** (see the Recall loop in `listen()`):
+
+- Play the first cue on a new `cast`, and the second on a fresh result (`arrival` for Recall). Skip a cast that began before the unit came into view.
+- Keep the function that `play()` returns, and call it when the cast ends without its result, so an interrupted spell goes quiet. A stun or boarding a cart interrupts a cast. A move order does not.
+- Take the spell out of the generic `magic` cue in `listen()` once it has its own sound.
+- Two casts at once need a stop function each, kept by unit id.
 
 ## Every place a new cue touches
 
