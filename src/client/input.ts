@@ -1,0 +1,190 @@
+import { landscape } from './art.ts'
+import { DOUBLE_CLICK_MS, DRAG_PIXELS } from './consts.ts'
+import { el, dialog } from './dom.ts'
+import { act, cancel, cart, hud, move, selectGroup, sendGroup } from './actions.ts'
+import { send } from './connection.ts'
+import { hotkeys, plans } from './shop.ts'
+import { boxed, nextSelection, sameType } from './selection.ts'
+import { builder, cartSelected, dead, grouped, ui } from './state.ts'
+import { isBuilding } from '../shared/balance.ts'
+import { hunter, type Kind } from '../shared/model.ts'
+
+// The last plain click: where, when, and the thing it meant, for a double-click
+let lastClick: { x: number; y: number; time: number; id: number } | undefined
+function mapClick(e: PointerEvent) {
+  const { board } = ui
+  const r = el('mini').getBoundingClientRect()
+  const pt = {
+    x: ((e.clientX - r.left) * board.w.w) / r.width,
+    y: ((e.clientY - r.top) * board.w.h) / r.height,
+  }
+  if (e.button === 2) cartSelected() ? cart('drive', { x: Math.floor(pt.x), y: Math.floor(pt.y) }) : move(pt)
+  else if (board.skill === 'Long Blink' || board.skill === 'Scan') {
+    send('spell', { key: board.skill, x: Math.floor(pt.x), y: Math.floor(pt.y) })
+    cancel()
+  } else board.focus(pt)
+}
+export function listenInput() {
+  document.addEventListener('click', (event) => {
+    const id = (event.target as Element).closest('button')?.dataset.act
+    if (id) act(id)
+  })
+  document.addEventListener('pointerdown', (e) => (ui.holding = !!(e.target as Element).closest('button')))
+  window.addEventListener('pointerup', () => (ui.holding = false))
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault()
+    const id = (e.target as Element).closest('button')?.dataset.act
+    if (id?.startsWith('pick:')) act(id.replace('pick', 'drop'))
+  })
+  window.onresize = () =>
+    ui.board && el('menu').hidden ? ui.board.resize() : landscape(el('vista') as HTMLCanvasElement)
+  window.onblur = () => {
+    if (ui.board) ui.board.drag = undefined
+    ui.board?.keys.clear()
+    ui.holding = false
+  }
+  window.onkeyup = (e) => ui.board?.keys.delete(e.key)
+  window.onkeydown = (e) => {
+    const { s, board, multi } = ui
+    if (!s || !el('menu').hidden || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (multi.playing && e.key === 'Enter') {
+      e.preventDefault()
+      if (!e.repeat) act('chat')
+      return
+    }
+    if (multi.playing && e.key === 'Escape' && !el('team-chat').hidden) {
+      multi.chat(false)
+      return
+    }
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      board.keys.add(e.key)
+      return
+    }
+    if (e.repeat) return
+    const k = e.key.toLowerCase(),
+      i = hotkeys.indexOf(k),
+      j = 'qwer'.indexOf(k)
+    if (ui.panel === 'build' && i >= 0) act(plans[i] === 'Shaft' ? 'shafts' : 'place:' + plans[i])
+    else if (j >= 0 && s.spells[j]) act('spell:' + s.spells[j])
+    else if (k === ' ') {
+      e.preventDefault()
+      act('center')
+    } else if (k === 'escape') act(ui.panel || board.build || board.skill ? 'cancel' : 'menu')
+    else if (k === 'p') act('pause')
+    else if (k === 'j' && cartSelected()) act('jump')
+    else if (k === 'b' && builder()) act('build')
+    else if (k === 'b' && s.hunter && !dead()) act('shop')
+    else if (k === 'x') act('sell')
+    else if (k === 'u') act('upgrade')
+    else if (k === 's') cartSelected() ? cart('stop') : send('stop')
+  }
+  const overlay = el('overlay')
+  overlay.onpointermove = (e) => {
+    const { board } = ui
+    board.pointer = { x: e.clientX, y: e.clientY }
+    if (e.buttons === 4)
+      board.focus({
+        x: board.cam.x - e.movementX / board.zoom,
+        y: board.cam.y - e.movementY / (board.zoom * 0.824),
+      })
+  }
+  overlay.onwheel = (e) => {
+    const { board } = ui
+    board.zoom = Math.max(10, Math.min(65, board.zoom * Math.exp(-e.deltaY * 0.001)))
+  }
+  overlay.onpointerdown = (e) => {
+    const { s, board, multi } = ui
+    if (multi.playing) multi.chat(false)
+    if (e.button === 1 || s.winner) return
+    const x = e.clientX,
+      y = e.clientY
+    board.pointer = { x, y }
+    const tile = board.tile(x, y),
+      under = board.under(board.pointer),
+      // A hunter can always attack a Gnome he sees behind a building.
+      obj = (s.hunter && under.find((u) => u.kind === 'Gnome')) || under[0]
+    if (e.button === 2) {
+      board.drag = undefined
+      if (!s.speed) return
+      if (board.skill || board.build || (ui.panel && ui.panel !== 'shop')) {
+        cancel()
+        hud()
+        return
+      }
+      const own = (kind: Kind) => grouped().filter((b) => b.owner === s.me && b.kind === kind)
+      const wagons = own('Cart'), diggers = own('Mole'), fighters = own('Sellsword'), at = { x: tile.x, y: tile.y }
+      sendGroup('cart', wagons, { key: 'drive', ...at })
+      sendGroup('mine', diggers, at)
+      sendGroup('send', fighters, at)
+      if (wagons.length + diggers.length + fighters.length && !board.group.includes(s.me)) return hud()
+      if (obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && isBuilding(obj.kind))))
+        send('target', { id: obj.id })
+      else move(board.tile(x, y, s.hunter ? 2 : 1))
+    } else if (board.build) {
+      if (!s.speed) return
+      const b = board.ghost()
+      send('build', { key: board.build, tier: board.tier, x: b.x, y: b.y })
+      if (!e.shiftKey) cancel()
+    } else if (board.skill) {
+      if (!s.speed) return
+      if (board.skill === 'Jump') cart('jump', tile)
+      else {
+        const kind = board.preview!.target,
+          target = kind === 'Ground' ? undefined : board.aimed()
+        // A miss keeps the spell aimed.
+        if (kind !== 'Ground' && !target) return
+        send('spell', { key: board.skill, id: target?.id, ...(board.skill === 'Barrier' ? board.ghost() : tile) })
+      }
+      cancel()
+    } else {
+      // A left press selects on release: a click takes one thing, a drag a box.
+      board.drag = { x, y }
+      overlay.setPointerCapture(e.pointerId)
+      return
+    }
+    hud()
+  }
+  overlay.onpointercancel = () => (ui.board.drag = undefined)
+  overlay.onpointerup = (e) => {
+    const { s, board } = ui
+    if (e.button || !board.drag) return
+    const at = { x: e.clientX, y: e.clientY },
+      from = board.drag
+    board.pointer = at
+    const box = board.boxing()
+    board.drag = undefined
+    if (s.winner) return
+    const before = lastClick,
+      time = performance.now()
+    lastClick = undefined
+    const twin =
+      !box && before && time - before.time < DOUBLE_CLICK_MS && Math.hypot(at.x - before.x, at.y - before.y) <= DRAG_PIXELS
+        ? s.units.find((a) => a.id === before.id && a.owner === s.me && !a.ghost)
+        : undefined
+    if (box) {
+      const found = boxed(board.under(from, at), s.me)
+      if (found.length) selectGroup(found)
+    } else if (twin) selectGroup(sameType(s.units, twin))
+    else {
+      cancel()
+      const tile = board.tile(at.x, at.y),
+        under = board.under(at)
+      const tileType = board.w.rows[tile.y]?.[tile.x]
+      const current = ui.inspectionOpen && !ui.inspectedTile ? board.selected : undefined
+      const next = nextSelection(under, current)
+      // The first click of a double-click may cycle past the selected thing the player means.
+      const meant = under.find((a) => a.id === current) ?? next
+      if (meant) lastClick = { ...at, time, id: meant.id }
+      ui.inspectionOpen = !!next || tileType === '$' || tileType === '*'
+      ui.inspectedTile = !next && (tileType === '$' || tileType === '*') ? { x: tile.x, y: tile.y } : undefined
+      board.selected = next?.id ?? s.riding ?? s.me
+      if (next?.id === s.me) board.follow = s.me
+    }
+    hud()
+  }
+  el('mini').onpointerdown = mapClick
+  el('mini').onpointermove = (e) => {
+    if (e.buttons === 1) mapClick(e)
+  }
+}

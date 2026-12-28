@@ -39,7 +39,7 @@
       // ?sheet=<slug> draws four fixed views for tools/shoot-asset.ts, with &clip=<name> four moments
       // of a clip, or with &close two large views, front and back. &show=<n> picks the numbered nodes, see `show`.
       const sheet = query.get('sheet')
-      const GAME_TILT = Math.asin(0.824) // `tilt` in src/client/board.ts
+      const GAME_TILT = Math.asin(0.824) // `tilt` in src/client/paint.ts
       const VIEWS = { Front: [0, 0.07], Side: [90, 0.07], Back: [180, 0.07], Diagonal: [38, 0.5], 'Back diagonal': [218, 0.5], Game: [0, GAME_TILT] }
 
       const render = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })

@@ -1,0 +1,74 @@
+import { distance, mid, type BuildingHit, type Snapshot } from '../shared/model.ts'
+import { ctx } from './paint.ts'
+import type { Board } from './board.ts'
+
+// Floating damage and event numbers. They live on one Board, so a new map starts empty.
+export class Numbers {
+  numbers: (BuildingHit & { born: number })[] = []
+  eventNumbers: { id: number; x: number; y: number; t: number; label: string; kind: string; born: number }[] = []
+  private seenEvents = new Set<number>()
+  // Queues the hits and events that are new since the previous snapshot.
+  impacts(previous: Snapshot | undefined, s: Snapshot) {
+    if (!previous || s.t < previous.t) {
+      this.numbers = []
+      this.eventNumbers = []
+      this.seenEvents.clear()
+      return
+    }
+    const born = performance.now()
+    for (const hit of s.hits) if (hit.t > previous.t && !s.events.some(
+      (event) => event.kind === 'damage' && event.t === hit.t && Math.hypot(event.x - hit.x, event.y - hit.y) < 0.05,
+    )) this.numbers.push({ ...hit, born })
+    for (const event of s.events) {
+      if (!this.seenEvents.has(event.id) && event.t >= previous.t - 0.1)
+        this.eventNumbers.push({ ...event, label: event.text, born })
+      this.seenEvents.add(event.id)
+    }
+    if (this.seenEvents.size > 2000) this.seenEvents = new Set(s.events.map((event) => event.id))
+  }
+  // Floats each number up and fades it out, stacking the ones that land on the same spot.
+  draw(board: Board, now: number) {
+    if (!this.numbers.length && !this.eventNumbers.length) return
+    this.numbers = this.numbers.filter((n) => now - n.born < 1800)
+    this.eventNumbers = this.eventNumbers.filter((n) => now - n.born < 1800)
+    const heights = new Map<number, number>()
+    ctx.save()
+    ctx.textAlign = 'center'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 4
+    for (let i = this.numbers.length - 1; i >= 0; i--) {
+      const n = this.numbers[i],
+        age = Math.max(0, now - n.born) / 1800
+      const pt = board.screen(n)
+      const y = Math.min(pt.y - n.lift * board.zoom - 23 - age * 72, (heights.get(n.id) ?? Infinity) - 23)
+      heights.set(n.id, y)
+      const value = n.amount >= 10 ? Math.round(n.amount) : Number(n.amount.toFixed(1)) || '<0.1'
+      const label = '−' + value
+      const stackHeight = pt.y - n.lift * board.zoom - y
+      if (stackHeight > 130) continue
+      ctx.globalAlpha = Math.min(1, (1 - age) * 3.25, (130 - stackHeight) / 40)
+      ctx.font = 'bold ' + Math.round(18 + 5 * Math.max(0, 1 - age * 7)) + 'px system-ui'
+      ctx.strokeStyle = '#2d100e'
+      ctx.fillStyle = age < 0.13 ? '#fff2bb' : '#ff9672'
+      ctx.strokeText(label, pt.x, y)
+      ctx.fillText(label, pt.x, y)
+    }
+    const eventStacks = new Map<string, number>()
+    for (let i = this.eventNumbers.length - 1; i >= 0; i--) {
+      const n = this.eventNumbers[i], age = Math.max(0, now - n.born) / 1800, pt = board.screen(n)
+      const cell = Math.round(n.x * 2) + ':' + Math.round(n.y * 2)
+      const stack = eventStacks.get(cell) ?? 0
+      eventStacks.set(cell, stack + 1)
+      const unit = board.state?.units.find((a) => distance(mid(a), n) < 1.5)
+      const top = unit ? Math.max(unit.size * 0.65, board.models.top(unit.id) * 0.8) * board.zoom : 24
+      const y = pt.y - top - 22 - age * 58 - stack * 19
+      ctx.globalAlpha = Math.min(1, (1 - age) * 2.8)
+      ctx.font = 'bold 15px system-ui'
+      ctx.strokeStyle = '#172027'
+      ctx.fillStyle = n.kind === 'heal' ? '#9affbf' : n.kind === 'buy' || n.kind === 'sell' || n.kind === 'bounty' ? '#ffe18a' : '#ffae91'
+      ctx.strokeText(n.label, pt.x, y)
+      ctx.fillText(n.label, pt.x, y)
+    }
+    ctx.restore()
+  }
+}
