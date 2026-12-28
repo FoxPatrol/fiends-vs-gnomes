@@ -14,6 +14,7 @@ export const TEXT = {
     keepGnome: 'Keep at least one other Gnome alive',
     houndSlotsFull: 'Hound slots full',
     houndSlotsTaken: 'All Hound slots are taken',
+    destroyed: (kind: string) => kind + ' destroyed!',
     eliminated: (bounty: number) => 'Gnome eliminated · +' + bounty + ' gold',
     selectFiend: 'Select the visible Fiend within 6 tiles',
     fiendImmune: 'Fiend is immune',

@@ -77,7 +77,7 @@ Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or 
 
 `view` also fills in derived fields for each visible unit: `attackDamage`, `attackRate`, `armor`, `moveSpeed`, `regenRate`, `incomeRate` and `incomePenalty`. A visible Hound also carries `items`, his equipment, so every player who sees him can draw and read it. These exist only in snapshots and are never stored on entities. The Fiend's equipment travels apart, in `fiendItems`: every other player gets it, but only while they can see him. Hounds always can, he is their ally.
 
-`Player.tell(msg, t)` sets the seat's `message` for 3 seconds and also stamps `refused` with `t`, unless the message is news (`news = true`, such as "under attack!" or a bounty). `Game.view` sends `refused` on the seat's own snapshot, so the client plays the error cue once per refusal.
+`Player.tell(msg, t)` sets the seat's `message` for 3 seconds and also stamps `refused` with `t`, unless the message is news (`news = true`, such as "destroyed!" or a bounty). `Game.view` sends `refused` on the seat's own snapshot, so the client plays the error cue once per refusal.
 
 ## Movement
 

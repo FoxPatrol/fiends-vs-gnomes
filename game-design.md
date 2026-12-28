@@ -227,7 +227,7 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 | Alt + click | Ping for allies |
 | Enter | Team chat |
 
-Screen layout: resources and match clock on top, minimap bottom-left, selection and actions bottom-centre, teammates on the right. Clear warnings (sound and minimap flash) when your building is attacked.
+Screen layout: resources and match clock on top, minimap bottom-left, selection and actions bottom-centre, teammates on the right. No warning text or sound when you are attacked; the hit shows in the world and as a minimap flash.
 
 Accessibility: all sides and states are told apart by shape and icon, not colour alone; volume slider; key hints on every button.
 

@@ -736,9 +736,10 @@ export class Game {
           lift: b.size * 0.43 + (b.kind === 'Tower' ? 1.72 : 1.04),
         })
       p.credit(loss)
-      if (!b.hp) this.rubble.push({ x: b.x, y: b.y, size: b.size, until: this.t + rebuildDelay })
-      const owner = this.players[b.owner]
-      owner.tell(b.kind + (b.hp ? ' under attack!' : ' destroyed!'), this.t, true)
+      if (!b.hp) {
+        this.rubble.push({ x: b.x, y: b.y, size: b.size, until: this.t + rebuildDelay })
+        this.players[b.owner].tell(TEXT.game.destroyed(b.kind), this.t, true)
+      }
     }
   }
   moveSpeed(p: Player) {

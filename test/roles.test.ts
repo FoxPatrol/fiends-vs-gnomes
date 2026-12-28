@@ -261,7 +261,11 @@ test('A refused order stamps refused for that seat only, and news does not', () 
   assert.equal(g.view(q.id).refused, 0)
   Object.assign(q.unit, q.plot.stand)
   g.command(q, { action: 'build', key: 'Wall', ...q.plot.gate })
-  g.hurt(r, g.own(q, 'Wall')[0], 1)
-  assert.match(g.view(q.id).message, /under attack!$/)
+  const wall = g.own(q, 'Wall')[0]
+  const before = g.view(q.id).message
+  g.hurt(r, wall, 1)
+  assert.equal(g.view(q.id).message, before)
+  g.hurt(r, wall, 1e6)
+  assert.equal(g.view(q.id).message, 'Wall destroyed!')
   assert.equal(g.view(q.id).refused, 0)
 })

@@ -1,7 +1,6 @@
 import { start } from '../shared/balance.ts'
 import { distance, mid, type Snapshot, type Point } from '../shared/model.ts'
 import {
-  ALARM_GAP,
   BREAK_GAP,
   CLAW_GAP,
   ERROR_GAP,
@@ -14,7 +13,7 @@ import {
 } from './consts.ts'
 
 // Files are named cue.ext or cue_NN.ext; the _NN suffix makes a variant of the same cue
-const urls = import.meta.glob(['./sounds/*.{mp3,wav}', '!./sounds/strike.mp3', '!./sounds/gate.mp3'], {
+const urls = import.meta.glob(['./sounds/*.{mp3,wav}', '!./sounds/strike.mp3', '!./sounds/gate.mp3', '!./sounds/horn.mp3', '!./sounds/alarm_01.wav'], {
   eager: true,
   query: '?url',
   import: 'default',
@@ -22,12 +21,10 @@ const urls = import.meta.glob(['./sounds/*.{mp3,wav}', '!./sounds/strike.mp3', '
 const gains = {
   build: 0.62,
   bolt: 0.45,
-  horn: 0.78,
   spirit: 1,
   magic: 0.7,
   gold: 0.6,
   cart: 0.7,
-  alarm: PACK_GAIN,
   hunt_start: PACK_GAIN,
   win: PACK_GAIN,
   lose: PACK_GAIN,
@@ -129,14 +126,11 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     play('spirit')
   if (last.t < start && s.t >= start) play('hunt_start')
   if (s.riding !== last.riding) play('cart', 0.6)
-  const fresh = s.hits.filter((hit) => hit.t > last.t)
-  const near = fresh.filter((hit) => distance(hit, cam) < HEARING_RANGE)
-  const owner = (id: number) => (s.units.find((b) => b.id === id) ?? last.units.find((b) => b.id === id))?.owner
+  const near = s.hits.filter((hit) => hit.t > last.t && distance(hit, cam) < HEARING_RANGE)
   if (near.length) play('claw_hit', CLAW_GAP)
   // A hit building that left the snapshot was destroyed; demolition makes no hit
   if (near.some((hit) => last.units.some((b) => b.id === hit.id) && !s.units.some((b) => b.id === hit.id)))
     play('building_break', BREAK_GAP)
-  if (!s.hunter && fresh.some((hit) => owner(hit.id) === s.me)) play('alarm', ALARM_GAP)
   for (const shot of s.shots)
     if (shot.t > last.t && distance(shot.b, cam) < HEARING_RANGE) {
       if (shot.hunt) play('claw_hit', CLAW_GAP)
@@ -148,8 +142,6 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
           SHOT_GAP,
         )
     }
-  if (s.units.some((a) => a.owner === s.me && a.hit > last.t && !fresh.some((hit) => hit.id === a.id)))
-    play('horn', 8, 1.15)
   if (
     s.units.some((a) => {
       const prev = last.units.find((b) => b.id === a.id)

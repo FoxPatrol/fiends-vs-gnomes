@@ -402,8 +402,7 @@ function objective() {
   if (board.skill || board.build)
     return 'Left-click to place ' + (board.skill || board.build) + ' · Right-click to cancel'
   if (s.riding && !cartSelected()) return btn('cart:exit', 'Leave cart') + ' You are riding in a cart.'
-  const hit = s.units.find((a) => a.owner === s.me && s.t - a.hit < 4)
-  return hit ? btn('focus:' + hit.id, hit.kind + ' under attack!') : ''
+  return ''
 }
 function abilityBar() {
   return s.spells
@@ -739,7 +738,7 @@ function hud() {
       '</div>',
   )
   update('objective', s.speed ? objective() : 'Paused ' + btn('pause', 'Resume'))
-  update('notice', s.message.endsWith('under attack!') ? '' : s.message)
+  update('notice', s.message)
   update('deck', deck())
   const inspect = inspection()
   el('inspect').hidden = !inspect
@@ -947,10 +946,6 @@ function act(id: string) {
       board.follow = true
       board.cam = mid(hero() || board.w.pit)
     }
-  }
-  if (action === 'focus') {
-    const target = s.units.find((a) => a.id === +key)
-    if (target) board.focus(mid(target))
   }
   if (action === 'cancel') cancel(true)
   if (action === 'inspect') {
