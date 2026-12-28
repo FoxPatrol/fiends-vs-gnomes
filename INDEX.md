@@ -4,6 +4,7 @@ Map of the project's docs. Start here when you need to know how something works,
 
 | Doc | What it answers |
 |---|---|
+| [docs/recipes.md](docs/recipes.md) | Which files to touch, in order, to add a spell, building, item, command action or snapshot field |
 | [docs/simulation.md](docs/simulation.md) | How a match is simulated: ticks, commands, movement, combat, economy, vision, bots and shared balance data |
 | [docs/rendering.md](docs/rendering.md) | How the 3D board draws snapshots: models, animation, terrain, fog, effects and placement previews |
 | [docs/client-ui.md](docs/client-ui.md) | How the solo menu, HUD, input and styling work in the browser |
