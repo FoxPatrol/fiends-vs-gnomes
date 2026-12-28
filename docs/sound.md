@@ -15,6 +15,14 @@ covers:
 
 `src/client/sound.ts` plays every cue by comparing the last two snapshots, so a sound never reveals more than the player may see.
 
+## Invariants and contracts
+
+- `thornhold-volume` and `thornhold-music` in `localStorage` hold the volumes. Renaming them drops saved settings.
+
+## Gotchas
+
+- **Trap:** `tools/roles.ts` asserts the exact number of sound files, see [testing.md](testing.md).
+
 ## How it works
 
 - Cues are the `gains` keys: build, bolt, spirit, magic, gold, cart, and the pack cues hunt_start, win, lose, claw_hit, building_break, tower_shot, upgrade_done, stun and error. Files are loaded by `import.meta.glob` from `src/client/sounds/`, as mp3 or wav. A file's cue is its name without extension and without a trailing `_NN`, so `claw_hit_03.wav` is a variant of `claw_hit`. `activate()` loads every variant and `play()` picks one at random. `audio-source/sfx/build.py` still makes an `alarm` sound, the removed attack warning: don't copy it in. `glade.mp3` is the looping music bed, not a cue.
@@ -34,18 +42,9 @@ To add a cue: a file in `src/client/sounds/` named `cue.mp3` or `cue_NN.wav` (th
 |---|---|
 | `src/client/sound.ts::activate`, `play`, `listen` | Audio context, cue playback and snapshot-driven cues |
 
-## Invariants and contracts
-
-- `thornhold-volume` and `thornhold-music` in `localStorage` hold the volumes. Renaming them drops saved settings.
-
-## Gotchas
-
-- **Trap:** `tools/roles.ts` asserts the exact number of sound files, see [testing.md](testing.md).
-
 ## Decisions
 
 None yet.
-
 
 ## Related
 

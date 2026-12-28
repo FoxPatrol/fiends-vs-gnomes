@@ -14,6 +14,17 @@ covers:
 
 `Multiplayer` in `src/client/rooms.ts` owns the room socket, the lobby screen, the chat and the seat ticket. It hands every game message to `receiveGame`, so a room match and a solo match share one HUD. The server side is in [server-and-rooms.md](server-and-rooms.md).
 
+## Invariants and contracts
+
+- These storage keys are a contract. Renaming one silently drops saved state: `thornhold-name`, `thornhold-active`, `thornhold-last`, `seat-<code>` and the session key `room-message`.
+- Names and chat are text, never HTML. See [Escaping](#escaping-and-innerhtml).
+
+## Gotchas
+
+- **By design:** an `error` during a reconnect forgets the seat (`Multiplayer.receive`). The server answers a failed `resume` only when the room or seat no longer exists. A dropped socket sends no `error`, so it keeps retrying.
+- **Trap:** the reconnect delay resets only on a `ticket` message, not on any successful message.
+- **Trap:** `localStorage` tokens are shared by all tabs in one browser. When a second tab resumes the same seat, the server sends `left` to the first tab (`src/server/rooms.ts`, the `left` sends), and that tab goes back to `/`. The message text suggests this is intended, so two tabs cannot hold one seat.
+
 ## How it works
 
 ### Lobby, tickets and reconnect
@@ -53,17 +64,6 @@ Names and chat are untrusted. The rules below keep them safe.
 |---|---|
 | `src/client/rooms.ts::Multiplayer` | Room socket, tickets, reconnect, lobby and chat |
 | `src/client/rooms.ts::escapeName` | Text escaping for `innerHTML` text positions |
-
-## Invariants and contracts
-
-- These storage keys are a contract. Renaming one silently drops saved state: `thornhold-name`, `thornhold-active`, `thornhold-last`, `seat-<code>` and the session key `room-message`.
-- Names and chat are text, never HTML. See [Escaping](#escaping-and-innerhtml).
-
-## Gotchas
-
-- **By design:** an `error` during a reconnect forgets the seat (`Multiplayer.receive`). The server answers a failed `resume` only when the room or seat no longer exists. A dropped socket sends no `error`, so it keeps retrying.
-- **Trap:** the reconnect delay resets only on a `ticket` message, not on any successful message.
-- **Trap:** `localStorage` tokens are shared by all tabs in one browser. When a second tab resumes the same seat, the server sends `left` to the first tab (`src/server/rooms.ts`, the `left` sends), and that tab goes back to `/`. The message text suggests this is intended, so two tabs cannot hold one seat.
 
 ## Decisions
 

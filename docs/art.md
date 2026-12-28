@@ -25,6 +25,22 @@ covers:
 
 Every 3D model comes from a script. A Blender builder, `tools/build_<name>.py`, writes a `.blend` source and a GLB, and the browser client loads the GLBs when a match is drawn. Change the builder, never the exported file. The Blender procedure itself is in [art/BLENDER.md](../art/BLENDER.md).
 
+## Invariants and contracts
+
+- **Model file names are keys.** A GLB name must match the lookup key used in `board.ts` or `models.ts`. Clip and node names in the table below must match what the exporter writes.
+
+## Gotchas
+
+- **Changing Nightstalker changes the Fiend's items (trap).** All worn items are fitted to the body in `tools/build_nightstalker.py` by hand-copied numbers. After moving a shape or a joint there, rebuild the Fiend with `build_fiend.py`, then refit and rebuild the items: `build_fiend_claws.py`, `build_fiend_body_gear.py` and `build_fiend_small_gear.py`. Copy each `art/<slug>/model.glb` into `src/client/models/`.
+- **Names do not match exactly across the pipeline.** Builders are `build_crystal_seam.py` and previews are `preview-crystal-seam.mjs`, while folders and GLBs use `crystal-seam`. The mapping is by hand.
+- **The MCP bridge covers only the reference Demon (limitation).** `blender_mcp.py` exposes `inspect_imp_demon` and `build_imp_demon`. [art/BLENDER.md](../art/BLENDER.md) uses `run` for other assets. The bridge imports the `mcp` Python package at module load. That package was not installed in the default `python3` checked here, so the project's Python environment is not confirmed.
+- **A slot's paint is white on purpose.** The game multiplies a slot's color with the vertex paint, so `finish` paints `Team` and `Tier` parts white and keeps their color in the material.
+- **three.js drops the dot in node names.** A `Form1.L` node from `finish` is `Form1L` in the client.
+- **Two workflows disagree on style.** [art/BLENDER.md](../art/BLENDER.md) asks for flat face shading and many shades. The image pipeline uses at most 6 colors and smooths edges under 30 degrees. Models from both will look slightly different side by side.
+- **The protect hook only stops Edit and Write tools.** `.claude/hooks/protect_files.mjs` runs on Edit, Write, MultiEdit and NotebookEdit. Scripts such as `make_maps.py`, the Blender builders and `drafts.mjs` write files directly and are not stopped.
+- **`art/index.html` has no generator in `tools/` (unverified).** `art/README.md` links to it as the index of 13 studies. No script in `tools/` writes that file.
+- **`bmesh.ops.bevel` cuts stairs by default (trap).** Its `profile` is 0, unlike the Bevel modifier's 0.5. Pass `profile=0.5` for round edges.
+
 ## How it works
 
 ### Models
@@ -124,22 +140,6 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 | `src/client/board.ts` (model name list) | Which GLBs are loaded |
 | `.claude/hooks/config.json` (`protect`) | Files blocked from hand edits |
 | `art/BLENDER.md` | The detailed Blender procedure (linked, not repeated) |
-
-## Invariants and contracts
-
-- **Model file names are keys.** A GLB name must match the lookup key used in `board.ts` or `models.ts`. Clip and node names in the table above must match what the exporter writes.
-
-## Gotchas
-
-- **Changing Nightstalker changes the Fiend's items (trap).** All worn items are fitted to the body in `tools/build_nightstalker.py` by hand-copied numbers. After moving a shape or a joint there, rebuild the Fiend with `build_fiend.py`, then refit and rebuild the items: `build_fiend_claws.py`, `build_fiend_body_gear.py` and `build_fiend_small_gear.py`. Copy each `art/<slug>/model.glb` into `src/client/models/`.
-- **Names do not match exactly across the pipeline.** Builders are `build_crystal_seam.py` and previews are `preview-crystal-seam.mjs`, while folders and GLBs use `crystal-seam`. The mapping is by hand.
-- **The MCP bridge covers only the reference Demon (limitation).** `blender_mcp.py` exposes `inspect_imp_demon` and `build_imp_demon`. [art/BLENDER.md](../art/BLENDER.md) uses `run` for other assets. The bridge imports the `mcp` Python package at module load. That package was not installed in the default `python3` checked here, so the project's Python environment is not confirmed.
-- **A slot's paint is white on purpose.** The game multiplies a slot's color with the vertex paint, so `finish` paints `Team` and `Tier` parts white and keeps their color in the material.
-- **three.js drops the dot in node names.** A `Form1.L` node from `finish` is `Form1L` in the client.
-- **Two workflows disagree on style.** [art/BLENDER.md](../art/BLENDER.md) asks for flat face shading and many shades. The image pipeline uses at most 6 colors and smooths edges under 30 degrees. Models from both will look slightly different side by side.
-- **The protect hook only stops Edit and Write tools.** `.claude/hooks/protect_files.mjs` runs on Edit, Write, MultiEdit and NotebookEdit. Scripts such as `make_maps.py`, the Blender builders and `drafts.mjs` write files directly and are not stopped.
-- **`art/index.html` has no generator in `tools/` (unverified).** `art/README.md` links to it as the index of 13 studies. No script in `tools/` writes that file.
-- **`bmesh.ops.bevel` cuts stairs by default (trap).** Its `profile` is 0, unlike the Bevel modifier's 0.5. Pass `profile=0.5` for round edges.
 
 ## Decisions
 

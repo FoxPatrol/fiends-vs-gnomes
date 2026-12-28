@@ -20,6 +20,23 @@ covers:
 
 One Node process, `src/server/main.ts`, serves the built browser client over HTTP, accepts WebSocket connections and drives every match at 20 ticks per second. A solo socket on `/play` owns one match, which ends when the socket closes. A room socket on `/room` joins a shared lobby and match that outlive disconnects, because each player holds a seat token.
 
+## Invariants and contracts
+
+- **The server decides.** Commands pass `order()` and then `Game.command`. Each client receives only `Game.view` output for its seat ([simulation.md](simulation.md)).
+- **Privileges come from the accepting socket.** Headers are never trusted, because the tunnel sets them.
+- **Settings are fixed at launch.** A `settings` message during a match is ignored, and the game keeps the settings it started with.
+
+## Gotchas
+
+- **Risk (not reproduced): no error boundary in the pulse.** `pulse()` has no try/catch and the process has no `uncaughtException` handler. An exception from `game.step()`, `rooms.tick()` or `stepSolo` ends the process and every running match. Docker does not restart it (`restart: "no"`).
+- **The roster keeps the name on a timeout takeover.** After 60 s offline a bot plays the seat, but `room.roster` still shows the player, who can reclaim the seat. Only an explicit `leave` renames it to `Bot …`.
+- **Loadouts are for Gnomes.** `Rooms.launch` applies `support` and `mobility` to human Gnomes only, because the Fiend has its own abilities. Bot Gnomes always get `Snare` and `Fleet`.
+- **Limitation: drops are silent.** Over budget, over the command cap or queue cap, the server sends no error. Snapshots dropped for backpressure are not re-sent. The next snapshot fixes the view.
+- **Limitation: `practice` is unchecked.** `practiceTool` accepts any key on solo sockets and can grant resources or change unit state. Solo sockets are not reachable through the tunnel, and rooms ignore `practice`.
+- **Limitation: `skip` blocks the event loop.** It runs the whole pre-start simulation in one call, so other sockets wait.
+- **Trap: with nobody connected, `Rooms.migrate` picks an offline host.** It falls back to `room.seats[0]`.
+- **Trap: Docker health depends on mode.** In `friends` mode the check fails until the tunnel registers. `local` has no tunnel, so its check only shows that the server listens.
+
 ## How it works
 
 `main.ts` loads the maps, creates one `Rooms` instance, starts the pulse loop and listens on each address in `HOST` at `PORT`. HTTP requests go to the health routes, then Vite (dev mode) or the static file rules. Only `/room` and `/play` upgrade to WebSocket. A `/room` socket must first `create`, `join` or `resume` a seat before `Rooms.receive` handles its messages.
@@ -163,23 +180,6 @@ The client builds the invite link from the room's `invite` origin (`url` in `src
 | `CLOUDFLARED` | `friends.ts` (`connector`) | downloaded binary | Path to a cloudflared executable |
 
 Compose and Make read `FVG_MODE` and `FVG_PORT`, not the server. Flags: `--dev` (`main.ts`) and `--container` (`friends.ts`).
-
-## Invariants and contracts
-
-- **The server decides.** Commands pass `order()` and then `Game.command`. Each client receives only `Game.view` output for its seat ([simulation.md](simulation.md)).
-- **Privileges come from the accepting socket.** Headers are never trusted, because the tunnel sets them.
-- **Settings are fixed at launch.** A `settings` message during a match is ignored, and the game keeps the settings it started with.
-
-## Gotchas
-
-- **Risk (not reproduced): no error boundary in the pulse.** `pulse()` has no try/catch and the process has no `uncaughtException` handler. An exception from `game.step()`, `rooms.tick()` or `stepSolo` ends the process and every running match. Docker does not restart it (`restart: "no"`).
-- **The roster keeps the name on a timeout takeover.** After 60 s offline a bot plays the seat, but `room.roster` still shows the player, who can reclaim the seat. Only an explicit `leave` renames it to `Bot …`.
-- **Loadouts are for Gnomes.** `Rooms.launch` applies `support` and `mobility` to human Gnomes only, because the Fiend has its own abilities. Bot Gnomes always get `Snare` and `Fleet`.
-- **Limitation: drops are silent.** Over budget, over the command cap or queue cap, the server sends no error. Snapshots dropped for backpressure are not re-sent. The next snapshot fixes the view.
-- **Limitation: `practice` is unchecked.** `practiceTool` accepts any key on solo sockets and can grant resources or change unit state. Solo sockets are not reachable through the tunnel, and rooms ignore `practice`.
-- **Limitation: `skip` blocks the event loop.** It runs the whole pre-start simulation in one call, so other sockets wait.
-- **Trap: with nobody connected, `Rooms.migrate` picks an offline host.** It falls back to `room.seats[0]`.
-- **Trap: Docker health depends on mode.** In `friends` mode the check fails until the tunnel registers. `local` has no tunnel, so its check only shows that the server listens.
 
 ## Decisions
 

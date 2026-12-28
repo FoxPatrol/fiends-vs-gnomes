@@ -14,7 +14,7 @@ The docs are the project's shared memory, for people and agents. `INDEX.md` (rep
 3. **Edit only what the change affects.** Rewrite or delete sentences that are now wrong. Never leave a contradiction for later, and never just append a "changes" note.
 4. **Nothing wrong?** If the change doesn't make anything in the doc wrong or missing (a rename inside a function, a style fix), update the doc's modified time so the freshness check passes: `touch docs/<file>.md`, or `node -e "const f='docs/<file>.md',t=new Date();require('fs').utimesSync(f,t,t)"` where `touch` doesn't exist.
 5. **Keep INDEX.md in sync.** If the doc's `summary` changed, change its INDEX line to match. Add a line for every new doc and remove the line for a deleted one.
-6. **Check.** Run `node .claude/hooks/docs_freshness.mjs --check`.
+6. **Check.** Run `node .claude/hooks/docs_freshness.mjs --check`. It also fails when a doc names a path or symbol that no longer exists, and `--names` runs only that part.
 7. **Report.** End your final message with one line per doc touched, each summary at most 10 words:
    ```
    Docs updated: docs/engine.md - removed stale split fallback note
@@ -27,7 +27,7 @@ Create one when a domain doesn't fit any existing doc's `covers:`, or when a doc
 
 ## Doc template
 
-Every doc has this frontmatter and these sections, in this order. If a section is empty, keep the heading and write "None yet." so every doc has the same shape.
+Every doc has this frontmatter and these sections, in this order. If a section is empty, keep the heading and write "None yet." so every doc has the same shape. The rules and traps come before the mechanism, so an agent that reads only the start of a long doc still sees them.
 
 ```markdown
 ---
@@ -45,6 +45,12 @@ covers:
 ## Purpose
 What this domain does and why it exists, in 2 to 4 sentences. Say where it sits in the system.
 
+## Invariants and contracts
+Rules that must stay true, and what breaks if they don't (schemas shared with another domain, ordering, determinism).
+
+## Gotchas
+Traps, known bugs, half-built features and mismatches between domains. Mark each one as a bug, a limitation or not built yet.
+
 ## How it works
 The mechanism: the flow through the pieces, in order. Explain how files connect, not what each line does. Use a numbered flow, a table or a small diagram.
 
@@ -52,12 +58,6 @@ The mechanism: the flow through the pieces, in order. Explain how files connect,
 | Path / symbol | Role |
 |---|---|
 | `path/to/file.py::Symbol` | One line |
-
-## Invariants and contracts
-Rules that must stay true, and what breaks if they don't (schemas shared with another domain, ordering, determinism).
-
-## Gotchas
-Traps, known bugs, half-built features and mismatches between domains. Mark each one as a bug, a limitation or not built yet.
 
 ## Decisions
 - YYYY-MM-DD: <what was chosen>, because <why>. Rejected: <alternative>.

@@ -27,6 +27,28 @@ covers:
 
 The browser draws each match from the latest snapshot the server sends. `Board` in `board.ts` owns the Three.js scene, the camera and picking. What is painted on the 2D overlay canvas above it has one file per job (see [Key files](#key-files)). `models.ts` loads the Blender GLB models and animates them for every unit and building except the Fiend. `fiend.ts` handles the Fiend on its own. `terrain.ts` builds the height field, the ramp geometry and the placement grid. The client only draws. It never decides results, and it never draws units the server did not send. See [simulation.md](simulation.md) for how snapshots are made.
 
+## Invariants and contracts
+
+- The Board draws only what the latest snapshot holds. Hidden units, paths and labels must be filtered by `Game.view`, not here.
+- The only units drawn without being visible now are ghosts: remembered structures, drawn grey.
+- The sim creates one Fiend per match (id 0), so one `Fiend` object is enough.
+- Missing assets must fall back, not throw. The one exception is the non-null node lookups in `Models.update` (`SpinSocket`, `Lens`, `Center`, `Inner`, `Outer`, `Bucket`, `Rope`, `Spool`). The current GLBs contain these names. A new model without them throws inside `draw`, and that frame stops drawing.
+- A shot counts as this unit's attack when its origin is within 0.05 tiles of the unit centre (`Models.update`).
+
+## Gotchas
+
+Suspected bugs (found by reading the code, not reproduced):
+
+- **Fiend click box is too short.** `under` uses `models.top(id)`, which returns 0 for the Fiend because `Models` never holds it. The overhead bar uses `FIEND_BAR_LIFT` for the Fiend instead (`status.ts`). The clickable area and the drawn model do not match.
+- **Fiend swing can replay.** `Fiend.update` resets `lastHit` to -1 on reset, so a Fiend shot still in the snapshot plays `Hit` again. `Models` avoids this by setting `lastShot` at spawn. Possibly a bug; needs a playtest.
+- **Sight clip cache uses the floored position as its key** (`fog.ts`). A second observer in the same tile reuses the first observer's clip list, so the clip can be off by up to one tile.
+
+Gaps against AGENTS.md feedback rules:
+
+- **Interrupted casts have no cue.** The sim clears a cast when the unit is stunned (`src/sim/game.ts`, `step`), and it clears a finished cast in the same block. Neither path sends a generic completion or interruption event. Spell-specific text such as `Hexed` is the only signal. The Board shows the cast bar until `cast.end` or until the cast is gone, so it cannot tell an interrupted cast from a completed one.
+- **Fiend has no team tint.** Its team colour appears only in the 2D overlay.
+- **Not built: floating income numbers.** No event kind carries income.
+
 ## How it works
 
 ### Lifecycle
@@ -151,28 +173,6 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 | `src/client/fiend.ts::loadFiend` | Loads `fiend.glb` and the `fiend-*.glb` gear files outside `Models` |
 | `src/client/terrain.ts::Terrain` | Height field used for drawing and for `flatY` |
 | `src/client/terrain.ts::buildGrid`, `fitsBuilding` | Placement preview |
-
-## Invariants and contracts
-
-- The Board draws only what the latest snapshot holds. Hidden units, paths and labels must be filtered by `Game.view`, not here.
-- The only units drawn without being visible now are ghosts: remembered structures, drawn grey.
-- The sim creates one Fiend per match (id 0), so one `Fiend` object is enough.
-- Missing assets must fall back, not throw. The one exception is the non-null node lookups in `Models.update` (`SpinSocket`, `Lens`, `Center`, `Inner`, `Outer`, `Bucket`, `Rope`, `Spool`). The current GLBs contain these names. A new model without them throws inside `draw`, and that frame stops drawing.
-- A shot counts as this unit's attack when its origin is within 0.05 tiles of the unit centre (`Models.update`).
-
-## Gotchas
-
-Suspected bugs (found by reading the code, not reproduced):
-
-- **Fiend click box is too short.** `under` uses `models.top(id)`, which returns 0 for the Fiend because `Models` never holds it. The overhead bar uses `FIEND_BAR_LIFT` for the Fiend instead (`status.ts`). The clickable area and the drawn model do not match.
-- **Fiend swing can replay.** `Fiend.update` resets `lastHit` to -1 on reset, so a Fiend shot still in the snapshot plays `Hit` again. `Models` avoids this by setting `lastShot` at spawn. Possibly a bug; needs a playtest.
-- **Sight clip cache uses the floored position as its key** (`fog.ts`). A second observer in the same tile reuses the first observer's clip list, so the clip can be off by up to one tile.
-
-Gaps against AGENTS.md feedback rules:
-
-- **Interrupted casts have no cue.** The sim clears a cast when the unit is stunned (`src/sim/game.ts`, `step`), and it clears a finished cast in the same block. Neither path sends a generic completion or interruption event. Spell-specific text such as `Hexed` is the only signal. The Board shows the cast bar until `cast.end` or until the cast is gone, so it cannot tell an interrupted cast from a completed one.
-- **Fiend has no team tint.** Its team colour appears only in the 2D overlay.
-- **Not built: floating income numbers.** No event kind carries income.
 
 ## Decisions
 

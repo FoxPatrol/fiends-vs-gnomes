@@ -14,6 +14,25 @@ covers:
 
 No map is drawn by hand. `tools/make_maps.py` generates the three maps in `maps/` and checks them, and the server reads them at startup. Change the generator, never the files. The design rules are in [maps.md](../maps.md).
 
+## Invariants and contracts
+
+- **Generation is deterministic per map.** `build` gives each map its own `random.Random(seed)`, and all maps run the same code and `SHAPES`. Adding a shape, reordering `SHAPES`, or making an extra random call changes every map, not just the one being edited.
+- **The three files for a map must agree.** `loadMap` reads `.txt` and `.json` together. The `.txt` grid and the site doors in the `.json` must come from the same run.
+- **Walkable ground is `.`, `D` and `S` .** `make_maps.py::WALKABLE` and `src/sim/map.ts::Grid` both use this set, so forest, rock, water and crystals block movement. Building is stricter: `legalGround` accepts only `.`. Plots and lanes are `.`, and the Pit is `D`. Crystals (`*`, `$`) sit on the plot rim and are mines, and `loadMap` raises them to height 1.
+- **Each plot has one opening.** Only the chosen door's neck is carved to `.`. The other door candidates stay as border.
+- **Gold plots are the nearest plots to the Pit.** `build` takes the first `gold` sites after sorting by walk distance, and `check` asserts that a gold site is no farther than the median walk.
+- **Index order is shared state.** Map index selects a map in the lobby, the server, the tests and `tools/duel.ts`. Reordering `maps` in `balance.ts` moves the meaning of every index.
+
+## Gotchas
+
+- **Plot counts in the spec are not the counts in the files (limitation).** `MAPS` asks for 11, 18 and 22 plots. The generated files hold 10, 16 and 21 (`maps/*.json`), because `check` accepts up to two fewer. [maps.md](../maps.md) shows the file counts.
+- **Gnome counts are hard-coded per map index (bug risk).** `src/client/setup.ts` sets `config.gnomes = [2, 4, 6][config.map]` when the map changes. A new map without a new entry gets `undefined` Gnomes.
+- **Tests and the duel script depend on map 0 and on names.** Several test files use `[0, 1, 2].map(loadMap)` or `map: 0`. `tools/duel.ts` has Cinder Hollow coordinates and waits for the dialog text `Drowned Reach`.
+- **`loadMap` uses paths relative to the working directory (limitation).** `map.ts` reads `maps/...` relative to the process's current directory. This works from the repo root and from `/app` in Docker, where `Dockerfile` copies `maps/`. It fails when the server is started from elsewhere.
+- **A failed check leaves stale files.** `make_maps.py` writes the PNG before `check`, and `check` runs before the `.txt` and `.json` are written. After a failure the PNG is new and the rest are old.
+- **Whole maps change on any generator edit.** Review the `.txt` diff for all three maps after running the script, not only the map you meant to change.
+- **Most of the `.json` fields are unused.** `loadMap` ignores `walk_from_den`, `building_slots` and `crystals`. Do not treat them as inputs.
+
 ## How it works
 
 ### The generator
@@ -61,25 +80,6 @@ Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#`
 | `src/shared/model.ts::heightAt` | Height of a point, used by the simulation and the client fog |
 | `src/shared/balance.ts::maps` | Map names; the index into this array selects the map |
 | `src/client/terrain.ts::rampPoint`, `Terrain` | Ramp geometry and terrain mesh for the client |
-
-## Invariants and contracts
-
-- **Generation is deterministic per map.** `build` gives each map its own `random.Random(seed)`, and all maps run the same code and `SHAPES`. Adding a shape, reordering `SHAPES`, or making an extra random call changes every map, not just the one being edited.
-- **The three files for a map must agree.** `loadMap` reads `.txt` and `.json` together. The `.txt` grid and the site doors in the `.json` must come from the same run.
-- **Walkable ground is `.`, `D` and `S` .** `make_maps.py::WALKABLE` and `src/sim/map.ts::Grid` both use this set, so forest, rock, water and crystals block movement. Building is stricter: `legalGround` accepts only `.`. Plots and lanes are `.`, and the Pit is `D`. Crystals (`*`, `$`) sit on the plot rim and are mines, and `loadMap` raises them to height 1.
-- **Each plot has one opening.** Only the chosen door's neck is carved to `.`. The other door candidates stay as border.
-- **Gold plots are the nearest plots to the Pit.** `build` takes the first `gold` sites after sorting by walk distance, and `check` asserts that a gold site is no farther than the median walk.
-- **Index order is shared state.** Map index selects a map in the lobby, the server, the tests and `tools/duel.ts`. Reordering `maps` in `balance.ts` moves the meaning of every index.
-
-## Gotchas
-
-- **Plot counts in the spec are not the counts in the files (limitation).** `MAPS` asks for 11, 18 and 22 plots. The generated files hold 10, 16 and 21 (`maps/*.json`), because `check` accepts up to two fewer. [maps.md](../maps.md) shows the file counts.
-- **Gnome counts are hard-coded per map index (bug risk).** `src/client/setup.ts` sets `config.gnomes = [2, 4, 6][config.map]` when the map changes. A new map without a new entry gets `undefined` Gnomes.
-- **Tests and the duel script depend on map 0 and on names.** Several test files use `[0, 1, 2].map(loadMap)` or `map: 0`. `tools/duel.ts` has Cinder Hollow coordinates and waits for the dialog text `Drowned Reach`.
-- **`loadMap` uses paths relative to the working directory (limitation).** `map.ts` reads `maps/...` relative to the process's current directory. This works from the repo root and from `/app` in Docker, where `Dockerfile` copies `maps/`. It fails when the server is started from elsewhere.
-- **A failed check leaves stale files.** `make_maps.py` writes the PNG before `check`, and `check` runs before the `.txt` and `.json` are written. After a failure the PNG is new and the rest are old.
-- **Whole maps change on any generator edit.** Review the `.txt` diff for all three maps after running the script, not only the map you meant to change.
-- **Most of the `.json` fields are unused.** `loadMap` ignores `walk_from_den`, `building_slots` and `crystals`. Do not treat them as inputs.
 
 ## Decisions
 
