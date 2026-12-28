@@ -1,5 +1,5 @@
 import { carts, jump } from '../shared/balance.ts'
-import { distance, gap, inside, type Entity, type Point } from '../shared/model.ts'
+import { cartOrders, type CartOrder, distance, gap, inside, type Entity, type Point } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
 import type { Game } from './game.ts'
 import type { Player } from './player.ts'
@@ -54,9 +54,6 @@ export function disembark(g: Game, cart: Entity, only?: number) {
   }
 }
 
-// The orders a Gnome can give a cart. Any other key does nothing.
-const cartOrders = ['exit', 'board', 'load', 'unload', 'stop', 'drive', 'jump'] as const
-export type CartOrder = (typeof cartOrders)[number]
 export const isCartOrder = (key: string): key is CartOrder => cartOrders.some((name) => name === key)
 
 export function cartOrder(g: Game, p: Player, cart: Entity, key: CartOrder, dest?: Point) {
@@ -65,7 +62,7 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: CartOrder, dest
   if (key === 'board') {
     if (p.riding) return
     if (gap(p.unit, cart) > 0) g.order(p, cart, 'Boarding', cart.id)
-    else if (!boardCart(g, cart, p)) p.tell('Cart full', g.t)
+    else if (!boardCart(g, cart, p)) p.tell(TEXT.game.cartFull, g.t)
     return
   }
   if (cart.owner !== p.id) return
@@ -81,9 +78,9 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: CartOrder, dest
   }
   if (key === 'drive' && dest) sendTo(g, cart, dest)
   if (key === 'jump' && dest) {
-    if ((cart.jumpAt ?? 0) > g.t) return p.tell('Jump is recharging', g.t)
+    if ((cart.jumpAt ?? 0) > g.t) return p.tell(TEXT.game.jumpRecharging, g.t)
     if (distance(cart, dest) > jump.range || !g.grid.fits(dest.x, dest.y, 1) || g.units.some((u) => inside(dest, u)))
-      return p.tell('Choose open ground within ' + jump.range + ' tiles', g.t)
+      return p.tell(TEXT.game.chooseOpenGround(jump.range), g.t)
     g.patrol.delete(cart.id)
     cart.motion = undefined
     cart.facing = { x: dest.x - cart.x, y: dest.y - cart.y }

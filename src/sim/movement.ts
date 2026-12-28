@@ -6,6 +6,7 @@ import { boardCart } from './transport.ts'
 import type { Player } from './player.ts'
 import { hurt } from './combat.ts'
 import { visible } from './view.ts'
+import { TEXT } from '../shared/text.ts'
 import type { Game } from './game.ts'
 
 // Slides any unit along its path at any angle, and stops early next to a target. True while it is on the way.
@@ -84,7 +85,7 @@ export function followOrder(g: Game, p: Player, repairs: Map<Entity, number>) {
   }
   if (o.action === 'Boarding') {
     p.order = undefined
-    if (!boardCart(g, target, p)) p.tell('Unable to board', t)
+    if (!boardCart(g, target, p)) p.tell(TEXT.game.unableToBoard, t)
     return
   }
   if (!p.hunter) {

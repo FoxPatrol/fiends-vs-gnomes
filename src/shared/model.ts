@@ -1,4 +1,4 @@
-import { isBuilding, type BuildingKind, type Item, type SpellKey } from './balance.ts'
+import { isBuilding, type BuildingKind, type Item, type ItemName, type SpellKey } from './balance.ts'
 import type { Difficulty } from './rooms.ts'
 export type Role = 'Fiend' | 'Gnome' | 'Hound' | 'Spirit'
 export type Kind = Role | 'Mole' | 'Sellsword' | 'Cart' | 'Barrier' | BuildingKind
@@ -57,7 +57,34 @@ export type Config = {
   support: SpellKey
   mobility: SpellKey
 }
-export type Command = {
+// The orders a Gnome can give a cart. Any other key does nothing.
+export const cartOrders = ['exit', 'board', 'load', 'unload', 'stop', 'drive', 'jump'] as const
+export type CartOrder = (typeof cartOrders)[number]
+type Units = { id: number; ids?: undefined } | { ids: number[]; id?: undefined }
+type Tiered = { tier?: number }
+// What each action carries. A new action fails to compile until it has a line here.
+export type Fields = {
+  give: { id: number; key: 'gold' | 'resource' }
+  move: Point
+  stop: object
+  target: { id: number }
+  spell: { key: SpellKey; id?: number } & Partial<Point>
+  build: { key: BuildingKind } & Point & Tiered
+  sell: Units
+  upgrade: Units
+  trade: { id: number; key: 'buy' | 'sell' } & Tiered
+  buy: { key: ItemName } & Tiered
+  sellItem: { tier: number }
+  crystal: object
+  train: { id: number; key: 'Mole' | 'Sellsword' | 'Cart' | 'Builder' } & Tiered
+  send: Units & Point
+  mine: Units & Point
+  cart: Units & { key: CartOrder } & Partial<Point>
+  revive: { key: 'Spirit' | 'Hound' }
+}
+export type Command = { [A in Action]: { action: A } & Fields[A] }[Action]
+// The same command as it comes from the network: only `order` in src/server/rooms.ts looked at it, so any field can be missing or wrong for its action.
+export type RawCommand = {
   action: Action
   x?: number
   y?: number

@@ -2,6 +2,7 @@ import { start, surgeBoost, crowding, sightRange, hz } from '../shared/balance.t
 import { mid, distance, gap, hunter } from '../shared/model.ts'
 import { stat, crowd, auraOf, seamRate } from './rules.ts'
 import { drive } from './transport.ts'
+import { MOLE_RETRY_SECONDS } from './consts.ts'
 import { sendToMine, followPatrol } from './movement.ts'
 import { demolish } from './economy.ts'
 import { fire } from './combat.ts'
@@ -44,7 +45,11 @@ export function stepUnits(g: Game) {
       boost = a.surge > t ? surgeBoost : 1
     followPatrol(g, a)
     if (a.kind === 'Mole') {
-      if (!g.patrol.has(a.id) && g.tick % (hz * 3) === 0 && gap(a, { ...g.workers.get(a.id)!, size: 1 }) > 0)
+      if (
+        !g.patrol.has(a.id) &&
+        g.tick % (hz * MOLE_RETRY_SECONDS) === 0 &&
+        gap(a, { ...g.workers.get(a.id)!, size: 1 }) > 0
+      )
         sendToMine(g, a, g.workers.get(a.id)!)
       const mine = g.workers.get(a.id)!
       if (gap(a, { ...mine, size: 1 }) === 0) p.mining += b.rate * auraOf(livingSpirits, a) * seamRate(g, mine)

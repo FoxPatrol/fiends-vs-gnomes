@@ -99,6 +99,8 @@ Crowding: -5% Mint rate per nearby allied Mint, -5% tower damage per nearby ally
 
 ### Moles (limit 15, +5 per Granary)
 
+A Mole takes the closest crystal within 26 tiles of its Burrow.
+
 | Kind | Cost | Crystal/s (blue) |
 |---|---|---|
 | 1 | 512 g | 1/8 |
@@ -255,4 +257,4 @@ These values are specific to the playable prototype.
 - **Pack speed** gives each hunter +10% movement speed within six tiles of another allied hunter.
 - **Spirit auras** each apply once, even when several Spirits are close. Veil and Haste do not multiply each other.
 - **Carts** use a one-tile footprint, move at five tiles per second and jump up to ten tiles with a 15-second cooldown. Riders are protected until they leave or the cart breaks. The 10- and 15-seat carts currently offer extra durability since matches allow at most seven Gnomes.
-- **Transfers** move 100 gold, 10 crystal or one Fiend crystal per action.
+- **Transfers** move 100 gold, 10 crystal or one Fiend crystal per action. They open after 10 seconds.

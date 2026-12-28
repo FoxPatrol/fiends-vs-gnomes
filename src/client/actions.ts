@@ -7,14 +7,18 @@ import { inspection } from './inspect.ts'
 import { popup } from './shop.ts'
 import { topBar } from './topbar.ts'
 import { cartSelected, grouped, hero, nextLevel, ownBuildings, selected, ui, config } from './state.ts'
-import { isBuilding, isSpell, scans, spells } from '../shared/balance.ts'
-import { mid, type Action, type Entity, type Point } from '../shared/model.ts'
+import { isBuilding, isSpell, scans, spells, type ItemName } from '../shared/balance.ts'
+import { mid, type Action, type CartOrder, type Entity, type Fields, type Point } from '../shared/model.ts'
 
 // One message for a whole group. Nothing goes for an empty list.
-export function sendGroup(action: Action, units: Entity[], data: object = {}) {
-  if (units.length) send(action, { ids: units.map((a) => a.id), ...data })
+export function sendGroup<A extends 'sell' | 'upgrade' | 'mine' | 'send' | 'cart'>(
+  action: A,
+  units: Entity[],
+  ...data: A extends 'sell' | 'upgrade' ? [] : [Omit<Fields[A], 'id' | 'ids'>]
+) {
+  if (units.length) send(action as Action, { ids: units.map((a) => a.id), ...data[0] } as Fields[Action])
 }
-export function cart(key: string, pos?: Point) {
+export function cart(key: CartOrder, pos?: Point) {
   const { s } = ui
   const id = key === 'exit' ? s.riding : selected()?.id
   const group = grouped().filter((a) => a.kind === 'Cart' && a.owner === s.me)
@@ -107,10 +111,10 @@ export function act(id: string) {
   }
   if (action === 'revive') {
     if (!s.speed) send('speed', { value: ui.previousSpeed })
-    send('revive', { key })
+    send('revive', { key: key as 'Spirit' | 'Hound' })
   }
-  if (action === 'give' && a) send('give', { id: a.id, key })
-  if (action === 'cart') cart(key)
+  if (action === 'give' && a) send('give', { id: a.id, key: key as 'gold' | 'resource' })
+  if (action === 'cart') cart(key as CartOrder)
   if (action === 'cartTrain' && a) send('train', { key: 'Cart', tier: +key, id: a.id })
   if (action === 'jump' && cartSelected() && (a?.jumpAt ?? 0) <= s.t) {
     cancel()
@@ -183,10 +187,12 @@ export function act(id: string) {
       )
     else if (action === 'upgrade' || action === 'sell') send(action, { id: a.id })
     if (action === 'repair') send('target', { id: a.id })
-    if (action === 'bulk') send('trade', { key, id: a.id, tier: 2 })
-    if (action === 'trade' || action === 'train') send(action, { key, id: a.id, tier: ui.shopTier })
+    if (action === 'bulk') send('trade', { key: key as 'buy' | 'sell', id: a.id, tier: 2 })
+    if (action === 'trade' || action === 'train')
+      send(action, { key, id: a.id, tier: ui.shopTier } as Fields['trade'] | Fields['train'])
   }
-  if (action === 'buy' || action === 'sellItem' || action === 'crystal')
-    send(action, { key, tier: action === 'sellItem' ? +key : ui.shopTier })
+  if (action === 'buy') send('buy', { key: key as ItemName, tier: ui.shopTier })
+  if (action === 'sellItem') send('sellItem', { tier: +key })
+  if (action === 'crystal') send('crystal')
   hud()
 }

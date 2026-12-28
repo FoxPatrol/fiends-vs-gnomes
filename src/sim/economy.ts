@@ -21,6 +21,8 @@ import {
   tradePrice,
   drops,
   gifts,
+  mineReach,
+  mintCache,
 } from '../shared/balance.ts'
 import { type Kind, type Action, type Point, type Entity, mid, distance } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
@@ -34,13 +36,13 @@ export function give(g: Game, p: Player, id: number | undefined, key: string) {
   const t = g.t,
     u = p.unit
   const friend = g.players[id ?? -1]
-  if (!friend || friend === p || !friend.active || friend.hunter !== p.hunter || t < 10) return
+  if (!friend || friend === p || !friend.active || friend.hunter !== p.hunter || t < gifts.from) return
   if (p.hunter ? friend.unit.kind !== 'Hound' : u.kind !== 'Gnome' || friend.unit.kind !== 'Gnome') return
   const amount = key === 'gold' ? gifts.gold : key === 'resource' ? (p.hunter ? gifts.hunterCrystal : gifts.crystal) : 0
   if (!amount || !p.pay({ g: key === 'gold' ? amount : 0, c: key === 'resource' ? amount : 0 }, t)) return
   if (key === 'gold') friend.gold += amount
   else friend.crystal += amount
-  p.tell('Sent supplies to ' + friend.unit.kind + ' ' + friend.id, t, true)
+  p.tell(TEXT.game.sentSupplies(friend.unit.kind, friend.id), t, true)
 }
 // What a hunter buys and sells at the Pit.
 export function shop(p: Player, action: Action, key: string, tier: number, t: number) {
@@ -50,7 +52,7 @@ export function shop(p: Player, action: Action, key: string, tier: number, t: nu
   if (action === 'buy' && isItem(key)) {
     const item = gear[key][tier - 1]
     if (!item) return
-    if (p.items.length >= itemSlots) return fail('Inventory full')
+    if (p.items.length >= itemSlots) return fail(TEXT.game.inventoryFull)
     if (
       p.items.some(
         (i) =>
@@ -58,7 +60,7 @@ export function shop(p: Player, action: Action, key: string, tier: number, t: nu
           (['Ring', 'Cloak', 'Boots'].includes(key) || (key === 'Pauldron' && tier >= 11 && i.level >= 11)),
       )
     )
-      return fail('Sell your existing ' + key + ' first')
+      return fail(TEXT.game.sellFirst(key))
     if (!p.pay(item, t)) return
     p.items.push(item)
   }
@@ -75,7 +77,7 @@ const has = (g: Game, p: Player, kind: Kind, level = 1) =>
 // Checks what a tier needs, then charges it.
 function buyTier(g: Game, p: Player, b: Tier) {
   if (b.need && !has(g, p, ...b.need)) {
-    p.tell('Requires ' + b.need.join(' '), g.t)
+    p.tell(TEXT.game.requires(...b.need), g.t)
     return false
   }
   return p.pay(b, g.t)
@@ -88,7 +90,7 @@ export function build(g: Game, p: Player, key: BuildingKind, tier: number, pos: 
   const box = { ...pos, size: b.size }
   if (distance(mid(box), mid(p.unit)) > buildReach) return fail(TEXT.game.moveToBuild(buildReach))
   if (!g.free(box)) return fail(TEXT.game.blockedPit)
-  if (g.own(p, key).length >= (limits[key] ?? Infinity)) return fail(key + ' limit reached')
+  if (g.own(p, key).length >= (limits[key] ?? Infinity)) return fail(TEXT.game.limitReached(key))
   if (key === 'Shaft' && !(p.builders[0] <= t)) return fail(TEXT.game.trainBurrow)
   if (!buyTier(g, p, b)) return
   const a = entity(g.nextId++, p.id, key, pos, b.size, b.hp)
@@ -105,12 +107,12 @@ export function manage(g: Game, p: Player, obj: Entity, action: Action, key: str
   if (!isBuilding(obj.kind)) return
   const t = g.t
   const fail = (msg: string) => p.tell(msg, t)
-  if (obj.demolishAt) return fail('Demolition in progress')
+  if (obj.demolishAt) return fail(TEXT.game.demolishing)
   if (action === 'sell') {
     obj.demolishAt = t + demolishSeconds
     return
   }
-  if (obj.ready > t || obj.finish) return fail('Construction in progress')
+  if (obj.ready > t || obj.finish) return fail(TEXT.game.constructing)
   if (action === 'upgrade' && obj.kind !== 'Shaft') {
     const next = buildings[obj.kind][obj.level]
     if (next && buyTier(g, p, next)) obj.finish = t + next.seconds
@@ -125,12 +127,12 @@ function trade(g: Game, p: Player, obj: Entity, key: string, tier: number) {
   if (key === 'buy' && p.pay({ g: buy, c: 0 }, t)) {
     p.crystal += market.lot * lots
     g.price += market.step * lots
-    g.event('buy', mid(obj), '+' + market.lot * lots + 'c -' + buy + 'g', undefined, 'gnomes')
+    g.event('buy', mid(obj), TEXT.combat.bought(market.lot * lots, buy), undefined, 'gnomes')
   }
   if (key === 'sell' && p.pay({ g: 0, c: market.lot * lots }, t)) {
     p.gold += sell
     g.price = Math.max(market.floor, g.price - market.step * lots)
-    g.event('sell', mid(obj), '-' + market.lot * lots + 'c +' + sell + 'g', undefined, 'gnomes')
+    g.event('sell', mid(obj), TEXT.combat.sold(market.lot * lots, sell), undefined, 'gnomes')
   }
 }
 function train(g: Game, p: Player, obj: Entity, key: string, tier: number) {
@@ -139,7 +141,7 @@ function train(g: Game, p: Player, obj: Entity, key: string, tier: number) {
   const fail = (msg: string) => p.tell(msg, t)
   if (obj.kind === 'Burrow' && key === 'Cart') return makeCart(g, p, obj, tier)
   if (obj.kind === 'Burrow' && key === 'Builder') {
-    if (p.builders.length >= limits.Builder) return fail('Builder limit reached')
+    if (p.builders.length >= limits.Builder) return fail(TEXT.game.limitReached('Builder'))
     if (p.pay({ g: builder.g, c: builder.c }, t)) p.builders.push(t + builder.seconds)
     return
   }
@@ -151,9 +153,9 @@ function train(g: Game, p: Player, obj: Entity, key: string, tier: number) {
     g.own(p, mining ? 'Mole' : 'Sellsword').length >=
     (mining ? moleCap(g.own(p, 'Granary').filter((a) => a.ready <= t).length) : limits.Sellsword)
   )
-    return fail(key + ' limit reached')
+    return fail(TEXT.game.limitReached(key))
   const dest = mining
-    ? g.w.mines.filter((a) => distance(a, obj) < 26).sort((a, b) => distance(a, obj) - distance(b, obj))[0]
+    ? g.w.mines.filter((a) => distance(a, obj) < mineReach).sort((a, b) => distance(a, obj) - distance(b, obj))[0]
     : u
   if (!dest) return fail(TEXT.game.buildBurrow)
   if (!p.pay(b, t)) return
@@ -177,15 +179,15 @@ export function demolish(g: Game, obj: Entity) {
   p.gold += gold
   p.crystal += crystal
   g.event('sell', mid(obj), TEXT.combat.refund(gold, crystal), undefined, 'gnomes')
-  if (obj.kind === 'Mint' && obj.level > 1) g.drops.push({ ...mid(obj), value: 25 * 2 ** (obj.level - 2), cache: true })
+  if (obj.kind === 'Mint' && obj.level > 1) g.drops.push({ ...mid(obj), value: mintCache(obj.level), cache: true })
   g.remove(obj)
 }
 export function makeCart(g: Game, p: Player, source: Entity, tier: number, free = false) {
   const spec = carts[tier - 1]
   if (!spec) return
-  if (g.own(p, 'Cart').some((a) => a.level === tier)) return p.tell('You already have that cart size', g.t)
+  if (g.own(p, 'Cart').some((a) => a.level === tier)) return p.tell(TEXT.game.sameCart, g.t)
   const dest = freeTilesAround(g, source, p.unit)
-  if (!dest) return p.tell('No space for a cart', g.t)
+  if (!dest) return p.tell(TEXT.game.noCartSpace, g.t)
   if (!free && !p.pay(spec, g.t)) return
   const cart = entity(g.nextId++, p.id, 'Cart', dest, 1, spec.hp)
   cart.level = tier

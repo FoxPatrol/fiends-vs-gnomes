@@ -203,7 +203,8 @@ test('Prototype names as keys change nothing and do not throw', () => {
   for (const key of ['constructor', '__proto__']) {
     for (const action of ['build', 'spell', 'buy', 'train', 'trade'] as const) {
       for (const who of [p, r]) {
-        const cmd: Command = { action, key, tier: 1, x: site.gate.x, y: site.gate.y, id: who.unit.id }
+        // A hostile key on purpose: the server must refuse it, not throw.
+        const cmd = { action, key, tier: 1, x: site.gate.x, y: site.gate.y, id: who.unit.id } as Command
         assert.doesNotThrow(() => g.command(who, cmd))
       }
     }

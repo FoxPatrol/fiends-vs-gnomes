@@ -31,14 +31,14 @@ export function startCast(g: Game, p: Player, key: SpellKey, { obj, pos, valid }
       u.stealthStart = t
       break
     case 'Silent Claws':
-      if (!p.claws) return fail('No charges left')
+      if (!p.claws) return fail(TEXT.game.noCharges)
       p.claws--
       u.hidden = p.silent = t + durations['Silent Claws']
       u.stealthKind = key
       u.stealthStart = t
       break
     case 'Scan':
-      if (p.boots < scans.boots) return fail('Requires tier 8 Boots')
+      if (p.boots < scans.boots) return fail(TEXT.game.needBoots(scans.boots))
       if (!valid) return
       return begin({ ...mid(dest), radius: scans.radius[p.boots - scans.boots] })
     case 'Hex': {
@@ -67,7 +67,7 @@ export function startCast(g: Game, p: Player, key: SpellKey, { obj, pos, valid }
       // Fog comes before the ground check, or the refusal would reveal what stands in the fog.
       if (key === 'Blink' && valid && reach(dest) && !sightOf(g, p).some((a) => sees(g.w, a, dest)))
         return fail(TEXT.game.blinkFog)
-      if (!valid || !g.grid.fits(pos.x, pos.y, 1) || !reach(dest)) return fail('Choose open ground in range')
+      if (!valid || !g.grid.fits(pos.x, pos.y, 1) || !reach(dest)) return fail(TEXT.game.openGroundInRange)
       return begin(pos)
   }
   p.cooldown[key] = t + cooldownOf(roleOf(u), key)
@@ -126,7 +126,7 @@ export function finishCast(g: Game, p: Player, cast: NonNullable<Entity['cast']>
         target.hex = t + durations.Hex
         g.fiend.attackAt += Math.max(0, g.fiend.attackAt - t)
         g.fiend.immune = immuneUntil(g.fiend, t)
-        g.event('damage', mid(target), 'Hexed', target.id)
+        g.event('damage', mid(target), TEXT.combat.hexed, target.id)
       } else done = false
     }
   }

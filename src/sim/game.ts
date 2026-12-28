@@ -19,6 +19,7 @@ import {
   type World,
   type Config,
   type Command,
+  type RawCommand,
   type Entity,
   type Drop,
   type Rubble,
@@ -36,7 +37,7 @@ import {
 } from '../shared/model.ts'
 import type { Difficulty } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
-import { EVENT_SECONDS, HIT_SECONDS, PRACTICE_FUNDS, PRACTICE_RICH } from './consts.ts'
+import { BOT_HOUND_CHANCE, EVENT_SECONDS, HIT_SECONDS, PRACTICE_FUNDS, PRACTICE_RICH, THINK_SECONDS } from './consts.ts'
 import { Grid } from './map.ts'
 import { think } from './bots.ts'
 import { disembark, isCartOrder, cartOrder } from './transport.ts'
@@ -165,21 +166,24 @@ export class Game {
     p.order = { goal, action, target, path: [], version: -1 }
   }
   command(p: Player, c: Command) {
+    // Read as raw: the network can send any field for any action, so each check below stays.
+    const raw: RawCommand = c
     if (this.winner) return
-    if (c.ids) {
-      for (const id of new Set(c.ids)) this.command(p, { ...c, id, ids: undefined })
+    if (raw.ids) {
+      // The per-id copy is one id with no ids, which the strict type can't say from here.
+      for (const id of new Set(raw.ids)) this.command(p, { ...raw, id, ids: undefined } as Command)
       return
     }
-    if (c.action === 'revive' && p.waiting) {
-      const role = c.key ?? ''
+    if (raw.action === 'revive' && p.waiting) {
+      const role = raw.key ?? ''
       if (isRole(role)) revive(this, p, role)
       return
     }
     if (!p.active || (!p.id && this.t < start)) return
-    const { action, key = '', tier = 1 } = c,
+    const { action, key = '', tier = 1 } = raw,
       t = this.t,
       u = p.unit
-    const pos = { x: c.x ?? -1, y: c.y ?? -1 }
+    const pos = { x: raw.x ?? -1, y: raw.y ?? -1 }
     const valid =
       Number.isInteger(pos.x) &&
       Number.isInteger(pos.y) &&
@@ -187,13 +191,13 @@ export class Game {
       pos.y >= 0 &&
       pos.x < this.w.w &&
       pos.y < this.w.h
-    const obj = this.byId(c.id)
+    const obj = this.byId(raw.id)
     const fail = (msg: string) => p.tell(msg, t)
     if (!Number.isInteger(tier) || tier < 1 || tier > 18) return
     if (action === 'cart' && obj)
       return isCartOrder(key) ? cartOrder(this, p, obj, key, valid ? pos : undefined) : undefined
-    if (p.riding) return fail('Leave the cart first')
-    if (action === 'give') return give(this, p, c.id, key)
+    if (p.riding) return fail(TEXT.game.leaveCart)
+    if (action === 'give') return give(this, p, raw.id, key)
     if (action === 'stop') {
       p.order = undefined
       u.motion = undefined
@@ -249,7 +253,7 @@ export class Game {
       if (p.waiting && p.bot && !this.botsPaused && t >= spirits.unlock)
         this.command(p, {
           action: 'revive',
-          key: this.hounds < spirits.maxHounds && this.random() < 0.65 ? 'Hound' : 'Spirit',
+          key: this.hounds < spirits.maxHounds && this.random() < BOT_HOUND_CHANCE ? 'Hound' : 'Spirit',
         })
     }
     for (const p of this.players) {
@@ -271,7 +275,7 @@ export class Game {
       heal(this, p)
       if (p.bot && !this.botsPaused && p.nextThink <= t) {
         think(this, p)
-        p.nextThink = t + 0.5
+        p.nextThink = t + THINK_SECONDS
       }
       if (u.kind === 'Fiend' && !p.order) acquire(this, p)
       followOrder(this, p, repairs)

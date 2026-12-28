@@ -165,8 +165,8 @@ test('Moles, Sellswords and Carts glide like players, and go around a wall built
     if (kind !== 'Cart') Object.assign(u, { kind, passengers: undefined })
     Object.assign(u, { x: 20, y: 22 })
     const x = kind === 'Mole' ? 31 : 30
-    const modes: Record<typeof kind, Command['action']> = { Cart: 'cart', Mole: 'mine', Sellsword: 'send' }
-    g.command(p, { action: modes[kind], key: 'drive', id: u.id, x, y: 22 })
+    const modes: Record<typeof kind, 'cart' | 'mine' | 'send'> = { Cart: 'cart', Mole: 'mine', Sellsword: 'send' }
+    g.command(p, { action: modes[kind], key: 'drive', id: u.id, x, y: 22 } as Command)
     let before = mid(u)
     for (let i = 0; i < 6 * hz; i++) {
       if (i === 10) for (let y = 19; y < 26; y++) g.grid.mark({ x: 26, y, size: 1 }, 99)
@@ -188,7 +188,7 @@ test('A Cart stopped or jumping between two tiles does not keep its old spot', (
   const { g, p, run } = arena()
   makeCart(g, p, p.unit, 1, true)
   const cart = g.own(p, 'Cart')[0]
-  const order: Command = { action: 'cart', id: cart.id, x: 30, y: 30 }
+  const order = { action: 'cart' as const, id: cart.id, x: 30, y: 30 }
   g.command(p, { ...order, key: 'drive' })
   run(0.35)
   assert.ok(cart.motion)

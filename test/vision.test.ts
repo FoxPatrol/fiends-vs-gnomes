@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gear, start } from '../src/shared/balance.ts'
-import { distance, mid } from '../src/shared/model.ts'
+import { distance, mid, type Command } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
 import { visible } from '../src/sim/view.ts'
 import { hurt } from '../src/sim/combat.ts'
@@ -112,7 +112,7 @@ test('An enemy cast shows without its target, and its spot only where the viewer
   const seenBy = (id: number) => g.view(id).units.find((u) => u.id === p.id)!.cast!
   const cast = (command: object) => {
     p.unit.cast = undefined
-    g.command(p, { action: 'spell', ...command })
+    g.command(p, { action: 'spell', ...command } as Command)
   }
   cast({ key: 'Rally', id: 2 })
   assert.equal(seenBy(2).target, 2)

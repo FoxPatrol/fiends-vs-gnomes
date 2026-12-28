@@ -12,7 +12,7 @@ import {
 } from '../shared/balance.ts'
 import { type Entity, mid, distance, hunter, structure } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
-import { dt, SHOT_LINGER } from './consts.ts'
+import { dt, HEAL_TEXT_MIN, HEAL_TEXT_SECONDS, HIT_LIFT, SHOT_LINGER } from './consts.ts'
 import { stat, crowd, auraOf, regenRate, immuneUntil } from './rules.ts'
 import type { Player } from './player.ts'
 import { visible } from './view.ts'
@@ -25,7 +25,7 @@ export function hurt(g: Game, p: Player, b: Entity, damage: number) {
   b.hp -= loss
   b.hit = g.t
   p.damage += loss
-  if (loss > 0) g.event('damage', mid(b), '-' + Math.ceil(loss), b.id)
+  if (loss > 0) g.event('damage', mid(b), TEXT.combat.damage(Math.ceil(loss)), b.id)
   if (structure(b)) {
     if (loss > 0 && p.hunter)
       g.hits.push({
@@ -33,7 +33,7 @@ export function hurt(g: Game, p: Player, b: Entity, damage: number) {
         id: b.id,
         t: g.t,
         amount: loss,
-        lift: b.size * 0.43 + (b.kind === 'Tower' ? 1.72 : 1.04),
+        lift: b.size * HIT_LIFT.perSize + (b.kind === 'Tower' ? HIT_LIFT.Tower : HIT_LIFT.other),
       })
     p.credit(loss)
     if (!b.hp) {
@@ -61,7 +61,7 @@ export function stepShots(g: Game) {
       if (victim.immune > t) continue
       target.stun = t + durations.Snare
       victim.immune = immuneUntil(victim, t)
-      g.event('damage', mid(target), 'Snared', target.id)
+      g.event('damage', mid(target), TEXT.combat.snared, target.id)
     }
   }
 }
@@ -82,8 +82,9 @@ export function heal(g: Game, p: Player) {
 }
 function recordHeal(g: Game, p: Player, u: Entity, amount: number) {
   p.healEventAmount += amount
-  if (g.t - p.healEventAt >= 0.5) {
-    if (p.healEventAmount >= 0.5) g.event('heal', mid(u), '+' + Math.round(p.healEventAmount), u.id)
+  if (g.t - p.healEventAt >= HEAL_TEXT_SECONDS) {
+    if (p.healEventAmount >= HEAL_TEXT_MIN)
+      g.event('heal', mid(u), TEXT.combat.heal(Math.round(p.healEventAmount)), u.id)
     p.healEventAmount = 0
     p.healEventAt = g.t
   }

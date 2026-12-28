@@ -60,6 +60,7 @@ export function order(msg: Packet): Command | undefined {
       !msg.ids.every(Number.isSafeInteger))
   )
     return
+  // Only the shape is checked here. Game.command reads it as a RawCommand and checks the rest.
   return msg as Command
 }
 function clean(v: unknown, max: number) {

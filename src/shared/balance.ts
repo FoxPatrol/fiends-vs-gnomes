@@ -153,6 +153,8 @@ export const moles = [512, 1024, 2048, 4096, 20480, 81920, 262144, 1e6].map((g, 
   tier(g, 8, 1, 0, { rate: [0.125, 0.25, 0.5, 1, 6, 36, 216, 1296][i] }),
 )
 export const moleCap = (granaries: number) => 15 + 5 * granaries
+// Tiles from a Burrow to the closest crystal a new Mole may walk to.
+export const mineReach = 26
 export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 1e7].map((g, i) =>
   tier(g, i === 10 ? 200000 : 40 * 2 ** i, 1, [0, 0, 0, 16, 48, 112, 240, 10480, 41500, 2e6, 2.5e6][i], {
     dmg: [8, 16, 32, 64, 128, 400, 800, 40296, 160000, 524270, 1572810][i],
@@ -289,7 +291,9 @@ export const fireDelay = (kind: Kind, level: number) => (level >= (rapidFire[kin
 export const drops = { perGnome: 12, value: 10, reach: 1.6 }
 // Tiles within which a unit acquires a Gnome or a defender.
 export const acquireRange = 12
-// Gifts a player may send a friend: gold, crystal, and crystal for a hunter.
-export const gifts = { gold: 100, crystal: 10, hunterCrystal: 1 }
+// Gold left by selling a Mint of this level: none below level 2, then 25, 50, 100 and so on.
+export const mintCache = (level: number) => (level > 1 ? 25 * 2 ** (level - 2) : 0)
+// Gifts a player may send a friend: gold, crystal, and crystal for a hunter. None before `from` seconds.
+export const gifts = { gold: 100, crystal: 10, hunterCrystal: 1, from: 10 }
 // Seconds a Tower stays revealed to the Fiend after it fires at the Fiend.
 export const towerReveal = 2

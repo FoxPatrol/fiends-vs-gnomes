@@ -31,6 +31,37 @@ The simulation is the authoritative state of one match. It lives in `src/sim/` a
 | `rules.ts` | formulas that both the tick and the snapshot use |
 | `map.ts`, `bots.ts` | grid and pathing, bot decisions |
 
+## Invariants and contracts
+
+- Nothing in `src/sim/` may call `Math.random`, `Date` or timers. Use `Game.random()` and `Game.t`.
+- The server decides and the client draws. Every check that matters belongs in `Game.command`.
+- `Game.view` is the only way data reaches a player. A new snapshot field needs a filter there.
+- Gameplay numbers live in `balance.ts` and are mirrored in `balance.md`.
+- `tick` is an integer, and `t` is derived from it. Gold credit uses `tick % hz`, so it lands on whole seconds.
+- Types used by both client and server live in `src/shared/`. The entity and snapshot types are in `model.ts`.
+
+## Gotchas
+
+**Most bot tuning is inline.** Retreat health, shopping budgets and target scores stand as literals in `src/sim/bots.ts`, because only that file uses them. Numbers of the game's rules belong in `balance.ts`, and timings that are not rules in `src/sim/consts.ts`.
+
+**Shared maths.** `src/sim/rules.ts` holds the attack delay, Claw damage, aura, regen and crowding that `Game.step` and `Game.view` both use. Put any new copy there, or the snapshot will report a value the game does not use.
+
+**Map-width switch.** Fiend vision depends on `sightRange.wideMap` (160 tiles). In practice this selects Drowned Reach. A future map wider than 160 tiles would silently get those values. Blackbriar Basin is exactly 160 tiles wide and is not affected. This is a limitation, not a planned feature.
+
+**Relative map paths.** `loadMap` reads `maps/<name>` relative to the working directory. The server works because the Dockerfile sets `WORKDIR /app` and `npm start` runs from the project root. Starting from another folder fails. This is a limitation.
+
+**Ambiguous wording in balance.md** (the code is consistent; checked against `balance.ts`):
+
+- Market lots: "sell for `20 * price - 950`" means the sell price, which is `Game.price - 10`. In terms of `Game.price` the code pays `20 × price − 1150`.
+- Market floor: the 20 g floor is the sell price. `Game.price`, the buy price, stops at 30.
+- Surge: `balance.md` says "+50% speed of one building". The spell text and the code boost income or fire rate.
+
+Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft, Sellsword, item, boots, cart, Spirit and Hound rows.
+
+**Sell before the construction check.** A building can be sold while it is being built or upgraded. The refund is still correct, because it covers what was paid, but a reader may not expect it.
+
+**Barrier is untouchable.** `hurt` ignores a unit while `ward` is in the future, and a Barrier's `ward` lasts for its whole life.
+
 ## How it works
 
 Time is counted in ticks. `hz` is 20 ticks per second, `Game.t` is `tick / hz`, and `dt` is `1 / hz`. The match starts at `start` (40 seconds). The Fiend joins `Game.units` at tick `start * hz`, so before that it does not exist in the world.
@@ -154,47 +185,9 @@ Every unit walks through `walk`, in straight lines at any angle. Each tick it dr
 
 `src/shared/balance.ts` holds the data rows: `buildings`, `spells`, `moles`, `swords`, `gear`, `gnomeHP` (Gnomes and Spirits), `spirits`, `carts`, `ownedSpeed`, `jump`, `start`, `hz` and `eliminationGold`. The timed effects are in `durations`, and the Spirit's Veil cooldown is in `cooldownOf(role, key)`. The simulation reads the rows through `stat(u)` (the current tier of an entity), `cooldownOf(roleOf(u), key)` (a cooldown) and `gear[name][n]` (a purchase).
 
-Names are union types: `SpellKey`, `BuildingKind`, `ItemName` in `balance.ts`, and `Kind`, `Role`, `Action` in `model.ts`. `Command.key` stays a plain string because it comes from the network. Narrow it with `isSpell`, `isBuilding` or `isItem` before a lookup. `tiersOf(kind)` returns the tiers of a building, and nothing for any other kind.
+Names are union types: `SpellKey`, `BuildingKind`, `ItemName` in `balance.ts`, and `Kind`, `Role`, `Action` in `model.ts`. Each action has its own data in `Fields` (`model.ts`), and `Command` is built from it, so the compiler checks bots, tests and the client. The network can still send anything, so `Game.command` reads the order as a `RawCommand`, where every field may be missing and `key` is a plain string. Narrow `key` with `isSpell`, `isBuilding` or `isItem` before a lookup. `tiersOf(kind)` returns the tiers of a building, and nothing for any other kind.
 
-`src/sim/rules.ts` holds the maths that both `step` and `view` need (`stat`, `crowd`, `auraOf`, `attackDelay`, `attackDamage`, `regenRate`, `immuneUntil`, `seamRate`, `freeTilesAround`), so the snapshot cannot drift from the rules. `src/sim/consts.ts` holds values that are not gameplay balance: how long effects stay in the snapshots, and the practice tool amounts. Numbers that are not in these rows are listed under Gotchas.
-
-## Invariants and contracts
-
-- Nothing in `src/sim/` may call `Math.random`, `Date` or timers. Use `Game.random()` and `Game.t`.
-- The server decides and the client draws. Every check that matters belongs in `Game.command`.
-- `Game.view` is the only way data reaches a player. A new snapshot field needs a filter there.
-- Gameplay numbers live in `balance.ts` and are mirrored in `balance.md`.
-- `tick` is an integer, and `t` is derived from it. Gold credit uses `tick % hz`, so it lands on whole seconds.
-- Types used by both client and server live in `src/shared/`. The entity and snapshot types are in `model.ts`.
-
-## Gotchas
-
-**Numbers still inline in `src/sim/`** (not in `balance.ts` yet):
-
-- Gifts are refused in the first 10 seconds (`give` in `economy.ts`).
-- A Mole's mine must lie within 26 tiles of its Burrow (`train` in `economy.ts`).
-- A Mint cache is worth 25 times 2 to the power of (level minus 2) (`demolish`).
-- Moles check their mine every 3 seconds (`units.ts`), and a Hound is picked 65% of the time at revive.
-- Bots think every 0.5 seconds (`Game.step`). Heal text is sent at most every 0.5 seconds, once 0.5 HP has built up (`recordHeal` in `combat.ts`).
-- Hit marker lift is 0.43 times the size plus 1.72 for a Tower or 1.04 otherwise (`hurt`). Armour divides by 100 (`hurt` and `Game.view`).
-
-**Shared maths.** `src/sim/rules.ts` holds the attack delay, Claw damage, aura, regen and crowding that `Game.step` and `Game.view` both use. Put any new copy there, or the snapshot will report a value the game does not use.
-
-**Map-width switch.** Fiend vision depends on `sightRange.wideMap` (160 tiles). In practice this selects Drowned Reach. A future map wider than 160 tiles would silently get those values. Blackbriar Basin is exactly 160 tiles wide and is not affected. This is a limitation, not a planned feature.
-
-**Relative map paths.** `loadMap` reads `maps/<name>` relative to the working directory. The server works because the Dockerfile sets `WORKDIR /app` and `npm start` runs from the project root. Starting from another folder fails. This is a limitation.
-
-**Ambiguous wording in balance.md** (the code is consistent; checked against `balance.ts`):
-
-- Market lots: "sell for `20 * price - 950`" means the sell price, which is `Game.price - 10`. In terms of `Game.price` the code pays `20 × price − 1150`.
-- Market floor: the 20 g floor is the sell price. `Game.price`, the buy price, stops at 30.
-- Surge: `balance.md` says "+50% speed of one building". The spell text and the code boost income or fire rate.
-
-Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft, Sellsword, item, boots, cart, Spirit and Hound rows.
-
-**Sell before the construction check.** A building can be sold while it is being built or upgraded. The refund is still correct, because it covers what was paid, but a reader may not expect it.
-
-**Barrier is untouchable.** `hurt` ignores a unit while `ward` is in the future, and a Barrier's `ward` lasts for its whole life.
+`src/sim/rules.ts` holds the maths that both `step` and `view` need (`stat`, `crowd`, `auraOf`, `attackDelay`, `attackDamage`, `regenRate`, `immuneUntil`, `seamRate`, `freeTilesAround`), so the snapshot cannot drift from the rules. `src/sim/consts.ts` holds values that are not gameplay balance: how long effects stay in the snapshots, how often bots think and Moles retry, how a waiting bot picks its side, heal text and hit marker display, and the practice tool amounts.
 
 ## Decisions
 

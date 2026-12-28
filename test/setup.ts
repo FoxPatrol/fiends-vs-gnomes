@@ -1,7 +1,7 @@
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 import { hz, spirits, start, type BuildingKind } from '../src/shared/balance.ts'
-import type { Config, Point, Role, World } from '../src/shared/model.ts'
+import type { Config, Point, World } from '../src/shared/model.ts'
 import { hurt } from '../src/sim/combat.ts'
 
 export const worlds = [0, 1, 2].map(loadMap)
@@ -39,7 +39,7 @@ export function match(gnomes = 1, hunt = false) {
   // Low ground below the ramp: from the ramp an idle Fiend sees the Gnome and attacks.
   const foot = { x: site.gate.x + 2 * site.outward.x, y: site.gate.y + 2 * site.outward.y }
   // Kills p once Spirits and Hounds are open, and brings him back as one.
-  const enter = (role: Role) => {
+  const enter = (role: 'Hound' | 'Spirit') => {
     skipTo(spirits.unlock)
     hurt(g, r, p.unit, 99)
     g.step()

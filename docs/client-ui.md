@@ -32,6 +32,19 @@ covers:
 
 The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds the static screens: the setup menu, the lobby, the HUD, the chat form and one `<dialog>` that every popup reuses. `src/client/main.ts` handles each snapshot and wires the rest together; every screen region and job has its own file (see [Key files](#key-files)). `src/client/rooms.ts` owns the room connection, the lobby and the chat. The board is drawn by `src/client/board.ts` ([rendering.md](rendering.md)). The UI reads snapshots and sends commands. It never changes game state.
 
+## Invariants and contracts
+
+- The UI never decides results. It reads `Snapshot` (`src/shared/model.ts`) and sends commands. Client-side checks such as range, cost or cooldown only shape the display. The server checks everything again.
+- `receiveGame` is the only place that stores a new snapshot in `board.state`. Compare old and new snapshots before that swap, as `listen` and the role-change check do.
+- Local UI state (`panel`, `board.build`, `board.skill`, `inspectionOpen`, `inspectedTile`, `shopTier`) is reset in several places: `cancel()` (which keeps the shop open unless called with `true`), the world branch of `receiveGame`, and the panel buttons. Check all of them when you add state, or stale controls survive a role change or a new match.
+- The UI draws only what the snapshot contains. Inspection, minimap and sound all read the same snapshot, so hidden enemies stay hidden as long as the server filters the snapshot.
+
+## Gotchas
+
+- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Claw and Armour lines of `gear`, 8 matches `moles` and 11 matches `swords`, but none is derived from the arrays), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
+- **Limitation:** `update()` parses HTML for every HUD region. This is safe only while server messages avoid player text (see [lobby.md](lobby.md#escaping-and-innerhtml)).
+- **Limitation:** `w` is both the Wall hotkey and the second spell slot. The build panel is checked first, so `w` means Wall while the panel is open.
+
 ## How it works
 
 ### From page load to match
@@ -150,7 +163,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 
 | To add | Touch |
 |---|---|
-| Command button | `deck()` (`deck.ts`) or `popup()` (`shop.ts`) to render it, a branch in `act()`, and a `send` if it is a command. For a command, also add the action to the `actions` list in `src/shared/model.ts` and handle it in `Game.command` (see [simulation.md](simulation.md)). |
+| Command button | `deck()` (`deck.ts`) or `popup()` (`shop.ts`) to render it, a branch in `act()`, and a `send` if it is a command. For a command, also add the action to the `actions` list and its data to `Fields` in `src/shared/model.ts` (`send` checks its data against `Fields`), and handle it in `Game.command` (see [simulation.md](simulation.md)). |
 | Hotkey | A key check in `window.onkeydown`, and the key hint as the fourth argument of `btn()`. Check the `hotkeys` string and the `qwer` spell slots for clashes. |
 | Solo menu setting | A field in `config` and a control in `menu()` plus `index.html` `#setup`. `refresh()` saves it to `sessionStorage` `setup`. Read it on the server in the `start` handler (`src/server/main.ts`). |
 | HUD region | An element in `index.html`, a call to `update(id, html)` in `hud()`, and a builder function for its HTML. |
@@ -175,19 +188,6 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 | `src/client/art.ts::landscape`, `portrait` | Menu painting and the Fiend's portrait |
 | `src/client/icons.ts` | Currency and item icons as `<img>` strings |
 | `src/client/minimap.ts::drawMinimap` | Draws the minimap every frame (rendering details in [rendering.md](rendering.md)) |
-
-## Invariants and contracts
-
-- The UI never decides results. It reads `Snapshot` (`src/shared/model.ts`) and sends commands. Client-side checks such as range, cost or cooldown only shape the display. The server checks everything again.
-- `receiveGame` is the only place that stores a new snapshot in `board.state`. Compare old and new snapshots before that swap, as `listen` and the role-change check do.
-- Local UI state (`panel`, `board.build`, `board.skill`, `inspectionOpen`, `inspectedTile`, `shopTier`) is reset in several places: `cancel()` (which keeps the shop open unless called with `true`), the world branch of `receiveGame`, and the panel buttons. Check all of them when you add state, or stale controls survive a role change or a new match.
-- The UI draws only what the snapshot contains. Inspection, minimap and sound all read the same snapshot, so hidden enemies stay hidden as long as the server filters the snapshot.
-
-## Gotchas
-
-- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The UI repeats several: spell ranges and the Scan radius table in `act()`, the tier caps 14, 8 and 11 in `act()` (14 matches the Claw and Armour lines of `gear`, 8 matches `moles` and 11 matches `swords`, but none is derived from the arrays), and the "60 seconds" offline text in `rooms.ts`, which mirrors `grace` in `src/shared/rooms.ts`. None of these copies was checked against every simulation path. Change one and the other can drift.
-- **Limitation:** `update()` parses HTML for every HUD region. This is safe only while server messages avoid player text (see [lobby.md](lobby.md#escaping-and-innerhtml)).
-- **Limitation:** `w` is both the Wall hotkey and the second spell slot. The build panel is checked first, so `w` means Wall while the panel is open.
 
 ## Decisions
 

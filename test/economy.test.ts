@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { limits, market, moleCap, buildings, carts, start } from '../src/shared/balance.ts'
-import type { Command } from '../src/shared/model.ts'
+import type { Command, Fields } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
 import { hurt } from '../src/sim/combat.ts'
 
@@ -182,7 +182,7 @@ test('Pit purchases use six slots and fully refund, crystal is one-way', () => {
   g.command(r, { action: 'sellItem', tier: 3 })
   assert.equal(r.gold, 100)
   Object.assign(r.unit, site.stand)
-  g.command(r, { action: 'sellItem' })
+  g.command(r, { action: 'sellItem' } as Command)
   assert.equal(r.items.length, 5)
 })
 
@@ -221,7 +221,7 @@ test('Sellswords come from a Hall and Moles from a Burrow, up to their limits', 
   const hall = build('Hall', { x: 22, y: 17 }),
     burrow = build('Burrow', { x: 22, y: 22 })
   run(5)
-  const train = (key: string, id: number, times: number) => {
+  const train = (key: Fields['train']['key'], id: number, times: number) => {
     for (let i = 0; i < times; i++) g.command(p, { action: 'train', key, id, tier: 1 })
   }
   train('Sellsword', burrow.id, 1)
