@@ -94,7 +94,6 @@ export class Player {
   immune = 0
   silent = 0
   attackAt = 0
-  walk = 0
   order?: Order
   // Death keeps the initial survival time even after joining a side again.
   death = 0
@@ -346,7 +345,6 @@ export class Game {
       p.unit.stealthStart = this.t
     }
     p.respawn = 0
-    p.walk = 0
     p.retreat = false
     p.lastSeen = undefined
     p.attackAt = 0
@@ -407,14 +405,8 @@ export class Game {
     return legalGround(this.w, b) && ![...this.units, ...this.rubble].some((u) => overlaps(u, b))
   }
   order(p: Player, goal: Box, action = 'Moving', target?: number) {
-    // Keep the step in progress, or every click would snap the unit back to its tile.
-    const step = p.unit.motion && p.order?.path[0]
-    if (!step) {
-      p.walk = 0
-      p.unit.motion = undefined
-    }
     p.unit.repairing = undefined
-    p.order = { goal, action, target, path: step ? [step] : [], version: -1 }
+    p.order = { goal, action, target, path: [], version: -1 }
   }
   command(p: Player, c: Command) {
     if (this.winner) return
@@ -450,7 +442,6 @@ export class Game {
     }
     if (action === 'stop') {
       p.order = undefined
-      p.walk = 0
       u.motion = undefined
       return
     }
@@ -538,6 +529,7 @@ export class Game {
             return fail(TEXT.game.targetGnome)
           u.x = obj.x
           u.y = obj.y
+          u.motion = undefined
           p.order = undefined
           break
         default:
@@ -551,6 +543,7 @@ export class Game {
             return
           }
           Object.assign(u, pos)
+          u.motion = undefined
           p.order = undefined
       }
       p.cooldown[key] = t + cd
@@ -762,58 +755,64 @@ export class Game {
       o = p.order,
       t = this.t
     u.repairing = undefined
-    if (!o || u.stun > t || u.cast) {
+    if (!o) {
       u.motion = undefined
       return
     }
+    // Hold the exact spot, so the unit walks on from there.
+    if (u.stun > t || u.cast) return
     let target = this.byId(o.target)
     if (
       o.target !== undefined &&
       (!target || target !== o.goal || (p.hunter && hunter(target)) || !this.visible(p, target))
     ) {
       p.order = undefined
-      p.walk = 0
       u.motion = undefined
       return
     }
     const dest = target ?? o.goal
     if (o.version !== this.grid.version || o.lastX === undefined || o.lastY === undefined || distance(dest, { x: o.lastX, y: o.lastY }) >= 1) {
-      // Finish a step in progress, then turn. Turning mid-step would jump sideways.
-      const step = u.motion && o.path[0] && !this.grid.blockedStep(u, o.path[0]) ? o.path[0] : undefined
-      const from = step ? { ...step, size: u.size } : u
-      const route = this.grid.path(from, dest, !!target)
+      const route = this.grid.path(u, dest, !!target)
       // If a wall seals the destination, follow the unobstructed route up to the breach.
-      o.path = route.score && p.hunter ? this.grid.path(from, dest, !!target, true).path : route.path
-      if (step) o.path.unshift(step)
-      else if (u.motion) p.walk = 0
+      o.path = route.score && p.hunter ? this.grid.path(u, dest, !!target, true).path : route.path
       o.version = this.grid.version
       o.lastX = dest.x
       o.lastY = dest.y
     }
-    const next = o.path[0]
-      if (next) {
-      const step = this.grid.blockedStep(u, next)
-      if (step) {
-        target = this.units.find((a) => structure(a) && overlaps(a, step))
-        u.motion = undefined
-      } else {
-        p.walk += this.moveSpeed(p) * dt
-        u.facing = { x: next.x - u.x, y: next.y - u.y }
-        const length = distance(u, next)
-        if (p.walk >= length) {
-          p.walk -= length
-          Object.assign(u, o.path.shift())
-          u.motion = undefined
-        } else {
-          const progress = p.walk / length
-          u.motion = { x: u.x + u.size / 2 + (next.x - u.x) * progress, y: u.y + u.size / 2 + (next.y - u.y) * progress }
-        }
+    // The true position can lie between tiles. `u.x` and `u.y` hold the nearest tile.
+    const half = u.size / 2
+    let at = u.motion ? { x: u.motion.x - half, y: u.motion.y - half, size: u.size } : { x: u.x, y: u.y, size: u.size }
+    let left = this.moveSpeed(p) * dt
+    while (true) {
+      // Skip every path tile that a straight line makes pointless.
+      while (o.path.length > 1 && this.grid.clearLine(at, o.path[1])) o.path.shift()
+      if (!o.path.length && target && gap(u, target) <= 0) break
+      const clear = o.path.length > 0 && this.grid.clearLine(at, o.path[0])
+      if (!clear && at.x === u.x && at.y === u.y) {
+        const step = o.path.length && this.grid.blockedStep(u, o.path[0])
+        if (step) target = this.units.find((a) => structure(a) && overlaps(a, step))
+        break
+      }
+      // With no clear way on, line up with the tile the unit already holds. That is always safe.
+      const next = clear ? o.path[0] : { x: u.x, y: u.y }
+      const length = distance(at, next)
+      u.facing = { x: (next.x - at.x) / length, y: (next.y - at.y) / length }
+      if (left < length) {
+        at.x += u.facing.x * left
+        at.y += u.facing.y * left
+        u.x = Math.round(at.x)
+        u.y = Math.round(at.y)
+        u.motion = { x: at.x + half, y: at.y + half }
         return
       }
+      left -= length
+      at = { ...at, ...next }
+      Object.assign(u, next)
+      u.motion = undefined
+      if (clear) o.path.shift()
     }
     if (!target || gap(u, target) > 0) {
       p.order = undefined
-      p.walk = 0
       u.motion = undefined
       return
     }
@@ -879,6 +878,7 @@ export class Game {
         u.cast = undefined
         if (cast.key === 'Recall') {
           Object.assign(u, this.pit())
+          u.motion = undefined
           p.order = undefined
         } else if (cast.key === 'Blink' || cast.key === 'Long Blink') {
           const point = { x: cast.x ?? u.x, y: cast.y ?? u.y }

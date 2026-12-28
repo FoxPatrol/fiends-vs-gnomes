@@ -17,6 +17,7 @@ export function boardCart(g: Game, cart: Entity, p: Player) {
     return false
   seats.push(p.id)
   p.riding = cart.id
+  p.unit.motion = undefined
   p.order = undefined
   g.units = g.units.filter((u) => u !== p.unit)
   return true

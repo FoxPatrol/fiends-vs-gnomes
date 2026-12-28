@@ -227,7 +227,7 @@ test('Seeded headless matches reach both outcomes', () => {
   for (const [map, gnomes, seed] of [
     [0, 1, 10],
     [0, 3, 10],
-    [0, 3, 12],
+    [0, 3, 17],
     [1, 4, 10],
     [2, 6, 10],
     [0, 2, 4712],
@@ -350,8 +350,9 @@ test('Diagonal steps take longer than a straight step at the same speed', () => 
   Object.assign(p.unit, start)
   g.command(p, { action: 'move', x: start.x + 1, y: start.y + 1 })
   run(0.2)
-  assert.equal(p.unit.x, start.x)
+  assert.ok(p.unit.motion, 'still on the way')
   run(0.1)
+  assert.equal(p.unit.motion, undefined)
   assert.equal(p.unit.x, start.x + 1)
   assert.equal(p.unit.y, start.y + 1)
 })

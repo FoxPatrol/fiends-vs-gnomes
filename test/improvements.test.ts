@@ -245,7 +245,7 @@ test('Repeated move orders do not slow a unit or make it jump', () => {
     assert.ok(at().x >= before.x)
   }
   assert.ok(at().x - 20.5 > 5.5, 'about 3 tiles per second')
-  // Turning around mid-step finishes the step first.
+  // Turning around between two tiles must not jump.
   g.command(p, { action: 'move', x: 20, y: 30 })
   for (let i = 0; i < hz; i++) {
     const before = at()
@@ -265,6 +265,76 @@ test('A wall placed on the step in progress still blocks a new move order', () =
   assert.equal(p.unit.x, 20)
   run(3)
   assert.equal(p.unit.x, 26)
+})
+
+test('A unit walks straight to its goal at any angle', () => {
+  const { g, p, run } = arena()
+  g.command(p, { action: 'move', x: 30, y: 22 })
+  for (let i = 0; i < 3 * hz; i++) {
+    g.step()
+    const at = p.unit.motion!
+    assert.ok(Math.abs(at.y - 20.5 - (at.x - 20.5) / 5) < 1e-6)
+    assert.ok(Math.abs(p.unit.facing!.y / p.unit.facing!.x - 0.2) < 1e-6)
+  }
+  run(1)
+  assert.deepEqual([p.unit.x, p.unit.y, p.unit.motion], [30, 22, undefined])
+})
+
+test('Straight lines go around walls without touching them, for small and wide bodies', () => {
+  for (const wide of [false, true]) {
+    const { g, r, p } = arena()
+    const u = (wide ? r : p).unit
+    if (wide) Object.assign(u, { x: 20, y: 24 })
+    for (let y = 14; y < 28; y++) g.grid.mark({ x: 25, y, size: 1 }, 99)
+    g.command(wide ? r : p, { action: 'move', x: 30, y: 21 })
+    for (let i = 0; i < 12 * hz; i++) {
+      g.step()
+      const at = u.motion ?? mid(u), half = u.size / 2 - 1e-5
+      for (const x of [at.x - half, at.x, at.x + half])
+        for (const y of [at.y - half, at.y, at.y + half]) assert.ok(g.grid.fits(Math.floor(x), Math.floor(y), 1))
+    }
+    assert.deepEqual([u.x, u.y], [30, 21])
+  }
+})
+
+test('A straight line needs the whole body to pass', () => {
+  const { g } = arena()
+  g.grid.mark({ x: 21, y: 20, size: 1 }, 99)
+  const clear = (x: number, y: number, size: number, to: [number, number]) =>
+    g.grid.clearLine({ x, y, size }, { x: to[0], y: to[1] })
+  assert.ok(!clear(20, 20, 1, [21, 21]), 'corner cut')
+  assert.ok(!clear(20, 20, 1, [25, 20]))
+  assert.ok(clear(20, 21, 1, [25, 21]), 'brushing the wall')
+  assert.ok(clear(20.5, 21, 1, [25, 23]))
+  assert.ok(!clear(18, 19, 2, [25, 19]), 'wide body')
+  assert.ok(clear(18, 18, 2, [25, 18]))
+  assert.ok(clear(22, 25, 1, [22, 15]))
+  assert.ok(!clear(21, 25, 1, [21, 15]))
+})
+
+test('A stun between two tiles holds the unit in place, and it walks on after', () => {
+  const { g, p, run } = arena()
+  g.command(p, { action: 'move', x: 30, y: 22 })
+  run(0.5)
+  const at = { ...p.unit.motion! }
+  p.unit.stun = g.t + 1
+  run(0.5)
+  assert.deepEqual(p.unit.motion, at)
+  run(5)
+  assert.deepEqual([p.unit.x, p.unit.y], [30, 22])
+})
+
+test('A move order right after a teleport starts from the new place', () => {
+  const { g, p, run } = arena(2)
+  const friend = g.players[2].unit
+  p.spells.push('Rally')
+  g.command(p, { action: 'move', x: 30, y: 22 })
+  run(0.3)
+  assert.ok(p.unit.motion)
+  g.command(p, { action: 'spell', key: 'Rally', id: friend.id })
+  g.command(p, { action: 'move', x: 30, y: 30 })
+  g.step()
+  assert.ok(distance(p.unit.motion!, mid(friend)) < 0.3)
 })
 
 test('Player motion exposes fractional positions and keeps the last direction while stopped', () => {

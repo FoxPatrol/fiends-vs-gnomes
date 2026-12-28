@@ -46,7 +46,7 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 | File | Tests | What it owns |
 |---|---|---|
 | `test/game.test.ts` | 25 | Simulation rules: gates and paths, Fiend speed, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
-| `test/improvements.test.ts` | 17 | Abilities and purchases on the hand-made arena: Snare, Blink and its fog rule, Recall, Spirit, Mint crowding, height and vision, damage events, motion |
+| `test/improvements.test.ts` | 22 | Abilities and purchases on the hand-made arena: Snare, Blink and its fog rule, Recall, Spirit, Mint crowding, height and vision, damage and bounty events, straight-line motion |
 | `test/roles.test.ts` | 10 | Pre-5:00 death and revival, Spirit, Hound slots and looks, who sees his items, Burrow, carts, bot economy |
 | `test/rooms.test.ts` | 8 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, host migration, expiry, rematch, public guests |
 | `test/terrain.test.ts` | 3 | Client terrain: ramps, and the placement preview agreeing with the server, also right after a building is destroyed |
@@ -92,7 +92,7 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 | `tools/browser.mjs` | `test:browser` | Solo play: minimap seams, the follow toggle, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Claw purchase and sale, Recall) |
 | `tools/roles.mjs` | `test:browser` | Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
 | `tools/multi.mjs` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
-| `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory, a live Claw purchase seen by the Gnome, victory and defeat dialogs, and a rematch on Drowned Reach |
+| `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Claw purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |
 
 Environment variables read by these scripts. Grep `process.env` in `tools/` to confirm the list:
 
@@ -128,7 +128,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 ## Invariants and contracts
 
-- Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests.
+- Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests. So does a movement change: `Seeded headless matches reach both outcomes` needs one seed that Gnomes win, which is about 1 in 60 on map 0 with three Gnomes (2026-12-28).
 - Tests import a few constants from `src/shared/balance.ts` (`hz`, `start`, `spirits`, `carts`, `jump`), but many assertions hold literal costs, income and damage. A tuning change can therefore break tests that are still logically right: update the expected number, not the rule.
 - The rooms tests use explicit millisecond clocks. Within one test, keep every `receive`, `disconnect` and `tick` on one clock. A call without `now` uses the real wall clock, and that makes every timer in the test look expired.
 - The model test and the Fiend test depend on names in the GLB files: the clips, the bones, and the `Rank`, `Helmet` and gear nodes listed in [maps-and-art.md](maps-and-art.md). Renaming them in Blender breaks the tests on purpose.
@@ -137,6 +137,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 ## Gotchas
 
 - **Trap: the default port is the dev port.** All four browser scripts default to `http://127.0.0.1:5173/` (`tools/browser.mjs`, `tools/roles.mjs`, `tools/multi.mjs`, `tools/duel.mjs`). That is the port of the user's own game. Always set `URL` to your own server on a spare port, as AGENTS.md shows.
+- **Trap: an idle Fiend attacks.** He attacks any Gnome he can see within 12 tiles, and kills a new one in about two seconds. His base sight on Cinder Hollow is 9 tiles, so that is the real limit there. A browser flow that needs a living Gnome near him must hide the Gnome, as `tools/duel.mjs` does with Veil, or keep him out of sight.
 - **Trap: fixed screen positions.** The suites click fixed pixel positions, such as `page.mouse.click(683, 321)` in `tools/browser.mjs`. `tools/duel.mjs` also builds its clicks from a camera `zoom` and `tilt`. These assume a 1366 by 768 viewport, the Cinder Hollow layout and the current camera. A change to any of these moves the clicks.
 - **Trap: slow software WebGL.** On a machine without a GPU, `browser.mjs` can take a minute to reach its first building steps, and the hunt then breaks the later ones. Run it alone, or run a copy with `--disable-webgl` to check the flows without the 3D board.
 - **Trap: fixed sleeps.** `tools/browser.mjs` waits 4650, 2800 and 8100 ms with `wait(...)`. A slow machine can miss the state a step expects. Waiting for a visible state is more reliable.

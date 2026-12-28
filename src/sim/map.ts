@@ -145,6 +145,23 @@ export class Grid {
     }
     if (!this.fits(next.x, next.y, size)) return { ...next, size }
   }
+  // True when a body slides straight to a tile without touching a blocked one. It may start between tiles.
+  clearLine(from: Box, to: Point) {
+    const { x, y, size } = from,
+      dx = to.x - x,
+      dy = to.y - y,
+      slack = 1e-6 // Rounding must not turn a wall the body only brushes into a hit.
+    for (let row = Math.floor(Math.min(y, to.y) + slack); row < Math.max(y, to.y) + size - slack; row++) {
+      // The part of the slide during which the body overlaps this row. A level slide divides by zero: all of it.
+      const a = (row - size - y) / dy,
+        b = (row + 1 - y) / dy
+      const enter = x + dx * Math.max(0, Math.min(a, b)),
+        leave = x + dx * Math.min(1, Math.max(a, b))
+      for (let col = Math.floor(Math.min(enter, leave) + slack); col < Math.max(enter, leave) + size - slack; col++)
+        if (!this.fits(col, row, 1)) return false
+    }
+    return true
+  }
   path(from: Box, goal: Box, adjacent = false, ignore = false) {
     const { w, cost, via } = this,
       size = from.size

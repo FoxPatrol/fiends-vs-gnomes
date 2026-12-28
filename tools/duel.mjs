@@ -18,6 +18,7 @@ try {
     b = await seat('Fang', 'Fiend')
   await a.click('#create')
   await a.uncheck('#fill')
+  await a.selectOption('#dash', 'Veil')
   await a.waitForSelector('#launch:disabled')
   await b.fill('#code', await a.innerText('#room-code'))
   await b.click('#join')
@@ -25,23 +26,25 @@ try {
   await a.click('#launch')
   await a.waitForSelector('#game #top button')
   await b.waitForSelector('#objective:has-text("emerge")')
-  // Cinder Hollow. Move from (56,48) to (60,55) just inside the Pit.
   const zoom = 1366 / 42,
     tilt = 0.824
-  await a.waitForTimeout(500)
-  await a.mouse.click(683 + 4 * zoom, 321 + 7 * zoom * tilt, { button: 'right' })
+  // The Gnome waits at his spawn, out of the Fiend's sight. An idle Fiend attacks any Gnome he sees.
   await b.waitForSelector('#objective:has-text("emerge")', { state: 'hidden', timeout: 55000 })
+  await b.waitForSelector('.money:has-text("100 gold")', { timeout: 80000 })
+  // Cinder Hollow. Under Veil (10 seconds), move from (56,48) to (60,55) just inside the Pit.
+  await a.click('[data-act="spell:Veil"]')
+  await a.mouse.click(683 + 4 * zoom, 321 + 7 * zoom * tilt, { button: 'right' })
+  await a.waitForTimeout(2500)
   await a.mouse.click(683 + 3.5 * zoom, 321 + 0.5 * zoom * tilt)
   await a.waitForSelector('.inspect-items:has-text("0 / 6")')
   console.log('Visible inventory selected')
-  await b.waitForSelector('.money:has-text("100 gold")', { timeout: 80000 })
   await b.keyboard.press('b')
   await b.click('[data-act="buy:Claw"]')
   await a.waitForSelector('.inspect-items:has-text("Claw 1")')
   if (process.env.SHOTS) await a.screenshot({ path: '/tmp/inspect.png' })
   await b.keyboard.press('Escape')
-  await b.mouse.click(683 - 3.5 * zoom, 321 - 0.5 * zoom * tilt, { button: 'right' })
-  await a.waitForSelector('dialog:has-text("Defeat")')
+  // Veil ends and the idle Fiend attacks on his own.
+  await a.waitForSelector('dialog:has-text("Defeat")', { timeout: 20000 })
   await b.waitForSelector('dialog:has-text("Victory")')
   await a.click('[data-act="lobby"]')
   await b.waitForSelector('#lobby')
