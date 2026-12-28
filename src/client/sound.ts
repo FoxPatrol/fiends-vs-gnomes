@@ -7,12 +7,13 @@ import {
   DIG_FADE,
   ERROR_GAP,
   HEARING_RANGE,
+  ICE_SHOT_GAP,
   PACK_GAIN,
-  SELLSWORD_SHOT_RANGE,
   SHOT_GAP,
   STUN_GAP,
   UPGRADE_GAP,
 } from './consts.ts'
+import { shotCue } from './shot-cue.ts'
 import { struckFlesh } from './struck.ts'
 
 // Files are named cue.ext or cue_NN.ext; the _NN suffix makes a variant of the same cue
@@ -34,7 +35,9 @@ const gains = {
   claw_hit: PACK_GAIN,
   claw_flesh: PACK_GAIN,
   building_break: PACK_GAIN,
-  tower_shot: PACK_GAIN,
+  tower_wind: PACK_GAIN,
+  tower_lightning: PACK_GAIN,
+  tower_ice: PACK_GAIN,
   upgrade_done: PACK_GAIN,
   stun: PACK_GAIN,
   error: PACK_GAIN,
@@ -155,13 +158,10 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     if (shot.t > last.t && distance(shot.b, cam) < HEARING_RANGE) {
       // A killed Gnome is only in the last snapshot
       if (shot.hunt) play(struckFlesh(shot.b, [...last.units, ...s.units]) ? 'claw_flesh' : 'claw_hit', CLAW_GAP)
-      else
-        play(
-          shot.spell || s.units.some((a) => a.kind === 'Sellsword' && distance(mid(a), shot.a) < SELLSWORD_SHOT_RANGE)
-            ? 'bolt'
-            : 'tower_shot',
-          SHOT_GAP,
-        )
+      else {
+        const cue = shot.spell ? 'bolt' : shotCue(shot.a, s.units)
+        play(cue, cue === 'tower_ice' ? ICE_SHOT_GAP : SHOT_GAP)
+      }
     }
   if (
     s.units.some((a) => {

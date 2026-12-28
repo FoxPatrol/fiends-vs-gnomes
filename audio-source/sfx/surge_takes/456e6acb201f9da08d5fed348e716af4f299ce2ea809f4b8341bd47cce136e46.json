@@ -1,0 +1,42 @@
+{
+ "schema": "sfx-surge-take/1",
+ "key": "456e6acb201f9da08d5fed348e716af4f299ce2ea809f4b8341bd47cce136e46",
+ "performance": {
+  "format": 1,
+  "patch": "rozzer/bells/enchanted",
+  "notes": [
+   [
+    0,
+    86,
+    0.123312,
+    100
+   ]
+  ],
+  "macros": {},
+  "bend": [],
+  "bend_range": 2,
+  "wheel": [],
+  "bpm": 120,
+  "tail": 0.6,
+  "slot": "ice_b/rozzer/bells/enchanted/0/1"
+ },
+ "wav": "6657d6e6e5bacfe58f957c122e9d6d026b15d12a6d9bc3418461a998c86afe81.wav",
+ "wav_sha256": "6657d6e6e5bacfe58f957c122e9d6d026b15d12a6d9bc3418461a998c86afe81",
+ "frames": 34718,
+ "patch": {
+  "name": "Enchanted",
+  "source": "Rozzer",
+  "category": "Bells",
+  "license": null,
+  "sha256": "7f98b7c83be2e8c010c57403c66be4c92946770a9329cd1a25f340352a1a4951",
+  "transpose": -12,
+  "id": "rozzer/bells/enchanted"
+ },
+ "made_with": {
+  "surge": "1.3.4",
+  "plugin_sha256": "b8584398f314819241ca7287117d5559ed838d37ef08faab9847f27ba2993cec",
+  "pedalboard": "0.9.26",
+  "host_sha256": "86f52f8c6b4617975520e41b531df23ab6cf0d9c1e5a7c990164b80f989075bc",
+  "music_production": "0.19.0"
+ }
+}

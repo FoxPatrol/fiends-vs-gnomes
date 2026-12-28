@@ -6,6 +6,8 @@ export const HEARING_RANGE = 21
 export const CLAW_GAP = 0.28
 export const BREAK_GAP = 0.2
 export const SHOT_GAP = 0.19
+// A level 13 Tower fires every 0.2 s. Half of that leaves room for snapshots that arrive late or early.
+export const ICE_SHOT_GAP = 0.1
 export const STUN_GAP = 0.3
 export const ERROR_GAP = 0.3
 export const UPGRADE_GAP = 0.32
@@ -14,6 +16,8 @@ export const SELECT_GAP = 0.05
 export const DIG_FADE = 0.06
 // A Sellsword shot starts within this many tiles of its shooter
 export const SELLSWORD_SHOT_RANGE = 1
+// A Tower shot starts within this many tiles of its Tower's centre
+export const TOWER_SHOT_RANGE = 0.05
 // Model whose file kept its old name.
 export const MODEL_FILES: Record<string, string> = { 'pit-pillar': 'den-pillar' }
 // A Hound's look is an index into this list. Each body has a <name>-claws file with his worn items.

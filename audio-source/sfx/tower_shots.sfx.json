@@ -1,0 +1,1916 @@
+{
+ "schema": "sound-effects/1",
+ "title": "Tower shots",
+ "sounds": [
+  {
+   "id": "wind_b",
+   "category": "magic",
+   "notes": "Wind: the air rushes out and sweeps past.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "427823",
+        "offset": 0.175,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "352719",
+        "offset": 0.11,
+        "library": "fsd50k-eval",
+        "gain_db": 5
+       },
+       {
+        "file": "372899",
+        "offset": 0.005,
+        "gain_db": -2
+       },
+       {
+        "file": "60001",
+        "offset": 0.055,
+        "gain_db": 2
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.0,
+     "length": 0.28,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.03,
+       1
+      ],
+      [
+       0.14,
+       0.7
+      ],
+      [
+       0.28,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "bandpass",
+      "q": 0.6,
+      "cutoff": [
+       [
+        0,
+        1050.0
+       ],
+       [
+        0.03,
+        1500
+       ],
+       [
+        0.28,
+        420
+       ]
+      ]
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "75543",
+        "offset": 0.08
+       },
+       {
+        "file": "75540",
+        "offset": 0.11
+       },
+       {
+        "file": "75542",
+        "offset": 0.09
+       },
+       {
+        "file": "75536",
+        "offset": 0.05
+       }
+      ],
+      "cents": 300
+     },
+     "start": 0.0,
+     "length": 0.16,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.03,
+       1
+      ],
+      [
+       0.08,
+       0.7
+      ],
+      [
+       0.16,
+       0
+      ]
+     ],
+     "gain_db": 6,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 170,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "surge",
+      "patch": "rozzer/bells/enchanted",
+      "notes": [
+       [
+        0,
+        81,
+        0.12,
+        100
+       ]
+      ],
+      "tail": 0.6
+     },
+     "start": 0.01,
+     "length": 0.24,
+     "gain_db": -13,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 4500,
+      "q": 0.7071
+     },
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.03,
+       1
+      ],
+      [
+       0.12,
+       0.45
+      ],
+      [
+       0.24,
+       0
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.12
+    },
+    "eq": {
+     "low_cut_hz": 70,
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -13,
+   "variants": 4,
+   "vary": {
+    "pitch_cents": 45,
+    "time_pct": 4,
+    "cutoff_cents": 120,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "lightning_e",
+   "category": "magic",
+   "notes": "Lightning: a high, ragged bzzzt that spits sparks.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "399656",
+        "offset": 0.398,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "399656",
+        "offset": 0.778,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "399656",
+        "offset": 0.988,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "399656",
+        "offset": 0.655,
+        "library": "fsd50k-eval",
+        "gain_db": 2
+       }
+      ],
+      "cents": 300
+     },
+     "start": 0.0,
+     "length": 0.12,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.03,
+       0.7
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 450,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "348937",
+        "offset": 0.31
+       },
+       {
+        "file": "119452",
+        "offset": 0.591,
+        "library": "fsd50k-eval",
+        "gain_db": -4
+       },
+       {
+        "file": "348937",
+        "offset": 0.31,
+        "gain_db": 1
+       },
+       {
+        "file": "119452",
+        "offset": 0.693,
+        "library": "fsd50k-eval",
+        "gain_db": -4
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.0,
+     "length": 0.03,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.012,
+       1
+      ],
+      [
+       0.03,
+       0
+      ]
+     ],
+     "gain_db": 3,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 6500,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "135445",
+        "offset": 0.077,
+        "library": "fsd50k-eval",
+        "gain_db": 4
+       },
+       {
+        "file": "119452",
+        "offset": 0.575,
+        "library": "fsd50k-eval",
+        "gain_db": -2
+       },
+       {
+        "file": "135445",
+        "offset": 0.259,
+        "library": "fsd50k-eval",
+        "gain_db": 6
+       },
+       {
+        "file": "135445",
+        "offset": 0.346,
+        "library": "fsd50k-eval"
+       }
+      ],
+      "cents": -300
+     },
+     "start": 0.015,
+     "length": 0.25,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.15,
+       0.8
+      ],
+      [
+       0.25,
+       0
+      ]
+     ],
+     "gain_db": 1,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2400,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "389805",
+        "offset": 0.488
+       },
+       {
+        "file": "389805",
+        "offset": 0.748
+       },
+       {
+        "file": "221678",
+        "offset": 0.8
+       },
+       {
+        "file": "221678",
+        "offset": 0.7
+       }
+      ],
+      "cents": -400
+     },
+     "start": 0.004,
+     "length": 0.09,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.004,
+       1
+      ],
+      [
+       0.05,
+       0.6
+      ],
+      [
+       0.09,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "347853",
+        "offset": 1.028,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "347853",
+        "offset": 2.146,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "347854",
+        "offset": 1.205,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "347853",
+        "offset": 1.085,
+        "library": "fsd50k-eval"
+       }
+      ],
+      "cents": 300
+     },
+     "start": 0.008,
+     "length": 0.16,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.012,
+       1
+      ],
+      [
+       0.08,
+       0.6
+      ],
+      [
+       0.16,
+       0
+      ]
+     ],
+     "gain_db": -8,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 190,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.012
+       },
+       {
+        "file": "341612",
+        "offset": 1.632
+       },
+       {
+        "file": "341612",
+        "offset": 2.362
+       },
+       {
+        "file": "341612",
+        "offset": 3.062,
+        "gain_db": 5
+       }
+      ],
+      "cents": 1069
+     },
+     "start": 0.006,
+     "length": 0.0322,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.02619544406713225,
+       0.8
+      ],
+      [
+       0.03219544406713225,
+       0
+      ]
+     ],
+     "gain_db": 19.737698817282947,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.0704
+       },
+       {
+        "file": "341612",
+        "offset": 1.6904
+       },
+       {
+        "file": "341612",
+        "offset": 2.4204
+       },
+       {
+        "file": "341612",
+        "offset": 3.1204,
+        "gain_db": 5
+       }
+      ],
+      "cents": 1093
+     },
+     "start": 0.0352,
+     "length": 0.0378,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.03184905113358937,
+       0.8
+      ],
+      [
+       0.03784905113358937,
+       0
+      ]
+     ],
+     "gain_db": 16.01891266034302,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.1401
+       },
+       {
+        "file": "341612",
+        "offset": 1.7601
+       },
+       {
+        "file": "341612",
+        "offset": 2.4901
+       },
+       {
+        "file": "341612",
+        "offset": 3.1901,
+        "gain_db": 5
+       }
+      ],
+      "cents": 629
+     },
+     "start": 0.07,
+     "length": 0.0394,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.03342341278551619,
+       0.8
+      ],
+      [
+       0.03942341278551619,
+       0
+      ]
+     ],
+     "gain_db": 16.47968401295113,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.2129
+       },
+       {
+        "file": "341612",
+        "offset": 1.8329
+       },
+       {
+        "file": "341612",
+        "offset": 2.5629
+       },
+       {
+        "file": "341612",
+        "offset": 3.2629,
+        "gain_db": 5
+       }
+      ],
+      "cents": 621
+     },
+     "start": 0.1065,
+     "length": 0.0259,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.019899705843163897,
+       0.8
+      ],
+      [
+       0.025899705843163895,
+       0
+      ]
+     ],
+     "gain_db": 13.994714268966328,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.2587
+       },
+       {
+        "file": "341612",
+        "offset": 1.8787
+       },
+       {
+        "file": "341612",
+        "offset": 2.6087
+       },
+       {
+        "file": "341612",
+        "offset": 3.3087,
+        "gain_db": 5
+       }
+      ],
+      "cents": 677
+     },
+     "start": 0.1294,
+     "length": 0.0266,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.020611927429337366,
+       0.8
+      ],
+      [
+       0.026611927429337365,
+       0
+      ]
+     ],
+     "gain_db": 16.854553688465817,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.344
+       },
+       {
+        "file": "341612",
+        "offset": 1.964
+       },
+       {
+        "file": "341612",
+        "offset": 2.694
+       },
+       {
+        "file": "341612",
+        "offset": 3.394,
+        "gain_db": 5
+       }
+      ],
+      "cents": 1108
+     },
+     "start": 0.172,
+     "length": 0.0201,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.014149709521308994,
+       0.8
+      ],
+      [
+       0.020149709521308994,
+       0
+      ]
+     ],
+     "gain_db": 10.697519050366015,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.4163
+       },
+       {
+        "file": "341612",
+        "offset": 2.0363
+       },
+       {
+        "file": "341612",
+        "offset": 2.7663
+       },
+       {
+        "file": "341612",
+        "offset": 3.4663,
+        "gain_db": 5
+       }
+      ],
+      "cents": 551
+     },
+     "start": 0.2081,
+     "length": 0.0193,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.013294180046307015,
+       0.8
+      ],
+      [
+       0.019294180046307015,
+       0
+      ]
+     ],
+     "gain_db": 13.39195429100402,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "341612",
+        "offset": 1.4488
+       },
+       {
+        "file": "341612",
+        "offset": 2.0688
+       },
+       {
+        "file": "341612",
+        "offset": 2.7988
+       },
+       {
+        "file": "341612",
+        "offset": 3.4988,
+        "gain_db": 5
+       }
+      ],
+      "cents": 1222
+     },
+     "start": 0.2244,
+     "length": 0.0361,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.030113436278719534,
+       0.8
+      ],
+      [
+       0.03611343627871953,
+       0
+      ]
+     ],
+     "gain_db": 8.340322013150374,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2300,
+      "q": 0.4
+     }
+    },
+    {
+     "source": {
+      "type": "surge",
+      "patch": "rozzer/bells/enchanted",
+      "notes": [
+       [
+        0,
+        74,
+        0.12,
+        100
+       ]
+      ],
+      "tail": 0.6
+     },
+     "start": 0.004,
+     "length": 0.22,
+     "gain_db": -12,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 5000,
+      "q": 0.7071
+     },
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.11,
+       0.45
+      ],
+      [
+       0.22,
+       0
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.12
+    },
+    "eq": {
+     "low_cut_hz": 70,
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -11,
+   "variants": 4,
+   "vary": {
+    "pitch_cents": 45,
+    "time_pct": 4,
+    "cutoff_cents": 120,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "ice_b",
+   "category": "magic",
+   "notes": "Ice: a softer snap that rings like glass.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "119452",
+        "offset": 0.591,
+        "library": "fsd50k-eval",
+        "gain_db": -4
+       },
+       {
+        "file": "135445",
+        "offset": 0.079,
+        "library": "fsd50k-eval",
+        "gain_db": 1
+       },
+       {
+        "file": "329744",
+        "offset": 1.105,
+        "gain_db": 4
+       },
+       {
+        "file": "119452",
+        "offset": 0.693,
+        "library": "fsd50k-eval",
+        "gain_db": -3
+       },
+       {
+        "file": "135445",
+        "offset": 0.589,
+        "library": "fsd50k-eval",
+        "gain_db": 4
+       },
+       {
+        "file": "135445",
+        "offset": 1.968,
+        "library": "fsd50k-eval"
+       }
+      ],
+      "cents": -300
+     },
+     "start": 0.0,
+     "length": 0.022,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.01,
+       1
+      ],
+      [
+       0.022,
+       0
+      ]
+     ],
+     "gain_db": -3,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 6000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "406076",
+        "offset": 0.006
+       },
+       {
+        "file": "406073",
+        "offset": 0.014,
+        "gain_db": 5
+       },
+       {
+        "file": "406076",
+        "offset": 0.008
+       },
+       {
+        "file": "406073",
+        "offset": 0.018,
+        "gain_db": 5
+       },
+       {
+        "file": "406076",
+        "offset": 0.005
+       },
+       {
+        "file": "406073",
+        "offset": 0.016,
+        "gain_db": 5
+       }
+      ],
+      "cents": -400
+     },
+     "start": 0.0,
+     "length": 0.08,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1
+      ],
+      [
+       0.04,
+       0.45
+      ],
+      [
+       0.08,
+       0
+      ]
+     ],
+     "gain_db": 1,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 480,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "60001",
+        "offset": 0.06,
+        "gain_db": 3
+       },
+       {
+        "file": "394004",
+        "offset": 0.235,
+        "library": "fsd50k-eval",
+        "gain_db": -2
+       },
+       {
+        "file": "372899",
+        "offset": 0.012,
+        "gain_db": -1
+       },
+       {
+        "file": "427823",
+        "offset": 0.19,
+        "library": "fsd50k-eval",
+        "gain_db": 4
+       },
+       {
+        "file": "394004",
+        "offset": 0.485,
+        "library": "fsd50k-eval",
+        "gain_db": -3
+       },
+       {
+        "file": "60001",
+        "offset": 0.075,
+        "gain_db": 7
+       }
+      ],
+      "cents": 900
+     },
+     "start": 0.008,
+     "length": 0.085,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.012,
+       1
+      ],
+      [
+       0.04,
+       0.5
+      ],
+      [
+       0.085,
+       0
+      ]
+     ],
+     "gain_db": -3,
+     "filter": {
+      "type": "bandpass",
+      "q": 1.6,
+      "cutoff": [
+       [
+        0,
+        3200
+       ],
+       [
+        0.085,
+        1700
+       ]
+      ]
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "51038",
+        "offset": 0.388
+       },
+       {
+        "file": "390330",
+        "offset": 0.052,
+        "library": "fsd50k-eval"
+       },
+       {
+        "file": "51038",
+        "offset": 0.719
+       },
+       {
+        "file": "245858",
+        "offset": 0.039,
+        "library": "fsd50k-eval",
+        "gain_db": -3
+       },
+       {
+        "file": "51038",
+        "offset": 0.0,
+        "gain_db": -5
+       },
+       {
+        "file": "390330",
+        "offset": 0.054,
+        "library": "fsd50k-eval"
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.055,
+     "length": 0.04,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.012,
+       1
+      ],
+      [
+       0.04,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 6000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "surge",
+      "patch": "rozzer/bells/enchanted",
+      "notes": [
+       [
+        0,
+        86,
+        0.12,
+        100
+       ]
+      ],
+      "tail": 0.6
+     },
+     "start": 0.002,
+     "length": 0.11,
+     "gain_db": -6,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 5500,
+      "q": 0.7071
+     },
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.055,
+       0.45
+      ],
+      [
+       0.11,
+       0
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.12
+    },
+    "eq": {
+     "low_cut_hz": 70,
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -13,
+   "variants": 6,
+   "vary": {
+    "pitch_cents": 30,
+    "time_pct": 4,
+    "cutoff_cents": 120,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "claw_i_grunt",
+   "category": "impact",
+   "notes": "A fist and three claws on a hard wooden door, the wood cracks, and a beast grunts behind it.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "336391",
+        "offset": 0.321
+       },
+       {
+        "file": "336391",
+        "offset": 0.538
+       },
+       {
+        "file": "336391",
+        "offset": 0.746
+       },
+       {
+        "file": "336391",
+        "offset": 1.151
+       }
+      ],
+      "cents": -100
+     },
+     "start": 0.006,
+     "length": 0.19,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.08,
+       0.8
+      ],
+      [
+       0.19,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 130,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "349287",
+        "offset": 0.169
+       },
+       {
+        "file": "349287",
+        "offset": 0.356,
+        "gain_db": 2.7
+       },
+       {
+        "file": "349287",
+        "offset": 0.542,
+        "gain_db": 1
+       },
+       {
+        "file": "349287",
+        "offset": 0.731,
+        "gain_db": 3.4
+       }
+      ],
+      "cents": -350
+     },
+     "start": 0.006,
+     "length": 0.18,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.13999999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.18,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 110,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "256857",
+      "offset": 0.457,
+      "cents": -100
+     },
+     "start": 0.006,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.06,
+       0.6
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 160,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.007,
+     "length": 0.13,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.13,
+       0
+      ]
+     ],
+     "gain_db": -18,
+     "pitch": [
+      [
+       0,
+       120,
+       "exp"
+      ],
+      [
+       0.08,
+       55
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386223",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       },
+       {
+        "file": "386224",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.01,
+     "length": 0.07,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.030000000000000006,
+       1,
+       "cos"
+      ],
+      [
+       0.07,
+       0
+      ]
+     ],
+     "gain_db": -3,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1500,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386223",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       },
+       {
+        "file": "386224",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       }
+      ],
+      "cents": 100
+     },
+     "start": 0.029,
+     "length": 0.07,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.030000000000000006,
+       1,
+       "cos"
+      ],
+      [
+       0.07,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2100,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386223",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       },
+       {
+        "file": "386224",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       }
+      ],
+      "cents": -400
+     },
+     "start": 0.051,
+     "length": 0.07,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.030000000000000006,
+       1,
+       "cos"
+      ],
+      [
+       0.07,
+       0
+      ]
+     ],
+     "gain_db": -5,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1200,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "104008",
+        "offset": 0.418
+       },
+       {
+        "file": "104008",
+        "offset": 0.464
+       },
+       {
+        "file": "104008",
+        "offset": 0.418
+       },
+       {
+        "file": "104008",
+        "offset": 0.494
+       }
+      ],
+      "cents": -500
+     },
+     "start": 0.012,
+     "length": 0.24,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.02,
+       1
+      ],
+      [
+       0.1,
+       0.7
+      ],
+      [
+       0.24,
+       0
+      ]
+     ],
+     "gain_db": 5,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1500,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "164472",
+        "offset": 0.167
+       },
+       {
+        "file": "164472",
+        "offset": 0.245,
+        "gain_db": 6.9
+       },
+       {
+        "file": "164472",
+        "offset": 0.167
+       },
+       {
+        "file": "164472",
+        "offset": 0.245,
+        "gain_db": 6.9
+       }
+      ],
+      "cents": -300
+     },
+     "start": 0.024,
+     "length": 0.1,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.060000000000000005,
+       1,
+       "cos"
+      ],
+      [
+       0.1,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 5000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "420447",
+        "offset": 0.105
+       },
+       {
+        "file": "420448",
+        "offset": 0.135
+       },
+       {
+        "file": "420449",
+        "offset": 0.06
+       },
+       {
+        "file": "420450",
+        "offset": 0.09
+       }
+      ],
+      "cents": -1500
+     },
+     "start": 0.012,
+     "length": 0.34,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.04,
+       1
+      ],
+      [
+       0.16,
+       0.7
+      ],
+      [
+       0.34,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 2200,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.08
+    },
+    "eq": {
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -8,
+   "variants": 4,
+   "vary": {
+    "pitch_cents": 50,
+    "time_pct": 4,
+    "cutoff_cents": 120,
+    "gain_db": 1
+   }
+  }
+ ],
+ "flows": [
+  {
+   "name": "Four wind towers",
+   "sounds": [
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b",
+    "wind_b"
+   ],
+   "gap": 0
+  },
+  {
+   "name": "Lightning alone",
+   "sounds": [
+    "lightning_e",
+    "lightning_e",
+    "lightning_e",
+    "lightning_e",
+    "lightning_e"
+   ],
+   "gap": 0.65
+  },
+  {
+   "name": "Ice stream",
+   "sounds": [
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b"
+   ],
+   "gap": 0
+  },
+  {
+   "name": "All towers and the claws",
+   "sounds": [
+    "wind_b",
+    "lightning_e",
+    "claw_i_grunt",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "wind_b",
+    "lightning_e",
+    "claw_i_grunt",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "wind_b",
+    "lightning_e",
+    "claw_i_grunt",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "wind_b",
+    "lightning_e",
+    "claw_i_grunt",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b",
+    "ice_b"
+   ],
+   "gap": 0
+  }
+ ],
+ "seed": 1207,
+ "level": {
+  "mode": "match",
+  "ceiling_dbtp": -1,
+  "limit_db": 4,
+  "target_lufs": -15
+ },
+ "style": {
+  "tilt_db": -1.5
+ }
+}

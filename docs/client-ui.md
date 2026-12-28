@@ -73,7 +73,7 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 ### Snapshots become HUD updates
 
 1. `receiveGame(msg)` receives every game message. A message with `world` starts a new board. It resets selection to `msg.seat`, or to seat 0 for a Fiend and seat 1 for a Gnome in solo. Seat 0 is always the Fiend, in rooms too. It also clears the open panel.
-2. For a snapshot, the handler keeps the previous one as `board.state`. It calls `listen` first, which plays sounds from the difference between the two snapshots.
+2. For a snapshot, the handler keeps the previous one as `board.state`. It calls `listen` first, which plays sounds from the difference between the two snapshots. [Sound](sound.md) explains its gaps and ranges in `consts.ts`.
 3. If the role, riding state, respawn or own death changed, the handler calls `cancel()` and refocuses the hero. A newly spawned cart is selected and opened in the tray.
 4. `board.impacts(s)` runs, then `board.state = s`. Unless `holding` is set, `hud()` runs.
 5. `hud()` builds the HTML for each region: `top` (from `topBar()`, see [Top bar](#top-bar)), `objective`, `notice` and `deck` (from `tray()` and `dock()`, see [Dock and tray](#dock-and-tray)). Each region goes through `update(id, html)`. That function skips the region when its HTML is unchanged since the last render. Otherwise `patch()` diffs the old DOM against the new one, so buttons, tooltips and focus survive each tick.
