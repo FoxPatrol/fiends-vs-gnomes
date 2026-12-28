@@ -26,11 +26,11 @@ try {
   await a.mouse.click(683 + 4 * zoom, 321 + 7 * zoom * tilt, { button: 'right' })
   await a.waitForTimeout(2500)
   await a.mouse.click(683 + 3.5 * zoom, 321 + 0.5 * zoom * tilt)
-  await a.waitForSelector('.inspect-items:has-text("0 / 6")')
+  await a.waitForFunction(() => document.querySelectorAll('#deck .gear .no').length === 6)
   console.log('Visible inventory selected')
   await b.keyboard.press('b')
   await b.click('[data-act="buy:Claw"]')
-  await a.waitForSelector('.inspect-items:has-text("Claw 1")')
+  await a.waitForSelector('#deck .gear .tip:has-text("Quills 1")', { state: 'attached' })
   await shot(a, 'inspect')
   await b.keyboard.press('Escape')
   // Veil ends and the idle Fiend attacks on his own.

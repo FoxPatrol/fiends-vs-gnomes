@@ -1,4 +1,4 @@
-"""War Claws (3 forms) and Bracers (2 forms), fitted to Nightstalker's rest pose.
+"""Crown Quills (3 forms) and Bracers (2 forms), fitted to Nightstalker's rest pose.
 
 Coordinates follow the finger, claw and forearm paths in build_nightstalker.py.
 """
@@ -12,8 +12,8 @@ import bpy
 from mathutils import Vector
 from asset_pipeline import finish, node, start
 
-LIGHT, IRON, NIGHT = "#a9b8c0", "#66768a", "#3b3560"
-VIOLET, BLACK, FIRE = "#a65cff", "#221d2c", "#ff7a26"
+from quills import BONE, IRON, NIGHT, VIOLET, BLACK, FIRE, crown
+
 # The body pipeline puts the lowest toe vertex at ground level.
 DROP = .00849
 
@@ -64,39 +64,9 @@ def rings_along(points, n, gap=0):
     return rings
 
 
-def fingers():
-    for x, y, scale, flare in ((.83, -.318, .94, -.20), (.954, -.335, 1.05, .06), (1.075, -.30, .92, .48)):
-        z = .72
-        yield ([(x, y, z, .065), (x + flare * .07, y - .045, z - .105, .075),
-                (x + flare * .12, y - .08, z - .18, .062)],
-               [(x + flare * .11, y - .07, z - .145, .063, .056),
-                (x + flare * .17, y - .125, z - .215, .080, .057),
-                (x + flare * .27, y - .168, z - .215 - .14 * scale, .064, .045),
-                (x + flare * .34, y - .125, z - .215 - .28 * scale, .038, .027),
-                (x + flare * .37, y + .02, z - .215 - .43 * scale, 0)])
-    yield ([(.815, -.18, .81, .082), (.745, -.25, .72, .069), (.71, -.28, .65, .06)],
-           [(.72, -.27, .675, .067), (.677, -.30, .60, .072), (.64, -.35, .50, .058),
-            (.665, -.33, .38, .036), (.76, -.27, .30, 0)])
-
-
-def claws(owner, metal, trim, form):
-    for finger, claw in fingers():
-        # Distinct, flared knuckle guard and a close metal sheath over each sickle.
-        skin("Knuckle plate", owner, rings_along(finger, 6, .015 + .004 * form),
-             lambda k, j: trim if k == 0 and j in (0, 1, 5) else metal)
-        if form == 1:
-            skin("Sheath", owner, rings_along(claw, 6, .012)[:4],
-                 lambda k, j: LIGHT if k == 2 or j == 4 else IRON)
-            continue
-        # The top forms envelop the full natural claw. Continue the curved
-        # hook toward the palm without extending it into the ground.
-        x, y, z, _ = claw[-1]
-        gap = .018 if form == 2 else .025
-        extended = [(p[0], p[1], p[2], p[3] + gap, p[-1] + gap) for p in claw[:-1]]
-        extended += [(x, y, z + .012, .023, .017),
-                     (x, y + (.10 if form == 2 else .21), z + .035, 0)]
-        skin("Blade", owner, rings_along(extended, 6),
-             lambda k, j: trim if k >= 3 or j == 2 else metal)
+def hand(x, y, t):
+    # The fingers point down and forward. Pitch the spears out to clear the ground and gold hooks.
+    return (.935+x+.09*t, -.265-y-.245*t, .74+.19*y-.91*t)
 
 
 FOREARM = [(.69, -.035, 1.47, .09), (.735, -.045, 1.38, .155, .12),
@@ -117,12 +87,11 @@ def bracer(owner, metal, trim, fins):
 
 
 start()
-claws("Claw1.L", IRON, LIGHT, 1)
-claws("Claw2.L", NIGHT, VIOLET, 2)
-claws("Claw3.L", BLACK, FIRE, 3)
-bracer("Bracer1.L", IRON, LIGHT, [((.9, -.06, 1.25), .75)])
+for form in (1, 2, 3):
+    crown(skin, hand, form, (.68,.76,.83)[form-1])
+bracer("Bracer1.L", IRON, BONE, [((.9, -.06, 1.25), .75)])
 bracer("Bracer2.L", NIGHT, VIOLET, [((.90, -.055, 1.27), 1.1), ((.94, -.10, 1.13), .72)])
 
 GRIP, ELBOW = (.89, -.19, .875 - DROP), (.705, -.035, 1.435 - DROP)
-finish("fiend-claws", [LIGHT, IRON, NIGHT, VIOLET, BLACK, FIRE], max_triangles=2600, ground=False,
+finish("fiend-claws", [BONE, IRON, NIGHT, VIOLET, BLACK, FIRE], max_triangles=2600, ground=False,
        nodes={**{f"Claw{i}.L": (None, GRIP) for i in (1, 2, 3)}, **{f"Bracer{i}.L": (None, ELBOW) for i in (1, 2)}})

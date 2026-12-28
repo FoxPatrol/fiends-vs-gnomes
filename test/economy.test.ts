@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { limits, market, moleCap, buildings, carts, start } from '../src/shared/balance.ts'
+import { bulk, limits, market, moleCap, buildings, carts, crystalPrice, gifts, start } from '../src/shared/balance.ts'
 import type { Command, Fields } from '../src/shared/model.ts'
+import { nameOf, TEXT } from '../src/shared/text.ts'
 import { arena, match } from './setup.ts'
 import { hurt } from '../src/sim/combat.ts'
 
@@ -99,20 +100,23 @@ test('Market, crystal mining, training and shaft income', () => {
   assert.equal(p.income, 1)
 })
 
-test('Large trades charge the sum of sequential lot prices and respect the floor', () => {
+test('Bulk trades charge the sum of ten sequential lot prices', () => {
   const { g, p, site, build, run } = match()
   p.gold = 5000
-  const market = build('Market', site.market)
+  const stall = build('Market', site.market)
   run(5)
   const before = p.gold
-  const cmd: Command = { action: 'trade', key: 'buy', id: market.id, tier: 2 }
+  // From 155: 10 * 155 + 225. From 205: 10 * 205 - 325.
+  const bought = 1775,
+    sold = 1725
+  const cmd: Command = { action: 'trade', key: 'buy', id: stall.id, tier: 2 }
   g.command(p, cmd)
-  assert.equal(p.gold, before - 4050)
-  assert.equal(p.crystal, 200)
-  assert.equal(g.price, 255)
+  assert.equal(p.gold, before - bought)
+  assert.equal(p.crystal, 100)
+  assert.equal(g.price, 205)
   g.command(p, { ...cmd, key: 'sell' })
-  assert.equal(p.gold, before - 100)
-  assert.ok(g.view(p.id).events.some((e) => e.kind === 'sell' && e.text === '-200c +3950g'))
+  assert.equal(p.gold, before - bought + sold)
+  assert.ok(g.view(p.id).events.some((e) => e.kind === 'sell' && e.text === TEXT.combat.sold(100, sold)))
   assert.equal(p.crystal, 0)
   assert.equal(g.price, 155)
 })
@@ -207,7 +211,7 @@ test('Each building stops at its limit', () => {
   for (const kind of ['Mint', 'Burrow', 'Granary'] as const) {
     for (const spot of spots) build(kind, spot)
     assert.equal(g.own(p, kind).length, limits[kind], kind)
-    assert.equal(p.notice, kind + ' limit reached')
+    assert.equal(p.notice, nameOf(kind) + ' limit reached')
     for (const a of g.own(p, kind)) g.remove(a)
     g.rubble.length = 0
     g.units = g.units.filter((u) => u.hp > 0)
@@ -235,4 +239,75 @@ test('Sellswords come from a Hall and Moles from a Burrow, up to their limits', 
   run(5)
   train('Mole', burrow.id, moleCap(1))
   assert.equal(g.own(p, 'Mole').length, moleCap(1))
+})
+
+const GIFTS = [
+  { key: 'gold', stock: 'gold', amount: gifts.gold },
+  { key: 'resource', stock: 'crystal', amount: gifts.crystal },
+] as const
+
+for (const gift of GIFTS) {
+  test(`give ${gift.key} with tier 2 moves bulk gifts`, () => {
+    const { g, p, q, run } = match(2)
+    run(gifts.from)
+    const before = q[gift.stock]
+    p[gift.stock] = gift.amount * bulk
+    g.command(p, { action: 'give', id: q.id, key: gift.key, tier: 2 })
+    assert.equal(q[gift.stock] - before, gift.amount * bulk)
+    assert.equal(p[gift.stock], 0)
+  })
+
+  test(`give ${gift.key} without tier moves one gift`, () => {
+    const { g, p, q, run } = match(2)
+    run(gifts.from)
+    const before = q[gift.stock]
+    p[gift.stock] = gift.amount * bulk
+    g.command(p, { action: 'give', id: q.id, key: gift.key })
+    assert.equal(q[gift.stock] - before, gift.amount)
+    assert.equal(p[gift.stock], gift.amount * (bulk - 1))
+  })
+
+  test(`give ${gift.key} with tier 2 and too little stock moves nothing`, () => {
+    const { g, p, q, run } = match(2)
+    run(gifts.from)
+    const before = q[gift.stock]
+    p[gift.stock] = gift.amount * bulk - 1
+    g.command(p, { action: 'give', id: q.id, key: gift.key, tier: 2 })
+    assert.equal(q[gift.stock], before)
+    assert.equal(p[gift.stock], gift.amount * bulk - 1)
+  })
+}
+
+test('Pit crystal with tier 2 buys bulk crystal at bulk times the price', () => {
+  const { g, r, run } = match(1, true)
+  run(start)
+  r.gold = crystalPrice.g * bulk
+  g.command(r, { action: 'crystal', tier: 2 })
+  assert.equal(r.crystal, bulk)
+  assert.equal(r.gold, 0)
+})
+
+test('Pit crystal with tier 2 and too little gold buys nothing', () => {
+  const { g, r, run } = match(1, true)
+  run(start)
+  r.gold = crystalPrice.g * bulk - 1
+  g.command(r, { action: 'crystal', tier: 2 })
+  assert.equal(r.crystal, 0)
+  assert.equal(r.gold, crystalPrice.g * bulk - 1)
+})
+
+test('Pit crystal without tier buys one crystal', () => {
+  const { g, r, run } = match(1, true)
+  run(start)
+  r.gold = crystalPrice.g * bulk
+  g.command(r, { action: 'crystal' })
+  assert.equal(r.crystal, 1)
+  assert.equal(r.gold, crystalPrice.g * (bulk - 1))
+})
+
+test('Building names are distinct, Mint reads Foundry and Wall keeps its name', () => {
+  const names = Object.keys(buildings).map(nameOf)
+  assert.equal(new Set(names).size, names.length)
+  assert.equal(nameOf('Mint'), 'Foundry')
+  assert.equal(nameOf('Wall'), 'Wall')
 })

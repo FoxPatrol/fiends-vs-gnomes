@@ -31,8 +31,8 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
     ui.board.state = undefined
     ui.board.cam = mid(ui.board.w.pit)
     ui.board.zoom = Math.max(21, Math.min(34, innerWidth / 42))
-    cancel()
-    ui.panel = ''
+    cancel(true)
+    ui.levels = { shop: 1, Shaft: 1, Burrow: 1, Hall: 1 }
     ui.inspectionOpen = false
     ui.inspectedTile = undefined
     return
@@ -52,6 +52,8 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
   ) {
     cancel(true)
     board.selected = s.riding ?? s.me
+    ui.inspectionOpen = !!s.riding
+    ui.inspectedTile = undefined
     board.follow = s.me
     board.positions.delete(s.me)
     if (dead()) {

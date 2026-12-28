@@ -41,7 +41,7 @@ Before any of them: the rule or number must already be in `game-design.md` or `b
 
 1. `src/shared/balance.ts`: `BuildingKind`, `buildings` and `descriptions` (compiler), and `limits` if there is a cap.
 2. What it does each tick: `src/sim/units.ts`. Orders given to it: `src/sim/economy.ts::manage`. What it shows when inspected: `src/sim/view.ts::snapshot`.
-3. `src/client/shop.ts`: the build menu lists its kinds by hand.
+3. Add the kind and its key to `BUILD_KEYS` in `src/client/views.ts`.
 4. `src/client/shapes.ts`: the color and the shape used until the model is loaded.
 5. Model `src/client/models/<kind>.glb` in lower case, named in `UNIT_MODELS` (`src/client/models.ts`), or in `LEVELS_PER_MODEL` (`src/client/consts.ts`) when levels change the look. Picture `src/client/icons/unit-<model>.png`. Both follow [art.md](art.md).
 6. The list of kinds in the draw test of `test/models.test.ts`, which is kept by hand. `balance.md`, and a test in `test/economy.test.ts`.

@@ -4,7 +4,7 @@ import { HOUND_MODELS, LEVELS_PER_FORM } from './consts.ts'
 import { modelName } from './models.ts'
 
 const urls = import.meta.glob<string>('./icons/*', { query: '?url', import: 'default', eager: true })
-const img = (file: string, cls: string, alt = '') =>
+export const img = (file: string, cls: string, alt = '') =>
   '<img class="' + cls + '" src="' + urls['./icons/' + file] + '" alt="' + alt + '">'
 
 export const goldIcon = img('gold.svg', 'coin', 'gold')
@@ -24,4 +24,10 @@ export const logoImages = Object.entries(urls)
   .map(([, url]) => Object.assign(new Image(), { src: url }))
 // Drawn from the worn models by tools/item-icons.ts, one for each form.
 export const itemIcon = (item: Item) =>
-  img(item.name.toLowerCase() + '-' + Math.ceil(item.level / LEVELS_PER_FORM) + '.png', 'item-icon')
+  img(
+    (item.name === 'Cloak' ? 'effigy' : item.name.toLowerCase()) +
+      '-' +
+      Math.ceil(item.level / LEVELS_PER_FORM) +
+      '.png',
+    'item-icon',
+  )

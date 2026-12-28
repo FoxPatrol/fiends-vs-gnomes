@@ -140,12 +140,12 @@ export const descriptions: Record<BuildingKind, string> = {
   Wall: 'Seal the middle of a four-tile entrance.',
   Tower: 'Fires automatically. Place behind a wall.',
   Market: 'Trade crystal and unlock higher tiers.',
-  Burrow: 'Train Moles to mine crystal and builders to dig shafts.',
-  Library: 'Unlock advanced towers and Lanterns.',
+  Burrow: 'Train Digger Moles to mine crystal and Apprentices to dig shafts.',
+  Library: 'Unlock advanced towers and Quartz Lanterns.',
   Lantern: 'Reveal invisible enemies within 10 tiles. Sight 20.',
   Hall: 'Hire ranged Sellswords.',
-  Granary: 'Raise the Mole cap by 5.',
-  Shaft: 'Consume a shaft builder for passive gold.',
+  Granary: 'Raise the Digger Mole cap by 5.',
+  Shaft: 'Uses up an Apprentice for passive gold.',
 }
 export const isBuilding = (kind: string): kind is BuildingKind => Object.hasOwn(buildings, kind)
 export const tiersOf = (kind: string): Tier[] | undefined => (isBuilding(kind) ? buildings[kind] : undefined)
@@ -265,9 +265,11 @@ export const demolishSeconds = 2
 export const passiveIncome = 1
 // Mining output multiplier on a rich seam ('$').
 export const richSeam = 2
+// What a bulk order (Shift held) multiplies: market lots, gifts and crystal bought at the Pit.
+export const bulk = 10
 // Crystal market. price, step (per lot traded) and spread are gold per lot, lot is crystal per lot.
-// bulk is the lots in a big order, minSell the least a lot sells for, floor the lowest price.
-export const market = { price: 155, step: 5, spread: 10, lot: 10, bulk: 20, minSell: 20, floor: 30 }
+// minSell the least a lot sells for, floor the lowest price.
+export const market = { price: 155, step: 5, spread: 10, lot: 10, minSell: 20, floor: 30 }
 // Gold to buy and gold to get for selling a number of lots at the current price.
 export const tradePrice = (price: number, lots: number) => {
   let buy = 0,

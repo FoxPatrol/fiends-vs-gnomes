@@ -9,7 +9,7 @@ const BONES: Record<string, string> = {
   Boots: 'Boot',
   Heart: 'Shoulder',
   Armour: 'Spine',
-  Cloak: 'Spine',
+  Effigy: 'Head',
   Salve: 'Head',
   Ring: 'Head',
   Helmet: 'Head',
@@ -48,7 +48,7 @@ export function equip(root: T.Object3D, items: Item[]) {
     'Boots' + form('Boots') + 'R',
     'Boots' + form('Boots') + 'L',
     'Armour' + form('Armour'),
-    'Cloak' + form('Cloak'),
+    'Effigy' + form('Cloak'),
     'Salve' + form('Helmet'),
     'Ring' + form('Ring'),
   ])
@@ -56,8 +56,6 @@ export function equip(root: T.Object3D, items: Item[]) {
     const part = PART.exec(node.name)
     // Helmets belong to the mole and show by level, see models.ts.
     if (part && part[1] in BONES && part[1] !== 'Helmet') node.visible = worn.has(node.name)
-    // Without this, his back spikes and tail would stick out through what he wears.
-    if (node.name === 'Spikes') node.visible = !form('Armour') && !form('Cloak')
-    if (node.name === 'Tail') node.visible = !form('Cloak')
+    if (node.name === 'Spikes') node.visible = !form('Armour')
   })
 }

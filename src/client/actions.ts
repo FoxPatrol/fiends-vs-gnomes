@@ -1,13 +1,14 @@
-import { deck, objective } from './deck.ts'
+import { objective } from './deck.ts'
 import { dialog, el, update } from './dom.ts'
 import { help, showParty, showSolo } from './dialogs.ts'
 import { dropSocket, send } from './connection.ts'
 import { btn } from './format.ts'
-import { inspection } from './inspect.ts'
-import { popup } from './shop.ts'
 import { topBar } from './topbar.ts'
+import { tray, dock } from './tray.ts'
+import { maxLevel, view } from './views.ts'
+import { BULK_TIER } from './consts.ts'
 import { cartSelected, grouped, hero, nextLevel, ownBuildings, selected, ui, config } from './state.ts'
-import { isBuilding, isSpell, scans, spells, type ItemName } from '../shared/balance.ts'
+import { gear, isBuilding, isSpell, scans, spells, type ItemName } from '../shared/balance.ts'
 import { mid, type Action, type CartOrder, type Entity, type Fields, type Point } from '../shared/model.ts'
 
 // One message for a whole group. Nothing goes for an empty list.
@@ -29,6 +30,8 @@ export function cart(key: CartOrder, pos?: Point) {
 export function cancel(closeShop = false) {
   const { board } = ui
   if (closeShop || ui.panel !== 'shop') ui.panel = ''
+  if (!ui.panel) ui.selling = false
+  ui.confirmSell = false
   board.build = ''
   board.skill = ''
   board.preview = undefined
@@ -42,7 +45,7 @@ export function move(pt: Point) {
 }
 export function selectGroup(units: Entity[]) {
   const { board } = ui
-  cancel()
+  cancel(true)
   board.group = units.map((a) => a.id)
   ui.inspectionOpen = true
   ui.inspectedTile = undefined
@@ -52,17 +55,16 @@ export function hud() {
   update('top', topBar())
   update('objective', s.speed ? objective() : 'Paused ' + btn('pause', 'Resume'))
   update('notice', s.message)
-  update('deck', deck())
-  const inspect = inspection()
-  el('inspect').hidden = !inspect
-  update('inspect', inspect)
-  const pop = popup()
-  el('popup').hidden = !pop
-  update('popup', pop)
+  update('deck', tray() + dock())
 }
 export function act(id: string) {
   const [action, key] = id.split(':')
   const { s, board, multi } = ui
+  // A pending sell is only confirmed by a second sell. Any other act just cancels it.
+  if (ui.confirmSell && id !== 'sell') {
+    ui.confirmSell = false
+    return hud()
+  }
   if (action === 'close') {
     dialog.close()
     return
@@ -113,9 +115,9 @@ export function act(id: string) {
     if (!s.speed) send('speed', { value: ui.previousSpeed })
     send('revive', { key: key as 'Spirit' | 'Hound' })
   }
-  if (action === 'give' && a) send('give', { id: a.id, key: key as 'gold' | 'resource' })
+  if (action === 'give' && a)
+    send('give', { id: a.id, key: key as 'gold' | 'resource', tier: ui.shift ? BULK_TIER : 1 })
   if (action === 'cart') cart(key as CartOrder)
-  if (action === 'cartTrain' && a) send('train', { key: 'Cart', tier: +key, id: a.id })
   if (action === 'jump' && cartSelected() && (a?.jumpAt ?? 0) <= s.t) {
     cancel()
     board.skill = 'Jump'
@@ -134,6 +136,7 @@ export function act(id: string) {
     send('skip')
     return
   }
+  if (action === 'stop') send('stop')
   if (action === 'center') {
     if (board.follow === s.me && hero()) board.follow = undefined
     else {
@@ -141,32 +144,51 @@ export function act(id: string) {
       board.selected = s.riding ?? s.me
       board.follow = s.me
       board.cam = mid(hero() || board.w.pit)
+      ui.inspectionOpen = false
+      ui.inspectedTile = undefined
     }
   }
   if (action === 'follow' && (+key === s.me ? hero() : s.units.some((u) => u.id === +key))) board.follow = +key
-  if (action === 'cancel') cancel(true)
-  if (action === 'pick') board.selected = +key
-  if (action === 'drop' && board.group.length > 1) board.group = board.group.filter((v) => v !== +key)
-  if (action === 'inspect') {
+  if (action === 'cancel') {
+    cancel(true)
     ui.inspectionOpen = false
     ui.inspectedTile = undefined
+    board.selected = s.riding ?? s.me
   }
-  if (['shop', 'build', 'manage', 'shafts'].includes(action)) {
+  if (action === 'escape') {
+    if (ui.selling) ui.selling = false
+    else if (board.build || board.skill) cancel()
+    else if (ui.panel) cancel(true)
+    else {
+      const open = view()
+      return act(open && !open.fixed ? 'cancel' : 'menu')
+    }
+  }
+  if (action === 'pick') board.selected = +key
+  if (action === 'drop' && board.group.length > 1) board.group = board.group.filter((v) => v !== +key)
+  if (action === 'build' || action === 'shop') {
     const old = ui.panel
-    cancel()
-    ui.shopTier = 1
+    cancel(true)
     ui.panel = old === action ? '' : action
   }
-  if (action === 'tier')
-    ui.shopTier = Math.max(
-      1,
-      Math.min(ui.panel === 'shop' ? 14 : a?.kind === 'Burrow' ? 8 : 11, ui.shopTier + Number(key)),
-    )
-  const plan = action === 'shaft' ? 'Shaft' : key
-  if ((action === 'place' || action === 'shaft') && isBuilding(plan)) {
+  if (action === 'level') {
+    const line =
+      ui.panel === 'build'
+        ? 'Shaft'
+        : ui.panel === 'shop'
+          ? 'shop'
+          : a?.kind === 'Burrow'
+            ? 'Burrow'
+            : a?.kind === 'Hall'
+              ? 'Hall'
+              : undefined
+    if (line) ui.levels[line] = Math.max(1, Math.min(maxLevel(line), ui.levels[line] + Number(key)))
+  }
+  if (action === 'selling') ui.selling = !ui.selling
+  if (action === 'place' && isBuilding(key)) {
     cancel()
-    board.build = plan
-    board.tier = action === 'shaft' ? +key : 1
+    board.build = key
+    board.tier = key === 'Shaft' ? ui.levels.Shaft : 1
     el('overlay').style.cursor = 'crosshair'
   }
   if (action === 'spell' && isSpell(key) && s.spells.includes(key)) {
@@ -180,19 +202,32 @@ export function act(id: string) {
     } else send('spell', { key })
   }
   if (a) {
+    if (action === 'sell') {
+      // The first press asks, the second sends.
+      if (!ui.confirmSell) {
+        ui.confirmSell = true
+        return hud()
+      }
+      ui.confirmSell = false
+    }
     if ((action === 'upgrade' || action === 'sell') && board.group.length > 1)
       sendGroup(
         action,
         ownBuildings().filter((b) => action === 'sell' || nextLevel(b)),
       )
     else if (action === 'upgrade' || action === 'sell') send(action, { id: a.id })
-    if (action === 'repair') send('target', { id: a.id })
-    if (action === 'bulk') send('trade', { key: key as 'buy' | 'sell', id: a.id, tier: 2 })
-    if (action === 'trade' || action === 'train')
-      send(action, { key, id: a.id, tier: ui.shopTier } as Fields['trade'] | Fields['train'])
+    if (action === 'repair' || action === 'attack') send('target', { id: a.id })
+    if (action === 'trade') send('trade', { key: key as 'buy' | 'sell', id: a.id, tier: ui.shift ? BULK_TIER : 1 })
+    if (action === 'train')
+      send('train', {
+        key: key as 'Mole' | 'Sellsword' | 'Cart' | 'Builder',
+        id: a.id,
+        tier: key === 'Sellsword' ? ui.levels.Hall : ui.levels.Burrow,
+      })
   }
-  if (action === 'buy') send('buy', { key: key as ItemName, tier: ui.shopTier })
+  if (action === 'buy')
+    send('buy', { key: key as ItemName, tier: gear[key as ItemName].length > 1 ? ui.levels.shop : 1 })
   if (action === 'sellItem') send('sellItem', { tier: +key })
-  if (action === 'crystal') send('crystal')
+  if (action === 'crystal') send('crystal', { tier: ui.shift ? BULK_TIER : 1 })
   hud()
 }

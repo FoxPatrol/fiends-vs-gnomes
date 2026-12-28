@@ -159,7 +159,7 @@ Every unit walks through `walk`, in straight lines at any angle. Each tick it dr
 - **Build.** `Game.command` checks the footprint, the limit and the tiers. It pays the whole cost up front with `Player.pay`, then sets `ready` to now plus the build time.
 - **Upgrade.** The next tier's cost is paid up front and `finish` is set. When `finish` passes, `step` raises `level`, and raises `max` and `hp` by the difference.
 - **Sell.** `manage` sets `demolishAt` to now plus 2 seconds. `demolish` then refunds every tier that was paid, including an upgrade in progress, sends the refund to the Gnomes as a `sell` event, and drops a gold cache for each Mint above level 1. A building destroyed before then gets no refund.
-- **Market.** `Game.price` starts at 155. Buying 10 crystal raises the price by 5, and selling lowers it. A 200-crystal lot runs 20 steps. Each trade sends a `buy` or `sell` event to the Gnomes.
+- **Market.** `Game.price` starts at 155. Buying 10 crystal raises the price by 5, and selling lowers it. A command with `tier: 2` is a bulk order: `bulk` (10) times as much, at the sum of the ten single prices. Gifts and the Pit's crystal use the same factor. Each trade sends a `buy` or `sell` event to the Gnomes.
 - **Fiend items.** Items are bought at the Pit, and crystal is bought there with gold at `crystalPrice` (64,000 gold). Claw, Pauldron and Helmet stack by sum. Every other item uses its highest value, so a lower tier alongside a higher one adds nothing. Items sell back at full price. Ring, Cloak and Boots cannot be bought twice.
 
 ## Carts

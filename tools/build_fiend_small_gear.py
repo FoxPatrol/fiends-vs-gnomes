@@ -1,6 +1,6 @@
-"""The Fiend's boots, salve helms and Ring of Sight, one asset for each run (art/refresh/items.png).
+"""The Fiend's boots, salve helms Ring of Sight and Effigy, one asset for each run (art/refresh/items.png).
 
-blender -b ... --python tools/build_fiend_small_gear.py -- fiend-boots | fiend-salve | fiend-ring
+blender -b ... --python tools/build_fiend_small_gear.py -- fiend-boots | fiend-salve | fiend-ring | fiend-effigy
 
 Fitted to the rest pose of tools/build_nightstalker.py. Axes: x right, d forward, z up.
 """
@@ -204,9 +204,59 @@ def fiend_ring():
     return [GOLD, BONE, ORANGE, COAL], 600, {"Ring1": (None, HEAD)}
 
 
+def fiend_effigy():
+    """Patchwork. Work upright around the doll's face, then undo the idle head tilt."""
+    f = "Effigy1"
+    straw, plum, ink, yellow, gold, cord = "#d9b25f", "#6b2f5c", "#221d2c", "#ffd84a", "#e0a030", "#7a5534"
+    loft(f, straw, 0, 0, [(-.112,.065,.055),(-.068,.117,.091),(.015,.133,.107),
+                          (.079,.108,.086),(.113,.058,.051)])
+    # Crossed cloth panels, pointed skirt, and the head of the curse pin.
+    loft(f, plum, 0, 0, [(-.242,.086,.055),(-.18,.065,.061),(-.106,.094,.056),(-.09,.054,.041)], 8)
+    for s in (-1, 1):
+        box(f, plum, (-s*.076,.04,-.11),(s*.058,.056,-.193),.038,.052,up=(0,1,0))
+        along(f, plum, [(s*.041,.021,-.212,.049,.036),(s*.066,.04,-.274,0,0)], 4, up=(0,1,0))
+        along(f, ink, [(s*.092,0,.056,.035,.035),(s*.131,0,.089,.024,.024),
+                       (s*.133,.01,.139,0,0)], 6, up=(0,1,0))
+        # A dark stitched rim around the slanted yellow eyes.
+        for color, d, w, h in ((ink,.096,.049,.031),(yellow,.109,.036,.016)):
+            gem(f,color,s*.057,d,-.018,w,.014,h)
+            obj = bpy.context.view_layer.objects.active
+            at = Matrix.Translation((s*.057,-d,-.018))
+            obj.data.transform(at @ Matrix.Rotation(-s*.5,4,'Y') @ at.inverted())
+        for x, z, dx, dz in ((.075,-.135,.091,.012),(.04,-.222,.017,-.103)):
+            for j in (-1,0,1):
+                along(f, straw, [(s*x,0,z,.021,.022),
+                      (s*(x+dx*.94-j*dz*.32),0,z+dz*.94+j*dx*.32,.017,.021)], 4, up=(0,1,0))
+            along(f,cord,[(s*(x+dx*k),0,z+dz*k,.04,.031) for k in (.35,.60)],6,up=(0,1,0))
+    loft(f,gold,0,.081,[(-.19,.018,.018),(-.166,.037,.036),(-.14,.033,.031),(-.124,.016,.014)],8)
+    # Diagonal patch seam with three short cross stitches.
+    box(f,cord,(-.087,.078,.018),(.057,.079,.087),.019,.021)
+    for x,d,z in ((-.057,.091,.033),(-.014,.09,.054),(.028,.081,.074)):
+        box(f,ink,(x-.011,d+.004,z+.017),(x+.011,d+.006,z-.017),.021,.02)
+    pose = Matrix.Translation((-.802,.23,2.53)) @ Matrix.Rotation(pi*25/180,4,'X')
+    for part in bpy.data.objects:
+        part.data.transform(pose)
+    # A closed rope loop around the right horn, with a knot on its outer edge.
+    mid = Vector((-.51,-.161,2.705))
+    axis = Vector((-.055,-.23,.1)).normalized()
+    side = axis.cross(Vector((0,0,1))).normalized()
+    cross = axis.cross(side)
+    rows = []
+    for j in range(12):
+        a = j*pi/6
+        radial = side*cos(a)+cross*sin(a)
+        rows.append([mid+radial*(.116+.022*cos(b))+axis*.022*sin(b) for b in (k*pi/3 for k in range(6))])
+    solid(f,rows+rows[:1],cord,caps=False)
+    along(f,cord,[(*(mid+side*.115),.022,.022),(-.77,-.17,2.69,.02,.02),
+                  (-.802,-.181,2.62,.02,.02)],6,up=(0,1,0))
+    for part in bpy.data.objects:
+        uneven(part)
+    return [straw,plum,ink,yellow,gold,cord],900,{f:(None,HEAD)}
+
+
 slug = sys.argv[-1]
 start()
-palette, limit, nodes = {"fiend-boots": fiend_boots, "fiend-salve": fiend_salve, "fiend-ring": fiend_ring}[slug]()
+palette, limit, nodes = {"fiend-boots": fiend_boots, "fiend-salve": fiend_salve, "fiend-effigy": fiend_effigy, "fiend-ring": fiend_ring}[slug]()
 drop = Matrix.Translation((0, 0, -DROP))
 for part in bpy.data.objects:
     part.data.transform(drop)

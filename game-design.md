@@ -93,7 +93,7 @@ Three maps at launch, chosen by the lobby host. Details and pictures are in [map
 | **Gold** | Mint and Deep Shafts every second, map pickups, market | Walls, towers, Mint, Moles, Sellswords |
 | **Crystal** | Moles, market | Top tiers, Deep Shafts, the Library |
 
-Gnomes may give each other gold or crystal from 10 seconds into the match.
+Gnomes may give each other gold or crystal from 10 seconds into the match. Holding Shift gives ten times as much.
 
 ### 4.3 Buildings
 
@@ -167,7 +167,7 @@ Every active spell, on both sides, takes at least a one-second cast. Only stealt
 - **1 gold per point of damage** dealt to a building. Overkill pays nothing.
 - A passive 1 gold per second.
 - Gold caches from sold Mints.
-- **Crystal** is bought at the Pit with a very large pile of gold and pays for the top items. The Fiend does not mine it or trade at the market.
+- **Crystal** is bought at the Pit with a very large pile of gold and pays for the top items. Holding Shift buys ten at once. The Fiend does not mine it or trade at the market.
 
 A wall that barely holds is a gold mine for the Fiend.
 
@@ -177,15 +177,15 @@ Bought at the Pit shop. **6 inventory slots.** Anything sells back for its **ful
 
 | Line | Gives | Rule |
 |---|---|---|
-| Claw | damage | stacks |
-| Bracers | attack speed | only the best counts |
+| Quills | damage | stacks |
+| Wraps | attack speed | only the best counts |
 | Armour | percentage damage reduction | only the best counts |
 | Pauldron | maximum health | stacks, except the last two |
 | Helmet | health regeneration | stacks |
 | Boots | speed, longer spell immunity, then sight and area scans | only one pair |
-| Trinkets | a ring for sight, a cloak for longer spell immunity | do not stack |
+| Trinkets | a ring for sight, an Effigy for longer spell immunity | do not stack |
 
-The Fiend and the Hounds buy the same lines at the same prices. **Claw** is worn over the claws and **Bracers** on the forearms. Everyone who sees a Hound sees both on him, and can read his full equipment by inspecting him.
+The Fiend and the Hounds buy the same lines at the same prices. **Quills** point forward from the knuckles or front paws. **Wraps** sit on the forearms. The Fiend wears the **Effigy** on his right horn. Everyone who sees a Hound sees his Quills and Wraps, and can read his full equipment by inspecting him.
 
 ### 5.4 Abilities
 

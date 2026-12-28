@@ -131,7 +131,7 @@ Built by a shaft builder (1 C, trained at the Burrow in 5 s, used up, at most 5 
 
 ### Market trade
 
-10 C costs 155 g and sells for 145 g at the start. Each purchase raises both prices by 5 g and each sale lowers them by 5 g (floor 20 g). 200 C trades as one lot: buy for `20 * price + 950`, sell for `20 * price - 950`.
+10 C costs 155 g and sells for 145 g at the start. Each purchase raises both prices by 5 g and each sale lowers them by 5 g. The buy price stops at 30 g and the sell price at 20 g. Holding Shift trades a bulk of 10 lots (100 C) at once: buy for `10 * price + 225`, sell for `10 * price - 325`. Below a price of 75 g, a bulk sale brings more than that, because no lot sells for less than 20 g.
 
 ### Sellswords (at most 10, one shot per second unless noted)
 
@@ -183,7 +183,7 @@ Moles and Sellswords move at 10/3 tiles per second, Carts at 5.
 | Regeneration | none; 10% of max/s in the Pit* |
 | Start | 40 gold, 0 crystal |
 | Income | 1 gold per damage to buildings, plus 1 gold/s |
-| Crystal | 1 per 64,000 gold, one way |
+| Crystal | 1 per 64,000 gold, one way; Shift buys 10 at once (640,000 g) |
 
 ### Items (6 slots, sell for full price)
 

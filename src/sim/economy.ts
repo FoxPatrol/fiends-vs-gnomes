@@ -17,6 +17,7 @@ import {
   limits,
   builder,
   demolishSeconds,
+  bulk,
   market,
   tradePrice,
   drops,
@@ -32,13 +33,15 @@ import { sendToMine } from './movement.ts'
 import type { Game } from './game.ts'
 
 // Sends gold or crystal to a friend on the same side.
-export function give(g: Game, p: Player, id: number | undefined, key: string) {
+export function give(g: Game, p: Player, id: number | undefined, key: string, tier: number) {
   const t = g.t,
     u = p.unit
   const friend = g.players[id ?? -1]
   if (!friend || friend === p || !friend.active || friend.hunter !== p.hunter || t < gifts.from) return
   if (p.hunter ? friend.unit.kind !== 'Hound' : u.kind !== 'Gnome' || friend.unit.kind !== 'Gnome') return
-  const amount = key === 'gold' ? gifts.gold : key === 'resource' ? (p.hunter ? gifts.hunterCrystal : gifts.crystal) : 0
+  const times = tier === 2 ? bulk : 1
+  const amount =
+    (key === 'gold' ? gifts.gold : key === 'resource' ? (p.hunter ? gifts.hunterCrystal : gifts.crystal) : 0) * times
   if (!amount || !p.pay({ g: key === 'gold' ? amount : 0, c: key === 'resource' ? amount : 0 }, t)) return
   if (key === 'gold') friend.gold += amount
   else friend.crystal += amount
@@ -48,7 +51,10 @@ export function give(g: Game, p: Player, id: number | undefined, key: string) {
 export function shop(p: Player, action: Action, key: string, tier: number, t: number) {
   const u = p.unit
   const fail = (msg: string) => p.tell(msg, t)
-  if (action === 'crystal' && p.pay(crystalPrice, t)) p.crystal++
+  if (action === 'crystal') {
+    const times = tier === 2 ? bulk : 1
+    if (p.pay({ g: crystalPrice.g * times, c: crystalPrice.c * times }, t)) p.crystal += times
+  }
   if (action === 'buy' && isItem(key)) {
     const item = gear[key][tier - 1]
     if (!item) return
@@ -122,7 +128,7 @@ export function manage(g: Game, p: Player, obj: Entity, action: Action, key: str
 }
 function trade(g: Game, p: Player, obj: Entity, key: string, tier: number) {
   const t = g.t
-  const lots = tier === 2 ? market.bulk : 1
+  const lots = tier === 2 ? bulk : 1
   const { buy, sell } = tradePrice(g.price, lots)
   if (key === 'buy' && p.pay({ g: buy, c: 0 }, t)) {
     p.crystal += market.lot * lots

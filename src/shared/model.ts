@@ -64,7 +64,7 @@ type Units = { id: number; ids?: undefined } | { ids: number[]; id?: undefined }
 type Tiered = { tier?: number }
 // What each action carries. A new action fails to compile until it has a line here.
 export type Fields = {
-  give: { id: number; key: 'gold' | 'resource' }
+  give: { id: number; key: 'gold' | 'resource' } & Tiered
   move: Point
   stop: object
   target: { id: number }
@@ -75,7 +75,7 @@ export type Fields = {
   trade: { id: number; key: 'buy' | 'sell' } & Tiered
   buy: { key: ItemName } & Tiered
   sellItem: { tier: number }
-  crystal: object
+  crystal: Tiered
   train: { id: number; key: 'Mole' | 'Sellsword' | 'Cart' | 'Builder' } & Tiered
   send: Units & Point
   mine: Units & Point

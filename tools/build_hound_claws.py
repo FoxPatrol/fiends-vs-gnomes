@@ -1,7 +1,7 @@
-"""War Claws (3 forms) and Bracers (2 forms) for the front legs of a Hound, in its rest pose.
+"""Crown Quills (3 forms) and Bracers (2 forms) for the front legs of a Hound, in its rest pose.
 
 Run with the body after `--`: hellhound, mastiff or two-heads. It writes art/<body>-claws/.
-The look is the old Demon's War Claws (art/test-imp-4/items.png). Keep each body's points equal to those in tools/build_<body>.py.
+Keep each body's points equal to those in tools/build_<body>.py.
 Same axes as there: x right, y up, z to the nose. P() turns them into Blender's.
 """
 
@@ -15,28 +15,25 @@ import bpy
 from mathutils import Vector
 from asset_pipeline import finish, node, start
 
-LIGHT, IRON, NIGHT = "#a9b8c0", "#66768a", "#3b3560"
-VIOLET, BLACK, FIRE = "#a65cff", "#221d2c", "#ff7a26"
+from quills import BONE, IRON, NIGHT, VIOLET, BLACK, FIRE, crown
 
-# scale, back: the body's own P(). paw: x, z, k, long. toe(i): (side step, lean, forward step) of toe i. claw: its (height, radius).
+
+# scale, back: the body's own P(). paw: x, z and scale.
 # leg: the lower foreleg. cuff: where the bracer starts and ends along it. fin: size of the fins.
 BODIES = {
     "hellhound": Body(
         scale=1, back=0, elbow=(0.57, 0.66, 0.26), wrist=(0.66, 0.27, 0.4),
-        paw=(0.66, 0.45, 0.88, 1.2), toe=lambda i: (i * 0.17, i * 0.22, 0),
-        claw=[(0.2, 0, 0.15, 0.085), (0.24, 0.14, 0.19, 0.078), (0.24, 0.3, 0.12, 0.05), (0.24, 0.4, 0.01, 0)],
+        paw=(0.66, 0.45, 0.88),
         leg=[(0.57, 0.74, 0.23, 0.1), (0.575, 0.64, 0.25, 0.16), (0.62, 0.45, 0.33, 0.135), (0.66, 0.2, 0.42, 0.125)],
         cuff=(1.1, 2.4), fin=0.75),
     "mastiff": Body(
         scale=0.83, back=0.2, elbow=(0.8, 0.76, 0.42), wrist=(0.84, 0.26, 0.64),
-        paw=(0.83, 0.7, 1.42, 0.95), toe=lambda i: (i * 0.17, i * 0.2, 0.03 if i == 0 else 0),
-        claw=[(0.2, 0, 0.15, 0.088), (0.24, 0.14, 0.185, 0.08), (0.24, 0.29, 0.12, 0.052), (0.24, 0.38, 0.01, 0)],
+        paw=(0.83, 0.7, 1.42),
         leg=[(0.8, 0.9, 0.41, 0.2), (0.81, 0.7, 0.44, 0.27), (0.84, 0.44, 0.56, 0.225), (0.84, 0.18, 0.64, 0.225)],
         cuff=(0.75, 1.68), fin=1.35),
     "two-heads": Body(
         scale=0.86, back=0.27, elbow=(0.76, 0.76, 0.32), wrist=(0.79, 0.27, 0.6),
-        paw=(0.8, 0.68, 1.16, 1.12), toe=lambda i: (i * 0.18, i * 0.24, -0.05 * abs(i)),
-        claw=[(0.2, 0, 0.15, 0.085), (0.24, 0.13, 0.19, 0.08), (0.24, 0.3, 0.12, 0.05), (0.24, 0.38, 0.01, 0)],
+        paw=(0.8, 0.68, 1.16),
         leg=[(0.755, 0.86, 0.29, 0.17), (0.76, 0.72, 0.34, 0.215), (0.785, 0.4, 0.53, 0.17), (0.79, 0.22, 0.61, 0.18)],
         cuff=(1.05, 1.98), fin=1.15),
 }
@@ -104,42 +101,10 @@ def over(points, n, spots):
     return rings
 
 
-X, Z, K, LONG = BODY.paw
-CLAW = [(f + u * LONG, h, r) for f, u, h, r in BODY.claw]
-TIP = CLAW[-1][0]
-
-# Blades, as side profiles that hold the whole natural claw: (sole edge f, h), (back f, h), half width, height of the edge.
-# f counts from the root of the claw (0) to its tip (1). The paw stands on the ground, so the hooks grow forward.
-BLADE2 = [((0, 0.045), (0, 0.245), 0.112, 0.0), ((0.3, 0.085), (0.38, 0.285), 0.112, 0.035), ((0.68, 0.045), (0.86, 0.215), 0.092, 0.05),
-          ((0.98, 0.0), (1.14, 0.12), 0.055, 0.035)]
-BLADE3 = [((0, 0.045), (0, 0.25), 0.115, 0.0), ((0.3, 0.08), (0.36, 0.3), 0.12, 0.06), ((0.68, 0.045), (0.82, 0.255), 0.1, 0.085),
-          ((0.98, 0.0), (1.13, 0.155), 0.066, 0.055), ((1.25, 0.004), (1.38, 0.07), 0.038, 0.03)]
-
-
-def claws(owner, plate, crest, blade=None, reach=0, colors=None):
-    """reach: how far the blade ends in front of the natural tip, in tiles."""
-    for i in (-1, 0, 1):
-        step, lean, ahead = BODY.toe(i)
-        at = lambda f, h, *r: (X + (step + lean * f) * K, h * K, Z + (0.12 + f + ahead) * K, *(q * K for q in r))
-        # Plate: an arch over the knuckle, its feet sunk into the toe. crest lifts its ridge.
-        rings = []
-        for (c, s, u), r, lift in zip(frames([at(-0.02, 0.16), at(0.12, 0.185), at(0.28, 0.135)]), (0.115, 0.15, 0.125), (crest * 0.4, crest, 0)):
-            rings.append([c + (s * a * r + u * (b * r + (lift if a == 0 else 0))) * K
-                          for a, b in ((0.87, -0.35), (0.87, 0.5), (0, 1), (-0.87, 0.5), (-0.87, -0.35))])
-        skin("Knuckle plate", owner, rings, plate)
-        if not blade:
-            # Two lames: the upper one stands out over the lower one, which hugs the claw.
-            rings = over([at(*p) for p in CLAW], 5, [(t, gap * K) for t, gap in ((0.1, 0.018), (0.7, 0.022), (1.14, 0.036), (1.2, 0.017), (1.8, 0.014))])
-            skin("Sheath", owner, rings, lambda k, j: IRON if k < 3 else LIGHT)
-            continue
-        rings, side = [], Vector((1, 0, -lean)).normalized() * K
-        place = lambda f, h: Vector(at(CLAW[0][0] + f * (TIP - CLAW[0][0]), h))
-        for inner, back, w, edge in blade:
-            a, b = place(*inner), place(*back)
-            ridge = b + (b - a).normalized() * edge * K
-            rings.append([a.lerp(b, 0.48) + side * w, b + side * w * 0.52, ridge, b - side * w * 0.52, a.lerp(b, 0.48) - side * w, a - side * w * 0.5, a + side * w * 0.5])
-        rings.append([at(TIP + reach / K / BODY.scale, 0.025)])
-        skin("Blade", owner, rings, colors)
+X, Z, K = BODY.paw
+def paw(x, y, t):
+    # Across the front of the paw, above the toes. Keep the palm band clear of the sole.
+    return (X+1.5*K*x, (.218+1.17*y-.055*t)*K, Z+(.182+t)*K)
 
 
 def bracer(owner, metal, trim, fins):
@@ -157,11 +122,10 @@ def bracer(owner, metal, trim, fins):
 
 
 start()
-claws("Claw1.L", IRON, 0)
-claws("Claw2.L", NIGHT, 0.03, BLADE2, 0.2, lambda k, j: VIOLET if k == 3 or j in (1, 2) else NIGHT)
-claws("Claw3.L", BLACK, 0.075, BLADE3, 0.3, lambda k, j: FIRE if k >= 2 or j in (1, 2) else BLACK)
-bracer("Bracer1.L", IRON, LIGHT, [(0.5, 0.8, 1)])
+for form in (1, 2, 3):
+    crown(skin, paw, form, (.9,1.06,1.22)[form-1])
+bracer("Bracer1.L", IRON, BONE, [(0.5, 0.8, 1)])
 bracer("Bracer2.L", NIGHT, VIOLET, [(0.4, 1.2, 1), (0.7, 0.9, 1.45)])
 
-finish(f"{NAME}-claws", [LIGHT, IRON, NIGHT, VIOLET, BLACK, FIRE], max_triangles=2600, ground=False,
+finish(f"{NAME}-claws", [BONE, IRON, NIGHT, VIOLET, BLACK, FIRE], max_triangles=2600, ground=False,
        nodes={**{f"Claw{i}.L": (None, P(*BODY.wrist)) for i in (1, 2, 3)}, **{f"Bracer{i}.L": (None, P(*BODY.elbow)) for i in (1, 2)}})

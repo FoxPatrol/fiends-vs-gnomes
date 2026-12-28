@@ -22,7 +22,7 @@ export function help() {
     TEXT.help.fiend +
     TEXT.help.roles +
     TEXT.help.carts +
-    '<h3>Controls</h3><p>Left-click to select or place. Right-click to move or cancel. Click the minimap to look, right-click to travel. Pan with arrows or drag with the middle mouse button. Scroll to zoom. Space follows your hero. P pauses in solo. Enter opens team chat in multiplayer. Esc closes menus.</p>' +
+    TEXT.help.controls +
     TEXT.help.end +
     btn('close', 'Got it', '', '', 'gold')
   dialog.showModal()

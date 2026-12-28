@@ -151,6 +151,29 @@ test('Lantern Keeper wears the seat color, glides, raises the lantern and return
   models.dispose()
 })
 
+test('Quills stay above ground through every Fiend and Hound animation', async () => {
+  for (const body of ['fiend', ...HOUND_MODELS]) {
+    const { scene, animations } = await loadModel(body)
+    wear(scene, (await loadModel(body + '-claws')).scene)
+    const mixer = new T.AnimationMixer(scene)
+    const parts = [1, 2, 3].flatMap((form) => ['L', 'R'].map((side) => scene.getObjectByName('Claw' + form + side)!))
+    const bounds = new T.Box3()
+    for (const clip of animations) {
+      mixer.clipAction(clip).play()
+      // Sample each 24 fps key and the interpolation halfway to the next one.
+      for (let frame = 0; frame < clip.duration * 48; frame++) {
+        mixer.setTime(frame / 48)
+        scene.updateMatrixWorld(true)
+        for (const part of parts) {
+          const low = bounds.setFromObject(part, true).min.y
+          assert.ok(low >= 0, `${body} ${clip.name} ${part.name} at ${frame / 48}s reaches ${low}`)
+        }
+      }
+      mixer.stopAllAction()
+    }
+  }
+})
+
 test('The Hound wears the forms of his items', async () => {
   const scene = new T.Scene(),
     models = new Models(scene)

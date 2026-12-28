@@ -40,17 +40,20 @@ const act = (page: Page, id: string) =>
     .first()
     .click()
 const key = (page: Page, k: string) => page.keyboard.press(k)
-const following = (page: Page) => page.locator('#deck .avatar').getAttribute('aria-pressed')
-const inspect = (page: Page) => page.locator('#inspect').innerText()
+const following = (page: Page) => page.locator('#top .me').getAttribute('aria-pressed')
+const tray = (page: Page) => page.locator('#deck .tr')
+const inspect = (page: Page) => tray(page).innerText()
 const top = (page: Page) => page.locator('#top').innerText()
-const popupSize = async (page: Page) => {
-  const { width, height } = (await page.locator('#popup').boundingBox())!
-  const content = await page.locator('#popup').evaluate((e) => e.scrollHeight)
-  const cells = await page
-    .locator('#popup .grid')
-    .evaluateAll((all) => all.map((e) => [(e as HTMLElement).offsetWidth, (e as HTMLElement).offsetHeight]))
-  return JSON.stringify({ width, height, content, cells })
-}
+// Rounded boxes of the tray, its slots and the dock, so any size or position change fails the check.
+const trayBoxes = (page: Page) =>
+  page.locator('#deck .bd, #deck .hd > *, #deck .gr .sw, #deck .dl .sw, #deck .it').evaluateAll((all) =>
+    JSON.stringify(
+      all.map((e) => {
+        const r = e.getBoundingClientRect()
+        return [r.x, r.y, r.width, r.height].map(Math.round)
+      }),
+    ),
+  )
 
 // Where a minimap point (world tiles) sits on the page.
 async function onMini(page: Page, p: Point) {
@@ -130,7 +133,7 @@ const flows: Flow[] = [
       await expectFollow('true')
       assert.equal(await page.locator('[data-act=plot], [data-act=character]').count(), 0)
       await page.mouse.click(s.centre().x, s.centre().y)
-      await eventually(async () => assert.match(await inspect(page), /Health/))
+      await eventually(async () => assert.match(await inspect(page), /10 \/ 10/))
       assert.equal(await page.locator('[data-act=plot]').count(), 0)
     },
   ],
@@ -173,16 +176,24 @@ const flows: Flow[] = [
       await page.mouse.up()
       await eventually(async () => assert.match(await inspect(page), /4 selected/))
       await shot(page, 'group')
-      await page.locator('#inspect .group [title^=Gnome]').click({ button: 'right' })
+      await page.locator('#deck .grp [aria-label^=Gnome]').click({ button: 'right' })
       await eventually(async () => assert.match(await inspect(page), /3 selected/))
-      await page.locator('#inspect .group [title^=Tower]').click()
-      await eventually(async () => assert.match(await page.locator('#inspect h2').innerText(), /Tower/))
+      await page.locator('#deck .grp [aria-label^=Tower]').click()
+      await eventually(async () => assert.match(await page.locator('#deck .hd strong').innerText(), /Tower/))
       const wall = s.onScreen(middle(spots.Wall))
       await page.mouse.click(wall.x, wall.y)
-      await eventually(async () => assert.match(await page.locator('#deck .info').innerText(), /Gnome/))
-      assert.equal(await page.locator('#inspect').isVisible(), true)
       await eventually(async () => assert.match(await inspect(page), /Wall/))
-      assert.match(await inspect(page), /Armour/)
+      // The first Sell asks. Any other key only takes it back.
+      await key(page, 'w')
+      await eventually(async () => assert.match(await inspect(page), /Confirm\?/))
+      await key(page, 'r')
+      await eventually(async () => assert.doesNotMatch(await inspect(page), /Confirm\?/))
+      // Space must not click the Sell button the mouse just pressed.
+      await act(page, 'sell')
+      await key(page, 'Space')
+      await eventually(async () => assert.doesNotMatch(await inspect(page), /Confirm\?/))
+      assert.ok(s.game.units.every((u) => !u.demolishAt))
+      assert.equal(s.game.players[s.game.me].order, undefined)
       const gnomeBoxes = await topBoxes(page)
       const clockMid = await page.evaluate(() => {
         const r = document.querySelector('#top .clock')!.getBoundingClientRect()
@@ -198,10 +209,10 @@ const flows: Flow[] = [
       await act(page, 'speed')
       await act(page, 'speed')
       await s.run(8)
-      await key(page, 'u')
+      await key(page, 'q')
       await s.run(6.5)
       await shot(page, 'up')
-      await eventually(async () => assert.match(await inspect(page), /Wall · 2/))
+      await eventually(async () => assert.equal(await page.locator('#deck .pt em').innerText(), '2'))
       await act(page, 'speed')
       await s.run(22)
       await shot(page, 'attack')
@@ -263,12 +274,13 @@ const flows: Flow[] = [
       await act(page, 'menu')
       await act(page, 'practice:bots')
       await key(page, 'b')
-      await page.locator('#popup').waitFor()
+      await tray(page).waitFor()
       await shot(page, 'shop')
-      const size = await popupSize(page)
+      const size = await trayBoxes(page)
       for (let tier = 2; tier <= 14; tier++) {
-        await act(page, 'tier:1')
-        await eventually(async () => assert.equal(await popupSize(page), size, 'Shop size changed at tier ' + tier))
+        await key(page, '2')
+        await eventually(async () => assert.match(await inspect(page), new RegExp('Lv ' + tier)))
+        await eventually(async () => assert.equal(await trayBoxes(page), size, 'Shop size changed at tier ' + tier))
       }
       await shot(page, 'shoplast')
     },
@@ -283,13 +295,12 @@ const flows: Flow[] = [
       await act(page, 'menu')
       await act(page, 'practice:bots')
       await key(page, 'b')
-      await page.locator('#popup').waitFor()
-      const size = await popupSize(page)
+      await tray(page).waitFor()
+      const size = await trayBoxes(page)
       await page.mouse.click(outside.x, outside.y)
       // Move in place, still inside the Pit
       await page.mouse.click(s.centre().x, s.centre().y, { button: 'right' })
-      await page.locator('#popup').waitFor()
-      assert.ok(await page.locator('#popup').isVisible())
+      await tray(page).waitFor()
       await key(page, 'Escape')
       await act(page, 'speed')
       await act(page, 'speed')
@@ -297,18 +308,23 @@ const flows: Flow[] = [
       // About 65 game seconds, so the Fiend earns enough gold at eight times speed.
       await s.run(65)
       await key(page, 'b')
-      await act(page, 'buy:Claw')
-      await eventually(async () => assert.match(await page.locator('#popup').innerText(), /Claw 1/))
-      await eventually(async () => assert.equal(await popupSize(page), size, 'Shop size changed after a purchase'))
-      await act(page, 'sellItem:1')
+      await key(page, 'q')
+      await page.locator('#deck .bg3 .tip:has-text("Quills 1")').waitFor({ state: 'attached' })
+      await eventually(async () => assert.equal(await trayBoxes(page), size, 'Shop size changed after a purchase'))
+      // 3 lends Q to the bag, so the same key now sells.
+      await key(page, '3')
+      await page.locator('#deck .bg3.red').waitFor()
+      await key(page, 'q')
+      await page.locator('#deck .bg3 em').waitFor({ state: 'detached' })
       await s.run(0.5)
       await key(page, 'Escape')
-      await key(page, 'w')
+      await key(page, 'Escape')
+      await key(page, 'x')
       await page.mouse.click(outside.x, outside.y, { button: 'right' })
       await s.run(1)
-      await key(page, 'q')
+      await key(page, 'z')
       await s.run(0.33)
-      await eventually(async () => assert.match(await page.locator('#deck').innerText(), /Recall/))
+      await eventually(() => assert.equal(s.game.players[0].unit.cast?.key, 'Recall'))
     },
     true,
   ],

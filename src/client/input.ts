@@ -3,7 +3,7 @@ import { DOUBLE_CLICK_MS, DRAG_PIXELS } from './consts.ts'
 import { el, dialog } from './dom.ts'
 import { act, cancel, cart, hud, move, selectGroup, sendGroup } from './actions.ts'
 import { send } from './connection.ts'
-import { hotkeys, plans } from './shop.ts'
+import { keyAct, view } from './views.ts'
 import { boxed, nextSelection, sameType } from './selection.ts'
 import { builder, cartSelected, dead, grouped, ui } from './state.ts'
 import { isBuilding } from '../shared/balance.ts'
@@ -24,12 +24,23 @@ function mapClick(e: PointerEvent) {
     cancel()
   } else board.focus(pt)
 }
+// Shift turns the tray's ten-times mode on and off. The HUD is redrawn only when the screen state is there.
+function setShift(on: boolean) {
+  ui.shift = on
+  if (ui.s) hud()
+}
+const shiftFrom = (e: PointerEvent) => {
+  if (ui.shift !== e.shiftKey) setShift(e.shiftKey)
+}
 export function listenInput() {
   document.addEventListener('click', (event) => {
     const id = (event.target as Element).closest('button')?.dataset.act
     if (id) act(id)
   })
   document.addEventListener('pointerdown', (e) => (ui.holding = !!(e.target as Element).closest('button')))
+  document.addEventListener('pointerdown', shiftFrom)
+  document.addEventListener('pointermove', shiftFrom)
+  document.addEventListener('pointerup', shiftFrom)
   window.addEventListener('pointerup', () => (ui.holding = false))
   document.addEventListener('contextmenu', (e) => {
     e.preventDefault()
@@ -42,11 +53,21 @@ export function listenInput() {
     if (ui.board) ui.board.drag = undefined
     ui.board?.keys.clear()
     ui.holding = false
+    setShift(false)
   }
-  window.onkeyup = (e) => ui.board?.keys.delete(e.key)
+  window.onkeyup = (e) => {
+    ui.board?.keys.delete(e.key)
+    if (e.key === 'Shift') setShift(false)
+  }
   window.onkeydown = (e) => {
     const { s, board, multi } = ui
     if (!s || !el('menu').hidden || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return
+    // Any key but Sell only takes a pending sell back. Without preventDefault, Space would click a focused Sell.
+    if (ui.confirmSell && keyAct(e.code) !== 'sell') {
+      e.preventDefault()
+      ui.confirmSell = false
+      return hud()
+    }
     if (multi.playing && e.key === 'Enter') {
       e.preventDefault()
       if (!e.repeat) act('chat')
@@ -62,22 +83,16 @@ export function listenInput() {
       return
     }
     if (e.repeat) return
+    if (e.key === 'Shift') return setShift(true)
     const k = e.key.toLowerCase(),
-      i = hotkeys.indexOf(k),
-      j = 'qwer'.indexOf(k)
-    if (ui.panel === 'build' && i >= 0) act(plans[i] === 'Shaft' ? 'shafts' : 'place:' + plans[i])
-    else if (j >= 0 && s.spells[j]) act('spell:' + s.spells[j])
-    else if (k === ' ') {
+      id = keyAct(e.code)
+    if (k === ' ') {
       e.preventDefault()
       act('center')
-    } else if (k === 'escape') act(ui.panel || board.build || board.skill ? 'cancel' : 'menu')
+    } else if (k === 'escape') act('escape')
     else if (k === 'p') act('pause')
-    else if (k === 'j' && cartSelected()) act('jump')
-    else if (k === 'b' && builder()) act('build')
-    else if (k === 'b' && s.hunter && !dead()) act('shop')
-    else if (k === 'x') act('sell')
-    else if (k === 'u') act('upgrade')
-    else if (k === 's') cartSelected() ? cart('stop') : send('stop')
+    else if (id) act(id)
+    else if (k === 's' && !view() && !dead()) cartSelected() ? cart('stop') : send('stop')
   }
   const overlay = el('overlay')
   overlay.onpointermove = (e) => {
@@ -182,6 +197,7 @@ export function listenInput() {
       // The first click of a double-click may cycle past the selected thing the player means.
       const meant = under.find((a) => a.id === current) ?? next
       if (meant) lastClick = { ...at, time, id: meant.id }
+      if (next) cancel(true)
       ui.inspectionOpen = !!next || tileType === '$' || tileType === '*'
       ui.inspectedTile = !next && (tileType === '$' || tileType === '*') ? { x: tile.x, y: tile.y } : undefined
       board.selected = next?.id ?? s.riding ?? s.me

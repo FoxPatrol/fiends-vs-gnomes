@@ -66,9 +66,9 @@ For private Tailscale play instead, use `node tools/private.ts` on Windows with 
 
 ## First match
 
-- Pick **Gnome** on Cinder Hollow. The Gnome count includes you. Right-click the white square on the minimap and wait until you arrive. Choose Mint, Wall, or Tower from the command bar and click an open site. Use the same hotkeys anywhere to try a different base. A central 2×2 wall closes the entrance to a Fiend and leaves space on each side for you.
-- Select your Wall and press **U** to reinforce it. Right-click it to keep repairing. Use **Q** to aim Snare at the ground near the Fiend and **W** to aim Blink if you took the default spells. Both spells take one second to cast. The Fiend can dodge the Snare projectile before it lands. Try reaching Wall 4 before the wall breaks. Then upgrade income and add more towers.
-- Pick **Fiend** and start with one Gnome. **Start hunt** simulates the 40-second opening immediately. The minimap squares mark plot entrances. Start at the gold plots, right-click behind a wall to breach it, then target the Gnome or let an idle Fiend chase a nearby visible Gnome. Channel Recall for one second with **Q**, heal in the Pit, and use **F** to buy gear.
+- Pick **Gnome** on Cinder Hollow. The Gnome count includes you. Right-click the white square on the minimap and wait until you arrive. Press **B**, then pick a Foundry (**F**), Wall (**W**) or Tower (**T**), and click an open site. The same keys work anywhere, so you can try a different base. A central 2×2 wall closes the entrance to a Fiend and leaves space on each side for you.
+- Select your Wall and press **Q** to reinforce it. Right-click it to keep repairing. Use **Z** to aim Snare at the ground near the Fiend and **X** to aim Blink if you took the default spells. Both spells take one second to cast. The Fiend can dodge the Snare projectile before it lands. Try reaching Wall 4 before the wall breaks. Then upgrade income and add more towers.
+- Pick **Fiend** and start with one Gnome. **Start hunt** simulates the 40-second opening immediately. The minimap squares mark plot entrances. Start at the gold plots, right-click behind a wall to breach it, then target the Gnome or let an idle Fiend chase a nearby visible Gnome. Channel Recall for one second with **Z**, heal in the Pit, and press **B** to buy gear.
 - The match ends when the Fiend or all Gnomes die. Spirits and Hounds never count toward victory.
 
 ## Controls
@@ -80,28 +80,30 @@ For private Tailscale play instead, use `node tools/private.ts` on Windows with 
 | Arrows, middle drag, wheel | Pan and zoom |
 | Minimap | Click to look or right-click to travel |
 | Space | Turn camera follow on or off. Turning it on reselects your character |
-| B then a displayed key | Pick a building. Hold Shift to place repeatedly |
-| U / X | Upgrade / sell selected structure |
-| Q W E R | Use abilities. Hover to read each effect |
-| B (Fiend side) | Open or close the Pit shop |
-| S | Stop current order |
-| J | Jump with the selected cart, then left-click the landing tile |
+| B | Open or close Build, or the Pit shop on the Fiend side |
+| Z X C V | Use abilities. Hover to read each effect |
+| Q W E R T, A S D F G | Press the button with that key in the open tray |
+| Q / W / R on your building | Upgrade / sell (press W again to confirm) / repair |
+| 1 / 2 | Previous / next page of the shop or level to train |
+| 3 in the shop | Sell mode: Q W E and A S D sell from your bag |
+| Shift | Hold to trade, give or buy crystal ten at a time, or to place buildings repeatedly |
+| S | Stop the current order while the tray is closed |
 | P / Esc | Pause in solo / cancel or open menu |
 | Enter | Open or send team chat in a room |
 
 Raised green plots have four-tile ramps with arrows pointing uphill. Movement uses diagonals when both corners are clear. A blue placement cell belongs to at least one valid footprint in reach. Red cells are blocked. The outline at the pointer checks the complete footprint, while resources and prerequisites are checked separately.
 
-Upgrading towers stop shooting until complete. Selling starts a two-second demolition. The building stays solid and can still be hit. You get a full refund if it survives until removal. Click a visible unit, building or crystal seam to inspect it in the left panel, including the Fiend’s equipment and relevant stats. Floating numbers show actual damage, Pit healing and market transactions. Overhead bars show timed states and spell channels. Buildings visibly indicate upgrades and reduced Mint income. Use **Menu** to adjust the music and effects separately.
+Upgrading towers stop shooting until complete. Selling starts a two-second demolition. The building stays solid and can still be hit. You get a full refund if it survives until removal. Click a visible unit, building or crystal seam to inspect it in the tray at the bottom, including the Fiend’s equipment and relevant stats. Floating numbers show actual damage, Pit healing and market transactions. Overhead bars show timed states and spell channels. Buildings visibly indicate upgrades and reduced Foundry income. Use **Menu** to adjust the music and effects separately.
 
-Select a completed Market, Burrow, or Hall for trading and training. Moles automatically walk to a nearby crystal seam. Select one and right-click another seam to retarget it. Select a Sellsword and right-click to deploy it. It shoots automatically in range.
+Select a completed Exchange, Digsite or Recruiter for trading and training. Digger Moles automatically walk to a nearby crystal seam. Select one and right-click another seam to retarget it. Select a Sellsword and right-click to deploy it. It shoots automatically in range.
 
 ## Carts and second roles
 
 To see everything quickly in solo, start as a Gnome with at least two Gnomes total. Open **Menu** and choose **Try cart**, **Try Spirit**, or **Try Hound**. Trying a spirit permanently retires your Gnome for that match. Restart to choose again. The browser remembers both audio sliders. Set both to zero to mute the game.
 
-- **Carts** are trained at a Burrow. One cart of each size is allowed. Select one and press **Board** to walk to it. **Load nearby** takes adjacent Gnomes including bots. Right-click ground or the minimap to drive. **J** jumps up to ten tiles across obstacles. **Unload all** drops riders on nearby ground. Destruction also releases them. Only the owner can drive.
+- **Carts** are trained at a Digsite. One cart of each size is allowed. Select one and press **E** to walk to it and get in or out. **A** takes adjacent Gnomes including bots. Right-click ground or the minimap to drive. **F** flies up to ten tiles over obstacles. **D** drops riders on nearby ground. Destruction also releases them. Only the owner can drive.
 - **Afterlife** opens at 5:00 when another Gnome survives. Earlier deaths can spectate or try a role early in practice. The choice lasts the rest of the match. Both roles respawn after 60 seconds.
-- **Spirit** returns near the Pit with ten seconds of stealth. Stay within three tiles of towers or Moles for a 10% boost. Use **Q** to Hex the visible Fiend within six tiles, **W** to hide, **E** to Surge a building and **R** for Haste.
+- **Spirit** returns near the Pit with ten seconds of stealth. Stay within three tiles of towers or Moles for a 10% boost. Use **Z** to Hex the visible Fiend within six tiles, **X** to hide, **C** to Surge a building and **V** for Haste.
 - **Hound** joins the hunters at the Pit. Three slots are available, including respawning Hounds. You can attack, collect gold, use the shop and Recall. Travel within six tiles of the Fiend for faster movement. Towers and Sellswords can shoot you.
 - Select an allied Gnome as a Gnome, or a Hound as the Fiend, to send resources after the first ten seconds.
 

@@ -8,7 +8,11 @@ export const ui = {
   board: undefined as unknown as Board,
   s: undefined as unknown as Snapshot,
   panel: '',
-  shopTier: 1,
+  // The page each panel shows. Remembered during a match.
+  levels: { shop: 1, Shaft: 1, Burrow: 1, Hall: 1 },
+  selling: false,
+  confirmSell: false,
+  shift: false,
   previousSpeed: 1,
   holding: false,
   openHelp: false,
@@ -25,7 +29,8 @@ export const config: Config = {
   support: 'Snare',
   mobility: 'Blink',
 }
-Object.assign(config, JSON.parse(sessionStorage.getItem('setup') || '{}'))
+// globalThis guard: node loads views.ts (and so this file) for tests, where sessionStorage does not exist.
+Object.assign(config, JSON.parse(globalThis.sessionStorage?.getItem('setup') || '{}'))
 
 export const hero = () => {
   const { s } = ui

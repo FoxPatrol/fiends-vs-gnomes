@@ -14,7 +14,7 @@ What every Fiend item and every upgrade looks like, so a player can read an enem
 
 - **Form** is the big signal. It changes silhouette, material and colour, and must read at normal play zoom.
 - **Studs** are the small signal: six sockets, one lit per level. They read when zoomed in. The exact level stays in the inspect panel.
-- Walls and towers also gain a visible part at the third and fifth level of a form. So does the shoulder armour. Claws grow longer with every form.
+- Walls and towers also gain a visible part at the third and fifth level of a form. So does the shoulder armour. Quills grow longer with every form.
 - Things with only three levels (Market, Cart) change form at every level. So do Moles: each level has its own helmet.
 - Violet and orange belong to the Fiend's gear, ice blue to Gnome crystal. Teal stays the owner colour on buildings.
 
@@ -22,20 +22,20 @@ What every Fiend item and every upgrade looks like, so a player can read an enem
 
 ![The Fiend wearing each item](refresh/fiend-gear.png)
 
-**With no items he is bare:** no hammer, no claw sheaths, no shoulder plates, no bracers, no boots. He keeps his horns, belt, loincloth, back spikes and tail. An armour or cloak covers the spikes, and a cloak covers the tail too. Since 2026-12-28 his body is Nightstalker (`art/nightstalker`). The picture above still shows an older one; [this sheet](fiend/gear.png) shows the items on him now.
+**With no items he is bare:** no hammer, no Quills, no shoulder plates, no bracers, no boots. He keeps his horns, belt, loincloth, back spikes and tail. Only armour covers the spikes. The tail stays visible. Since 2026-12-28 his body is Nightstalker (`art/nightstalker`). The picture above still shows an older one; [this sheet](fiend-quills/preview.png) shows his Quills and Effigy.
 
 | Item | What it gives | On the Fiend | How many show |
 |---|---|---|---|
-| Claw | Damage | War Claws: metal over his claws | 1: right hand. 2 or more: both |
-| Bracers | Attack speed | Finned bracers on his forearms | The best pair |
+| Quills | Damage | Five forward points on a crown-shaped knuckle plate | 1: right hand. 2 or more: both |
+| Wraps | Attack speed | Finned bracers on his forearms | The best pair |
 | Armour | Damage reduction | Vest over chest, back and shoulders | The best one |
 | Helmet | Regeneration | Helm with a green healing gem | The best one |
 | Pauldron | Maximum health | Warrior's shoulder armour: a domed plate over smaller plates down the arm | 1 pauldron: one shoulder. 2 or more: both |
 | Boots | Speed | Tall boots | The only pair |
-| Cloak of Immunity | Longer spell immunity | Plum cape with gold clasps | The only one |
+| Effigy | Longer spell immunity | Straw doll with a plum sash and gold pin on his right horn | The only one |
 | Ring of Sight | Sight | Gold ring with an eye, on his left horn | The only one |
 
-When he owns more claws or pauldrons than he can show, the highest levels show. Two different claws show as two different claws.
+When he owns more sets of Quills or pauldrons than he can show, the highest levels show. Each hand shows its own form.
 
 **Why a helm for regeneration:** your idea works best. The game camera looks down on his head, so the helm is the easiest item to see. The green gem says healing.
 
@@ -45,9 +45,9 @@ When he owns more claws or pauldrons than he can show, the highest levels show. 
 
 ## The Hound
 
-![War Claws, first row](test-imp-4/items.png)
+![Quills on all three Hounds](fiend-quills/hounds.png)
 
-The Hound is one of three dogs who fight with their claws: [the models](hound-drafts/models.png). The first row, **War Claws**, is the chosen look. The sheet shows it on the old Demon, the game has it fitted to each dog. The Fiend gets the same look, fitted to his hands. The forms are in the table below. The sheet still says Blade and Gloves, the old names.
+Each Hound wears the same five Quills as the Fiend, scaled to its front paws. The points extend forward over the toes.
 
 ## Items form by form
 
@@ -55,14 +55,14 @@ The Hound is one of three dogs who fight with their claws: [the models](hound-dr
 
 | Item | Levels | Form 1 (1–6) | Form 2 (7–12) | Form 3 (13–14) |
 |---|---|---|---|---|
-| **Claw** | 14 | **Iron sheaths.** The orange claw tips stay visible | **Dark claws.** Longer, dark steel with violet edges | **Hellfire claws.** Long hooks, black with burning orange edges |
+| **Quills** | 14 | Bone with black tips | Longer black shafts with violet tips | Longest black shafts with orange tips |
 | **Armour** | 14 | **Leather vest.** Tan hide, dark straps, brass hem | **Dark plate.** Black breastplate, violet gem, back spikes | **Hellfire plate.** Same shape with orange trim and gem |
 | **Boots** | 14 | **Leather boots.** Steel toe, brass cuff | **Dark boots.** Violet heel wings | **Hellfire boots.** Orange wings and glowing soles |
 | **Pauldron** | 12 | **Steel shoulder armour.** Layered steel plates, brass ridge and rivets. Upright neck guard from 3, three spikes from 5 | **Dark shoulder armour.** Black plates, violet edges, one spike from the start. Neck guard from 9, three spikes from 11 | – |
 | **Helmet** | 11 | **Healer's helm.** Iron cap, brass ridge, green gem | **Dark helm.** Cheek guards, large gem, row of green crystals | – |
-| **Bracers** | 8 | **Iron bracers.** One small fin | **Dark bracers.** Violet rims, two long fins (levels 7–8) | – |
+| **Wraps** | 8 | **Iron bracers.** Bone trim and one small fin | **Dark bracers.** Violet rims, two long fins (levels 7–8) | – |
 | **Ring of Sight** | 1 | Gold ring, one bone-white eye | – | – |
-| **Cloak of Immunity** | 1 | Plum cape with a torn hem | – | – |
+| **Effigy** | 1 | Patchwork doll on a rope loop | – | – |
 
 ![Every shoulder armour level](refresh/shoulder-levels.png)
 

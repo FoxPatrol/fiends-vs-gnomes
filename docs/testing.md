@@ -32,7 +32,7 @@ Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulati
 - Prefer a constant from `src/shared/balance.ts` to a literal number. Many older assertions still hold literal costs, income and damage, so a tuning change can break a test that is logically right: update the expected number, not the rule.
 - The rooms tests use explicit millisecond clocks. Within one test, keep every `receive`, `disconnect` and `tick` on one clock. A call without `now` uses the real wall clock, and that makes every timer in the test look expired.
 - The model test and the Fiend test depend on names in the GLB files: the clips, the bones, and the `Rank`, `Helmet` and gear nodes listed in [art.md](art.md). Renaming them in Blender breaks the tests on purpose.
-- The browser suites check the text the client shows (`#objective`, `#inspect`, `#deck`, `#top`, `#popup`) and collect every `pageerror`. Each suite ends by asserting that the error list is empty.
+- The browser suites check the text the client shows (`#objective`, `#deck`, `#top`) and collect every `pageerror`. Each suite ends by asserting that the error list is empty.
 
 ## Gotchas
 
@@ -84,14 +84,15 @@ One file per game area. Put a new test in the file of its area.
 |---|---|
 | `movement` | Paths, plot gates, straight lines, speed, stuns and teleports between tiles, for players, carts and workers |
 | `spells` | Casts, travel, refusals, failed casts, cooldowns, orders with odd keys |
-| `economy` | Build, upgrade, sell, trade, train, income, limits, the Pit shop |
+| `economy` | Build, upgrade, sell, trade, gifts, bulk orders, train, income, limits, the Pit shop, display names |
 | `combat` | Fiend attacks, towers, armour, repairs, damage and bounty numbers |
 | `vision` | Fog, height, stealth, inspection, what a snapshot must not reveal |
 | `roles` | Death and return as Spirit or Hound, top bar, carts with passengers, practice tools |
 | `rooms` | The order filter, lobby, chat, reconnect, host migration, rematch |
 | `terrain` | Client ramps, and the placement preview agreeing with the server |
-| `models`, `fiend` | GLB models, levels, gear, poses and casts |
+| `models`, `fiend` | GLB models, levels, gear, poses and casts, and Quills that never dip under the ground in any clip |
 | `selection`, `turn` | Click and box selection, body turns |
+| `views` | What each key and button of the bottom bar does, per role and selection |
 | `balance` | The tables in `balance.md` agreeing with `src/shared/balance.ts` |
 | `boundaries` | What each folder in `src/` may import, no clock or random source in `src/sim/`, and Docker paths |
 | `docs` | Paths and symbols that the docs name |
@@ -119,10 +120,10 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 
 | Script | npm script | What it covers |
 |---|---|---|
-| `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Claw purchase and sale, Recall) |
+| `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Quills purchase and sale, Recall) |
 | `tools/roles.ts` | `test:browser` | The top bar keeping its size when a Gnome becomes a Spirit, Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
 | `tools/multi.ts` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
-| `tools/duel.ts` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Claw purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |
+| `tools/duel.ts` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Quills purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |
 
 Environment variables read by these scripts. Grep `process.env` in `tools/` to confirm the list:
 

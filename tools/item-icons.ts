@@ -8,14 +8,14 @@ import { studio } from './studio.ts'
 // Item, model file, nodes with # for the form, forms, then the camera's yaw and height and the picture's turn, in degrees.
 type Item = [string, string, string[], number, number, number, number]
 const ITEMS: Item[] = [
-  ['claw', 'claws', ['Claw#R'], 3, -25, 15, 0],
+  ['claw', 'claws', ['Claw#R'], 3, -12, -32, 155],
   ['bracers', 'claws', ['Bracer#L'], 2, 50, 5, -35],
   ['armour', 'armour', ['Armour#'], 3, 15, -4, 0],
   ['pauldron', 'heart', ['Heart#L'], 2, 35, 20, 0],
   ['helmet', 'salve', ['Salve#'], 2, 25, 4, 0],
   ['boots', 'boots', ['Boots#L'], 3, 60, 15, 0],
   ['ring', 'ring', ['Ring#'], 1, 180, 55, 0],
-  ['cloak', 'cloak', ['Cloak#'], 1, 160, 10, 0],
+  ['effigy', 'effigy', ['Effigy#'], 1, 0, -25, 0],
 ]
 // Unit models from src/client/models/<model>.glb, drawn whole from the same camera.
 const UNITS = [

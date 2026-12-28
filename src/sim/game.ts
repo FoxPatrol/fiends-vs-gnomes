@@ -197,7 +197,7 @@ export class Game {
     if (action === 'cart' && obj)
       return isCartOrder(key) ? cartOrder(this, p, obj, key, valid ? pos : undefined) : undefined
     if (p.riding) return fail(TEXT.game.leaveCart)
-    if (action === 'give') return give(this, p, raw.id, key)
+    if (action === 'give') return give(this, p, raw.id, key, tier)
     if (action === 'stop') {
       p.order = undefined
       u.motion = undefined

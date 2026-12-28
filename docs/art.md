@@ -3,6 +3,7 @@ title: Art
 summary: "How 3D models, icons and logos are made, checked and brought into the game"
 covers:
   - "tools/build_*.py"
+  - "tools/quills.py"
   - "tools/blender_mcp.py"
   - "tools/asset_pipeline.py"
   - "tools/shoot-asset.ts"
@@ -109,9 +110,9 @@ Node names:
 | `Upper`, `Granary_Upper`, `WallBody`, `Frame` | `models.ts` | Scaled while under construction |
 | `SpinSocket` | `models.ts` (`tower`) | Turns with the tower |
 | `Lens` | `models.ts` (`lantern`) | Turns with the lantern |
-| `Claw1L` to `Claw3R`, `Bracer1L` to `Bracer2R` | `gear.ts::wear`, `gear.ts::equip` | Hound and Fiend items. A Hound's come from `<body>-claws.glb`, all made by `tools/build_hound_claws.py`, the Fiend's from `fiend-claws.glb` |
-| `Boots1L` to `Boots3R`, `Heart1L` to `Heart2R`, `Armour1` to `Armour3`, `Cloak1`, `Salve1`, `Salve2`, `Ring1` | same | The Fiend's other items, one file per item line. `Heart` is the Pauldron item and `Salve` the Helmet item |
-| `Spikes`, `Tail` | `gear.ts::equip` | The Fiend's back spikes, hidden under an armour or cloak, and his tail, hidden under a cloak |
+| `Claw1L` to `Claw3R`, `Bracer1L` to `Bracer2R` | `gear.ts::wear`, `gear.ts::equip` | Quills and Wraps. A Hound's come from `<body>-claws.glb`, all made by `tools/build_hound_claws.py`, the Fiend's from `fiend-claws.glb` |
+| `Boots1L` to `Boots3R`, `Heart1L` to `Heart2R`, `Armour1` to `Armour3`, `Effigy1`, `Salve1`, `Salve2`, `Ring1` | same | The Fiend's other items, one file per item line. `Heart` is the Pauldron item and `Salve` the Helmet item |
+| `Spikes`, `Tail` | `gear.ts::equip` | Armour hides the back spikes. The tail stays visible with every item. |
 | `Rank1` to `Rank6` | `models.ts::badges` | Level marks in wall, tower, mint, shaft and sellsword files. One shows at a time |
 | `Helmet1` to `Helmet8` | `gear.ts::wear`, `models.ts::badges` | Mole levels, from `mole-helmets.glb` |
 | `GripL/R`, `ElbowL/R`, `BootL/R`, `ShoulderL/R`, `Spine`, `Head` | `gear.ts::wear` | Bones that carry worn parts. `BONES` in `gear.ts` says which part goes where |
@@ -162,3 +163,4 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 - [Art README](../art/README.md): the list of briefs and the integration rules.
 - [Item and level looks](../art/item-looks.md): what each item and level looks like.
 - [Rebrand](../art/rebrand.md) and [refresh plan](../art/refresh-plan.md): the finished plans behind the current models.
+- [Quills](../art/fiend-quills/PLAN.md) and [Effigy](../art/fiend-effigy/PLAN.md): the [equipped models](../art/fiend-quills/preview.png). `tools/quills.py` builds the same five forward points for all four bodies. The old Claw files and node names remain. The Effigy hangs from the right horn on the Head bone.

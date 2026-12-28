@@ -30,7 +30,7 @@ export const LEVELS_PER_MODEL: Record<string, number> = {
   Cart: 1,
 }
 // The Fiend's gear files, one per body part group.
-export const FIEND_GEAR = ['claws', 'boots', 'heart', 'armour', 'cloak', 'salve', 'ring']
+export const FIEND_GEAR = ['claws', 'boots', 'heart', 'armour', 'effigy', 'salve', 'ring']
 export const FIEND_SCALE = 0.9
 // Tiles one loop of his one-second Walk clip covers. His speed divided by this keeps his feet planted.
 export const FIEND_STRIDE = 2.4
@@ -60,3 +60,19 @@ export const DRAG_PIXELS = 6
 export const DOUBLE_CLICK_MS = 300
 // Screen pixels around the cursor in which an aimed spell still finds its target, for tiny units when zoomed out
 export const AIM_SLACK = 12
+// The tray shows at most this many stats, in the four keys of the top row
+export const STAT_SLOTS = 4
+// Armour and bonuses are shown as whole percent
+export const PERCENT = 100
+// Move speed shows this many decimals
+export const SPEED_DIGITS = 1
+// Attacks per second show at most this many
+export const RATE_DECIMALS = 2
+// Tray icon boxes: glyph and stat bodies are drawn on 24 units, the close arrow on 20x14, the lock and tick on 13
+export const GLYPH_VIEW = '0 0 24 24'
+export const ARROW_VIEW = '0 0 20 14'
+export const MARK_VIEW = '0 0 13 13'
+// Shift held: buy, sell and give ten times, sent as this tier
+export const BULK_TIER = 2
+// Sell mode: the six bag slots sit under these keys, in order
+export const BAG_KEYS = 'QWEASD'
