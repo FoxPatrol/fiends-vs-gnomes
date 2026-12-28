@@ -37,8 +37,7 @@ export function revive(g: Game, p: Player, role: Role, practice = false) {
   const first = p.waiting
   if (first) {
     if (g.t < spirits.unlock && !practice) return p.tell('Choose your side from 5:00', g.t)
-    if (role === 'Hound' && g.hounds >= spirits.maxHounds)
-      return p.tell(TEXT.game.houndSlotsTaken, g.t)
+    if (role === 'Hound' && g.hounds >= spirits.maxHounds) return p.tell(TEXT.game.houndSlotsTaken, g.t)
     p.spells = role === 'Hound' ? ['Recall'] : ['Hex', 'Veil', 'Surge', 'Haste']
     p.cooldown = {}
     p.gold = role === 'Hound' ? startGold.Hound : 0

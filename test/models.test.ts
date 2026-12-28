@@ -4,7 +4,15 @@ import { existsSync } from 'node:fs'
 import * as T from 'three'
 import { Models, UNIT_MODELS, modelName } from '../src/client/models.ts'
 import { wear } from '../src/client/gear.ts'
-import { FIEND_GEAR, GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, SHAFT_LIFT } from '../src/client/consts.ts'
+import {
+  FIEND_GEAR,
+  GNOME_COLORS,
+  HOUND_MODELS,
+  LEVELS_PER_FORM,
+  LEVELS_PER_MODEL,
+  MODEL_FILES,
+  SHAFT_LIFT,
+} from '../src/client/consts.ts'
 import { buildings, carts, gear, isBuilding, moles, spirits, swords, type ItemName } from '../src/shared/balance.ts'
 import { mid, type Entity, type Kind, type Shot, type Snapshot, type World } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
@@ -27,8 +35,7 @@ const LIFT_AT = 1
 const LIFT_TOLERANCE = 1e-9
 const PLAIN_SCALE = 1
 
-const newGame = () =>
-  new Game(worlds[0], config, SEED)
+const newGame = () => new Game(worlds[0], config, SEED)
 const levelCount = (kind: Kind) =>
   kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : isBuilding(kind) ? buildings[kind].length : 0
 // A unit of this kind and level, placed where the sample Gnome stands.
@@ -67,7 +74,24 @@ test('every unit and building model draws, animates and is removed again', async
     models = new Models(scene)
   // A Hound's look picks his body, so each look gets a Hound here.
   assert.equal(HOUND_MODELS.length, spirits.maxHounds)
-  const kinds: Kind[] = ['Gnome', 'Spirit', 'Sellsword', 'Mole', 'Cart', 'Mint', 'Wall', 'Tower', 'Lantern', 'Market', 'Burrow', 'Library', 'Hall', 'Granary', 'Shaft', 'Barrier']
+  const kinds: Kind[] = [
+    'Gnome',
+    'Spirit',
+    'Sellsword',
+    'Mole',
+    'Cart',
+    'Mint',
+    'Wall',
+    'Tower',
+    'Lantern',
+    'Market',
+    'Burrow',
+    'Library',
+    'Hall',
+    'Granary',
+    'Shaft',
+    'Barrier',
+  ]
   const game = new Game(worlds[0], config, SEED)
   const s = game.view()
   const hounds = HOUND_MODELS.map((_, look): { kind: Kind; look: number } => ({ kind: 'Hound', look }))
@@ -79,7 +103,12 @@ test('every unit and building model draws, animates and is removed again', async
     models.assets.set(name, await loadModel(name))
   }
   for (const t of [1, 1.1]) {
-    const now = { ...s, t, speed: 1, shots: units.map((u) => ({ a: { x: u.x + u.size / 2, y: u.y + u.size / 2 }, b: { x: 0, y: 0 }, t, hunt: false })) }
+    const now = {
+      ...s,
+      t,
+      speed: 1,
+      shots: units.map((u) => ({ a: { x: u.x + u.size / 2, y: u.y + u.size / 2 }, b: { x: 0, y: 0 }, t, hunt: false })),
+    }
     for (const u of units) assert.ok(models.update(u, now, { x: u.x + t, y: u.y }, 0, 0.1, game.w, false), u.kind)
     models.finish(now, new Set(units.map((u) => u.id)), () => 0)
   }
@@ -90,8 +119,10 @@ test('every unit and building model draws, animates and is removed again', async
 })
 
 test('Lantern Keeper wears the seat color, glides, raises the lantern and returns to idle', async () => {
-  const scene = new T.Scene(), models = new Models(scene)
-  const game = newGame(), s = game.view()
+  const scene = new T.Scene(),
+    models = new Models(scene)
+  const game = newGame(),
+    s = game.view()
   const spirit = { ...unitAt(s, 'Spirit', 1), owner: 2 }
   await ensure(models, spirit)
   draw(models, spirit, snap(s, 1), game.w)
@@ -100,7 +131,8 @@ test('Lantern Keeper wears the seat color, glides, raises the lantern and return
     if (node instanceof T.Mesh && node.material.name === 'Team') colors.push('#' + node.material.color.getHexString())
   })
   assert.deepEqual(colors, [GNOME_COLORS[spirit.owner - 1]])
-  const body = scene.getObjectByName('Float')!, handle = scene.getObjectByName('Handle')!
+  const body = scene.getObjectByName('Float')!,
+    handle = scene.getObjectByName('Handle')!
   const height = (node: T.Object3D) => node.getWorldPosition(new T.Vector3()).y
   const rest = height(handle)
   const hover = height(body)
@@ -135,15 +167,40 @@ test('The Hound wears the forms of his items', async () => {
     { id: 'no items', items: [], worn: [] },
     { id: 'Claw 1', items: [['Claw', 1]], worn: ['Claw1R'] },
     { id: 'Claw 6', items: [['Claw', 6]], worn: ['Claw1R'] },
-    { id: 'Claw 7, Claw 1', items: [['Claw', 7], ['Claw', 1]], worn: ['Claw1L', 'Claw2R'] },
-    { id: 'Claw 1, Claw 7', items: [['Claw', 1], ['Claw', 7]], worn: ['Claw1L', 'Claw2R'] },
+    {
+      id: 'Claw 7, Claw 1',
+      items: [
+        ['Claw', 7],
+        ['Claw', 1],
+      ],
+      worn: ['Claw1L', 'Claw2R'],
+    },
+    {
+      id: 'Claw 1, Claw 7',
+      items: [
+        ['Claw', 1],
+        ['Claw', 7],
+      ],
+      worn: ['Claw1L', 'Claw2R'],
+    },
     {
       id: 'Claw 14, Claw 13, Claw 1',
-      items: [['Claw', 14], ['Claw', 13], ['Claw', 1]],
+      items: [
+        ['Claw', 14],
+        ['Claw', 13],
+        ['Claw', 1],
+      ],
       worn: ['Claw3L', 'Claw3R'],
     },
     { id: 'Bracers 6', items: [['Bracers', 6]], worn: ['Bracer1L', 'Bracer1R'] },
-    { id: 'Bracers 7, Bracers 2', items: [['Bracers', 7], ['Bracers', 2]], worn: ['Bracer2L', 'Bracer2R'] },
+    {
+      id: 'Bracers 7, Bracers 2',
+      items: [
+        ['Bracers', 7],
+        ['Bracers', 2],
+      ],
+      worn: ['Bracer2L', 'Bracer2R'],
+    },
     { id: 'Pauldron 5', items: [['Pauldron', 5]], worn: [] },
   ]
   for (const [look, body] of HOUND_MODELS.entries()) {
@@ -155,7 +212,10 @@ test('The Hound wears the forms of his items', async () => {
       return at
     })
     wear(bodyAsset.scene, claws.scene)
-    for (const [i, [name, bone]] of [['Claw1R', 'GripR'], ['Bracer1L', 'ElbowL']].entries()) {
+    for (const [i, [name, bone]] of [
+      ['Claw1R', 'GripR'],
+      ['Bracer1L', 'ElbowL'],
+    ].entries()) {
       const part = bodyAsset.scene.getObjectByName(name)!,
         at = new T.Vector3()
       part.getWorldPosition(at)
@@ -165,7 +225,16 @@ test('The Hound wears the forms of his items', async () => {
     models.assets.set(body, bodyAsset)
     for (const { id, items, worn } of cases) {
       const owned = items.map(([name, level]) => gear[name][level - 1])
-      const hound: Entity = { ...s.units[0], id: HOUND_ID, kind: 'Hound', look, size: 1, level: 1, ready: 0, items: owned }
+      const hound: Entity = {
+        ...s.units[0],
+        id: HOUND_ID,
+        kind: 'Hound',
+        look,
+        size: 1,
+        level: 1,
+        ready: 0,
+        items: owned,
+      }
       assert.ok(models.update(hound, s, { x: hound.x, y: hound.y }, 0, FRAME, game.w, false), body + ' ' + id)
       assert.deepEqual(shown(), [...worn].sort(), body + ' ' + id)
     }
@@ -203,7 +272,8 @@ test('every model in the list has a file on disk', () => {
     'fiend',
     ...FIEND_GEAR.map((part) => 'fiend-' + part),
   ]
-  for (const file of files) assert.ok(existsSync(new URL('../src/client/models/' + file + '.glb', import.meta.url)), file)
+  for (const file of files)
+    assert.ok(existsSync(new URL('../src/client/models/' + file + '.glb', import.meta.url)), file)
 })
 
 test('every level of a kind with its own model file names a model in the list', () => {
@@ -223,9 +293,13 @@ for (const kind of ['Wall', 'Tower', 'Mint', 'Shaft', 'Sellsword'] as const) {
     for (let level = 1; level <= levelCount(kind); level++) {
       const a = unitAt(s, kind, level)
       await ensure(models, a)
-      assert.ok(draw(models, a, snap(s,s.t), game.w), kind + ' ' + level)
+      assert.ok(draw(models, a, snap(s, s.t), game.w), kind + ' ' + level)
       assert.equal(scene.children.length, 1, kind + ' ' + level)
-      assert.deepEqual(visibleNames(scene, /^Rank\d$/),['Rank' + ((level - 1) % LEVELS_PER_FORM + 1)], kind + ' ' + level)
+      assert.deepEqual(
+        visibleNames(scene, /^Rank\d$/),
+        ['Rank' + (((level - 1) % LEVELS_PER_FORM) + 1)],
+        kind + ' ' + level,
+      )
     }
     models.dispose()
   })
@@ -239,9 +313,9 @@ test('The mole shows the Helmet of its level', async () => {
   for (let level = 1; level <= moles.length; level++) {
     const a = unitAt(s, 'Mole', level)
     await ensure(models, a)
-    assert.ok(draw(models, a, snap(s,s.t), game.w), 'Mole ' + level)
+    assert.ok(draw(models, a, snap(s, s.t), game.w), 'Mole ' + level)
     assert.equal(scene.children.length, 1, 'Mole ' + level)
-    assert.deepEqual(visibleNames(scene, /^Helmet\d$/),['Helmet' + level], 'Mole ' + level)
+    assert.deepEqual(visibleNames(scene, /^Helmet\d$/), ['Helmet' + level], 'Mole ' + level)
   }
   models.dispose()
 })
@@ -255,16 +329,16 @@ test('A form change keeps the level pulse, and a unit first seen at a new level 
     after = unitAt(s, 'Wall', LEVELS_PER_FORM + 1)
   await ensure(models, before)
   await ensure(models, after)
-  assert.ok(draw(models, before, snap(s,s.t), game.w))
+  assert.ok(draw(models, before, snap(s, s.t), game.w))
   const changed = s.t + FRAME
-  assert.ok(draw(models, after, snap(s,changed), game.w))
+  assert.ok(draw(models, after, snap(s, changed), game.w))
   assert.equal(scene.children.length, 1)
-  assert.ok(draw(models, after, snap(s,changed + PULSE_PROBE), game.w))
+  assert.ok(draw(models, after, snap(s, changed + PULSE_PROBE), game.w))
   assert.notEqual(scene.children[0].scale.x, PLAIN_SCALE)
   // A unit first seen at level 7 has no pulse.
   models.finish(s, new Set(), () => 0)
   const fresh = unitAt(s, 'Wall', LEVELS_PER_FORM + 1, UNIT_ID + 1)
-  assert.ok(draw(models, fresh, snap(s,changed), game.w))
+  assert.ok(draw(models, fresh, snap(s, changed), game.w))
   assert.equal(scene.children[0].scale.x, PLAIN_SCALE)
   models.dispose()
 })
@@ -277,15 +351,15 @@ test("A Tower's crystal is kicked back by a shot and is at rest a second later",
   const tower = unitAt(s, 'Tower', 1)
   await ensure(models, tower)
   const socket = () => scene.children[0].getObjectByName('SpinSocket')!
-  assert.ok(draw(models, tower, snap(s,s.t), game.w))
+  assert.ok(draw(models, tower, snap(s, s.t), game.w))
   const rest = socket().position.y
   const shotAt = s.t + FRAME
   const shot = { a: mid(tower), b: { x: tower.x + 1, y: tower.y }, t: shotAt, hunt: false }
-  assert.ok(draw(models, tower, snap(s,shotAt, [shot]), game.w))
+  assert.ok(draw(models, tower, snap(s, shotAt, [shot]), game.w))
   assert.equal(socket().position.y, rest)
-  assert.ok(draw(models, tower, snap(s,shotAt + KICK_PROBE), game.w))
+  assert.ok(draw(models, tower, snap(s, shotAt + KICK_PROBE), game.w))
   assert.notEqual(socket().position.y, rest)
-  assert.ok(draw(models, tower, snap(s,shotAt + SETTLED), game.w))
+  assert.ok(draw(models, tower, snap(s, shotAt + SETTLED), game.w))
   assert.equal(socket().position.y, rest)
   models.dispose()
 })
@@ -299,9 +373,9 @@ async function shaftLift(level: number) {
   const shaft = unitAt(s, 'Shaft', level)
   await ensure(models, shaft)
   const bucket = () => scene.children[0].getObjectByName('Bucket')!
-  draw(models, shaft, snap(s,0), game.w)
+  draw(models, shaft, snap(s, 0), game.w)
   const rest = bucket().position.y
-  draw(models, shaft, snap(s,LIFT_AT), game.w)
+  draw(models, shaft, snap(s, LIFT_AT), game.w)
   const result = { lift: bucket().position.y - rest, scale: scene.children[0].scale.toArray() }
   models.dispose()
   return result

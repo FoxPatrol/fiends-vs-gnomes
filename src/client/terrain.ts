@@ -41,8 +41,7 @@ export class Terrain {
       dy = y - j,
       h = this.vertices
     return (
-      (1 - dy) * ((1 - dx) * h[k] + dx * h[k + 1]) +
-      dy * ((1 - dx) * h[k + this.stride] + dx * h[k + this.stride + 1])
+      (1 - dy) * ((1 - dx) * h[k] + dx * h[k + 1]) + dy * ((1 - dx) * h[k + this.stride] + dx * h[k + this.stride + 1])
     )
   }
 }
@@ -90,9 +89,7 @@ export function paintRamp(c: CanvasRenderingContext2D, p: Plot, scale: number) {
 // Units, buildings and the spots of buildings destroyed a moment ago.
 type Obstacle = Box & Pick<Entity, 'ghost'>
 export function fitsBuilding(w: World, obstacles: Obstacle[], center: Point, reach: number, b: Box) {
-  return (
-    distance(center, mid(b)) <= reach && legalGround(w, b) && !obstacles.some((a) => !a.ghost && overlaps(a, b))
-  )
+  return distance(center, mid(b)) <= reach && legalGround(w, b) && !obstacles.some((a) => !a.ghost && overlaps(a, b))
 }
 // Blue cells belong to at least one valid footprint of the selected size.
 // The cursor highlights the exact footprint, including any blocked cells.

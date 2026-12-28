@@ -57,8 +57,7 @@ function setup(fill = true, role = 'Gnome') {
   const ready = (peer: Client) => server.receive(peer, { action: 'ready', value: true })
   const launch = () => server.receive(a, { action: 'launch' })
   const chat = (peer: Client, text: string) => server.receive(peer, { action: 'chat', text })
-  const resume = (peer: Client, old: Client) =>
-    server.receive(peer, { action: 'resume', code, token: old.token })
+  const resume = (peer: Client, old: Client) => server.receive(peer, { action: 'resume', code, token: old.token })
   return { server, a, b, c, room, join, ready, launch, chat, resume }
 }
 test('Group orders take ids only for group actions, with safe integers and a size cap', () => {
@@ -73,7 +72,15 @@ test('Group orders take ids only for group actions, with safe integers and a siz
 test('Orders with an unknown action, a fraction or a long key are dropped', () => {
   const move = { action: 'move', x: 3, y: 4 }
   assert.deepEqual(order(move), move)
-  const bad = [{ action: 'practice' }, { action: 'move', x: 3.5 }, { action: 'move', x: '3' }, { action: 'sell', id: 1.5 }, { action: 'buy', tier: NaN }, { action: 'buy', key: 'x'.repeat(33) }, { action: 'buy', key: 1 }]
+  const bad = [
+    { action: 'practice' },
+    { action: 'move', x: 3.5 },
+    { action: 'move', x: '3' },
+    { action: 'sell', id: 1.5 },
+    { action: 'buy', tier: NaN },
+    { action: 'buy', key: 'x'.repeat(33) },
+    { action: 'buy', key: 1 },
+  ]
   for (const msg of bad) assert.equal(order(msg), undefined, JSON.stringify(msg))
 })
 test('Lobby validates entries, restricts host actions, resets readiness and starts only with consent', () => {
@@ -145,8 +152,7 @@ test('Shared clock, individual orders and views, no solo cheats or cross-room ac
   assert.ok(!JSON.stringify(b.info).includes(a.token))
   const remote = g.w.plots[0].stand
   Object.assign(g.players[1].unit, remote)
-  for (const action of ['start', 'practice', 'skip', 'speed'])
-    server.receive(b, { action, key: 'rich', value: 8 })
+  for (const action of ['start', 'practice', 'skip', 'speed']) server.receive(b, { action, key: 'rich', value: 8 })
   server.receive(a, { action: 'move', x: remote.x + 2, y: remote.y })
   server.receive(b, { action: 'move', x: 1, y: 2 })
   server.tick()

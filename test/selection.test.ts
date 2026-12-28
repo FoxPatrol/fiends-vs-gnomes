@@ -35,7 +35,8 @@ test('An aimed spell finds its target behind other things, and never the caster'
   assert.equal(spellTarget([{ ...thing(0, 'Fiend'), ghost: true }], 'Fiend', 9), undefined)
 })
 
-const unit = (id: number, kind: string, owner: number, level = 1, ghost = false) => ({ id, kind, owner, level, ghost }) as Entity
+const unit = (id: number, kind: string, owner: number, level = 1, ghost = false) =>
+  ({ id, kind, owner, level, ghost }) as Entity
 
 test('Double-click takes the clicked one first, then the same kind of the same owner, skipping ghosts', () => {
   const tower1 = unit(1, 'Tower', 1, 1),

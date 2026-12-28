@@ -23,7 +23,8 @@ npm ci                               # once
 npx playwright install chromium      # once, for the browser suites
 npm run dev                          # Vite client + server on 5173; restart it after server or sim changes
 npm run play                         # build the client, then start the production server
-npm run check                        # type check
+npm run check                        # type check, lint and format check
+npm run format                       # format src, test and tools (*.ts)
 npm test                             # unit tests (node:test, headless), about 2 seconds
 npm run test:bots                    # whole bot matches, about 6 seconds
 node --test test/rooms.test.ts       # one test file
@@ -93,4 +94,5 @@ Every new or changed gameplay state, ability, unit, building or upgrade must hav
 - **No new inline user-facing text.** Put UI strings and server messages in `src/shared/text.ts` as `TEXT.section.key` (create it with the first string). A sentence with a value in it is a function that returns the whole sentence. This keeps the game ready for translation. Existing strings are still inline: move the ones you change, not the rest.
 - **No new magic numbers** in rendering, UI or server code: name them in UPPER_SNAKE_CASE in a `consts.ts` in the same folder (create it when first needed). Only structural literals (0 or 1 as an index or increment) stay inline. Existing inline numbers stay until you change that code.
 - **HUD panels never change size during a match.** Give each panel, and each part inside it, its full width and height from the start, sized for the longest text or number it can hold. Text that grows or shrinks, a new state or a new badge must not resize, move or flash anything. Use fixed widths and `tabular-nums`, and keep the space of a part that is hidden for now.
+- **Biome formats and lints the TypeScript** (`biome.json`). A hook formats the files you edited when you stop. Before that, `npm run format` fixes a format error from `npm run check`.
 - Match the surrounding code's naming and comment density.

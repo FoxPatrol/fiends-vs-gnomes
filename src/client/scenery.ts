@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Board } from './board.ts'
-import { type Place } from './models.ts'
+import type { Place } from './models.ts'
 import { Batch, type Part } from './shapes.ts'
 import { blue, gold, rock } from './paint.ts'
 import { mini } from './minimap.ts'
@@ -35,18 +35,15 @@ export function buildLand(board: Board) {
       const high = w.heights[j][i] === 'H'
       const ramp = w.heights[j][i] === 'R'
       const col = (
-        { '#': rock, '~': '#337ba1', T: '#244b43', '*': blue, $: gold, D: '#8e4741' } as Record<
-          string,
-          string
-        >
+        { '#': rock, '~': '#337ba1', T: '#244b43', '*': blue, $: gold, D: '#8e4741' } as Record<string, string>
       )[k]
       m.fillStyle = col || (high ? '#81ae71' : ramp ? '#f7cf8e' : '#425951')
       m.fillRect(i * 3, j * 3, 3, 3)
       c.fillStyle =
         col ||
-        (high
-          ? ['#709d5a', '#739e5b', '#739956', '#6b9554']
-          : ['#425f55', '#446155', '#48645a', '#466458'])[Math.floor(n * 4)]
+        (high ? ['#709d5a', '#739e5b', '#739956', '#6b9554'] : ['#425f55', '#446155', '#48645a', '#466458'])[
+          Math.floor(n * 4)
+        ]
       c.fillRect(i * z, j * z, z, z)
       if (high || (!blocked && k === '.')) {
         for (const [dx, dy] of [
@@ -55,16 +52,10 @@ export function buildLand(board: Board) {
           [0, -1],
           [0, 1],
         ]) {
-          if (w.heights[j + dy]?.[i + dx] === 'R' || !'#~T'.includes(w.rows[j + dy]?.[i + dx] ?? ''))
-            continue
+          if (w.heights[j + dy]?.[i + dx] === 'R' || !'#~T'.includes(w.rows[j + dy]?.[i + dx] ?? '')) continue
           const edge = high ? 2 : 6
           c.fillStyle = high ? '#c3d883' : '#12232577'
-          c.fillRect(
-            i * z + (dx > 0 ? z - edge : 0),
-            j * z + (dy > 0 ? z - edge : 0),
-            dx ? edge : z,
-            dy ? edge : z,
-          )
+          c.fillRect(i * z + (dx > 0 ? z - edge : 0), j * z + (dy > 0 ? z - edge : 0), dx ? edge : z, dy ? edge : z)
         }
       }
       c.fillStyle = '#182a3718'

@@ -7,7 +7,10 @@ import { parseArgs } from 'node:util'
 import type { AddressInfo } from 'node:net'
 import { launchSoftware } from './chromium.ts'
 
-const { values: { show }, positionals: [slug, clip] } = parseArgs({ allowPositionals: true, options: { show: { type: 'string' } } })
+const {
+  values: { show },
+  positionals: [slug, clip],
+} = parseArgs({ allowPositionals: true, options: { show: { type: 'string' } } })
 if (!slug) throw Error('Usage: node tools/shoot-asset.ts <slug> [clip] [--show <n>]')
 const shots: Record<string, string> = clip ? { ['preview-' + clip]: '&clip=' + clip } : { preview: '', close: '&close' }
 const server = await createServer({ server: { port: 5391, hmr: false }, logLevel: 'error' })
@@ -18,7 +21,9 @@ try {
   const failed = new Promise((_, reject) => page.on('pageerror', reject))
   for (const [name, option] of Object.entries(shots)) {
     const out = `art/${slug}/${name}${show ? '-' + show : ''}.png`
-    await page.goto(`http://localhost:${(server.httpServer!.address() as AddressInfo).port}/art/world.html?sheet=${slug}${option}${show ? '&show=' + show : ''}`)
+    await page.goto(
+      `http://localhost:${(server.httpServer!.address() as AddressInfo).port}/art/world.html?sheet=${slug}${option}${show ? '&show=' + show : ''}`,
+    )
     await Promise.race([page.waitForFunction(() => document.title === 'ready'), failed])
     await page.screenshot({ path: out })
     console.log(out)

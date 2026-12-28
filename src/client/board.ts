@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Fiend, loadFiend } from './fiend.ts'
+import { type Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
 import { Models, UNIT_MODELS } from './models.ts'
 import { AIM_SLACK, DRAG_PIXELS } from './consts.ts'
@@ -136,8 +136,10 @@ export class Board {
   }
   // Everything under the cursor, or inside the box between two screen points, nearest to the camera first.
   under(a: Point, b = a) {
-    const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x)
-    const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y)
+    const left = Math.min(a.x, b.x),
+      right = Math.max(a.x, b.x)
+    const top = Math.min(a.y, b.y),
+      bottom = Math.max(a.y, b.y)
     return (this.state?.units ?? [])
       .filter((u) => {
         const pos = this.screen(this.positions.get(u.id) ?? mid(u))
@@ -146,7 +148,8 @@ export class Board {
           left <= pos.x + r + 3 &&
           right >= pos.x - r - 3 &&
           top <= pos.y + r * tilt &&
-          bottom >= pos.y - r * tilt - this.zoom * Math.max(u.kind === 'Tower' ? 1.5 : 0.85, 0.57 * this.models.top(u.id))
+          bottom >=
+            pos.y - r * tilt - this.zoom * Math.max(u.kind === 'Tower' ? 1.5 : 0.85, 0.57 * this.models.top(u.id))
         )
       })
       .sort((a, b) => b.y + b.size - a.y - a.size)
@@ -155,14 +158,17 @@ export class Board {
   aimed() {
     const { x, y } = this.pointer
     const find = (slack: number) =>
-      spellTarget(this.under({ x: x - slack, y: y - slack }, { x: x + slack, y: y + slack }), this.preview!.target, this.state!.me)
+      spellTarget(
+        this.under({ x: x - slack, y: y - slack }, { x: x + slack, y: y + slack }),
+        this.preview!.target,
+        this.state!.me,
+      )
     return find(0) ?? find(AIM_SLACK)
   }
   ghost() {
     const size = tiersOf(this.build)?.[this.tier - 1]?.size ?? 2
     const b = this.tile(this.pointer.x, this.pointer.y, size)
-    if (this.build === 'Wall')
-      for (const p of this.w.plots) if (distance(b, p.gate) <= 1.1) Object.assign(b, p.gate)
+    if (this.build === 'Wall') for (const p of this.w.plots) if (distance(b, p.gate) <= 1.1) Object.assign(b, p.gate)
     return b
   }
   impacts(s: Snapshot) {
@@ -321,8 +327,10 @@ export class Board {
     drawUnits(this, s, paint)
     drawShots(this, s, paint, now)
     if (this.drag && this.boxing()) {
-      const x0 = Math.min(this.drag.x, this.pointer.x), y0 = Math.min(this.drag.y, this.pointer.y)
-      const x1 = Math.max(this.drag.x, this.pointer.x), y1 = Math.max(this.drag.y, this.pointer.y)
+      const x0 = Math.min(this.drag.x, this.pointer.x),
+        y0 = Math.min(this.drag.y, this.pointer.y)
+      const x1 = Math.max(this.drag.x, this.pointer.x),
+        y1 = Math.max(this.drag.y, this.pointer.y)
       ctx.fillStyle = '#83ffd21f'
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
       ctx.strokeStyle = green

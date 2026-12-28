@@ -35,9 +35,9 @@ export function landscape(canvas: HTMLCanvasElement) {
     c.fill()
   }
   const g = c.createLinearGradient(0, -300, 0, 570)
-  ;['#081622', '#133147', '#376276', '#779998', '#c19869', '#344c57'].forEach((col, i) =>
-    g.addColorStop(i / 5, col),
-  )
+  ;['#081622', '#133147', '#376276', '#779998', '#c19869', '#344c57'].forEach((col, i) => {
+    g.addColorStop(i / 5, col)
+  })
   c.fillStyle = g
   c.fillRect(-2200, -500, 3200, 1700)
   for (let i = 0; i < 650; i++) disc(rnd() * 1800 - 1250, rnd() * 500 - 350, rnd() * 1.5, '#ffecbb88')
@@ -48,30 +48,13 @@ export function landscape(canvas: HTMLCanvasElement) {
     const x = rnd() * 1450 - 950,
       y = rnd() * 315 - 100,
       w = 80 + rnd() * 280
-    poly(
-      '#d4cda322',
-      x,
-      y,
-      x + w * 0.35,
-      y - 5,
-      x + w * 0.55,
-      y - rnd() * 20,
-      x + w,
-      y - 4,
-      x + w * 0.6,
-      y + 2,
-    )
+    poly('#d4cda322', x, y, x + w * 0.35, y - 5, x + w * 0.55, y - rnd() * 20, x + w, y - 4, x + w * 0.6, y + 2)
   }
   for (let j = 0; j < 3; j++) {
     const pts: number[] = []
     for (let i = -1100; i <= 700; i += 13) {
       const y =
-        145 +
-        j * 80 +
-        45 * Math.sin(i / 76 + j * 3) +
-        30 * Math.sin(i / 36) +
-        rnd() * 20 +
-        95 * Math.cos(i / 145)
+        145 + j * 80 + 45 * Math.sin(i / 76 + j * 3) + 30 * Math.sin(i / 36) + rnd() * 20 + 95 * Math.cos(i / 145)
       pts.push(i, y)
     }
     poly(['#466474', '#304e62', '#20394b'][j], ...pts, 700, 795, -1100, 795)

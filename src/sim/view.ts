@@ -1,13 +1,4 @@
-import {
-  start,
-  ownedSpeed,
-  regen,
-  surgeBoost,
-  crowding,
-  sightRange,
-  bootsSight,
-  fireDelay,
-} from '../shared/balance.ts'
+import { start, ownedSpeed, regen, surgeBoost, crowding, sightRange, bootsSight, fireDelay } from '../shared/balance.ts'
 import {
   type Point,
   type Box,
@@ -45,7 +36,12 @@ export function sightOf(g: Game, p: Player): Sight[] {
     .filter((u) => !hunter(u) && u.hp > 0)
     .map((u) => ({
       ...mid(u),
-      radius: u.kind === 'Lantern' ? sightRange.Lantern : u.kind === 'Tower' ? Math.max(sightRange.own, stat(u).range) : sightRange.own,
+      radius:
+        u.kind === 'Lantern'
+          ? sightRange.Lantern
+          : u.kind === 'Tower'
+            ? Math.max(sightRange.own, stat(u).range)
+            : sightRange.own,
       height: heightAt(g.w, mid(u)),
     }))
 }
@@ -76,56 +72,81 @@ export function snapshot(g: Game, seat: number): Snapshot {
     return seen(u && structure(u) ? u : at)
   }
   const livingSpirits = g.units.filter((v) => v.kind === 'Spirit' && v.hp > 0)
-  const units = g.units.filter((u) => visible(g, p, u, sight)).map((u) => {
-    const { cast } = u
-    // An enemy's cast shows, but never whom it targets, nor a spot out of sight.
-    const a = !cast || hunter(u) === p.hunter ? u : {
-      ...u,
-      cast: seen({ x: cast.x ?? -1, y: cast.y ?? -1 })
-        ? { ...cast, target: undefined }
-        : { key: cast.key, start: cast.start, end: cast.end },
-    }
-    const owner = g.players[a.owner]
-    if (hunter(a)) {
-      return {
-        ...a,
-        attackDamage: attackDamage(owner),
-        attackRate: 1 / attackDelay(owner, a, g.t),
-        armor: owner.bonus('Armour') / 100,
-        moveSpeed: moveSpeed(g, owner),
-        regenRate: regenRate(g, owner, a.max),
-        items: a.kind === 'Hound' ? owner.items : undefined,
+  const units = g.units
+    .filter((u) => visible(g, p, u, sight))
+    .map((u) => {
+      const { cast } = u
+      // An enemy's cast shows, but never whom it targets, nor a spot out of sight.
+      const a =
+        !cast || hunter(u) === p.hunter
+          ? u
+          : {
+              ...u,
+              cast: seen({ x: cast.x ?? -1, y: cast.y ?? -1 })
+                ? { ...cast, target: undefined }
+                : { key: cast.key, start: cast.start, end: cast.end },
+            }
+      const owner = g.players[a.owner]
+      if (hunter(a)) {
+        return {
+          ...a,
+          attackDamage: attackDamage(owner),
+          attackRate: 1 / attackDelay(owner, a, g.t),
+          armor: owner.bonus('Armour') / 100,
+          moveSpeed: moveSpeed(g, owner),
+          regenRate: regenRate(g, owner, a.max),
+          items: a.kind === 'Hound' ? owner.items : undefined,
+        }
       }
-    }
-    if (a.kind === 'Gnome' || a.kind === 'Spirit')
-      return { ...a, armor: 0, moveSpeed: moveSpeed(g, owner), regenRate: g.t - a.hit > regen.delay ? regen.gnome : 0 }
-    if (a.kind === 'Cart') return { ...a, armor: 0, moveSpeed: ownedSpeed.Cart }
-    if (a.kind === 'Barrier') return { ...a, armor: 0 }
-    const tier = stat(a)
-    const boost = a.surge > g.t ? surgeBoost : 1
-    const aura = auraOf(livingSpirits, a)
-    if (a.kind === 'Mole') {
-      const mine = g.workers.get(a.id)
-      const mining = mine && gap(a, { ...mine, size: 1 }) === 0
-      return { ...a, armor: 0, moveSpeed: ownedSpeed[a.kind], incomeRate: mining && mine ? tier.rate * aura * seamRate(g, mine) : 0 }
-    }
-    if (a.kind === 'Sellsword') {
-      return { ...a, armor: 0, moveSpeed: ownedSpeed[a.kind], attackDamage: tier.dmg, attackRate: boost / fireDelay(a.kind, a.level) }
-    }
-    if (structure(a)) {
-      const mintCrowd = a.kind === 'Mint' ? crowd(g, a) : 0
-      const towerCrowd = a.kind === 'Tower' ? crowd(g, a) : 0
-      return {
-        ...a,
-        armor: tier.armor,
-        attackDamage: tier.dmg ? tier.dmg * (1 - crowding.loss * towerCrowd) * aura : undefined,
-        attackRate: tier.dmg ? boost / fireDelay(a.kind, a.level) : undefined,
-        incomeRate: tier.rate ? a.ready > g.t || a.demolishAt ? 0 : tier.rate * boost * (1 - crowding.loss * mintCrowd) : undefined,
-        incomePenalty: crowding.loss * mintCrowd,
+      if (a.kind === 'Gnome' || a.kind === 'Spirit')
+        return {
+          ...a,
+          armor: 0,
+          moveSpeed: moveSpeed(g, owner),
+          regenRate: g.t - a.hit > regen.delay ? regen.gnome : 0,
+        }
+      if (a.kind === 'Cart') return { ...a, armor: 0, moveSpeed: ownedSpeed.Cart }
+      if (a.kind === 'Barrier') return { ...a, armor: 0 }
+      const tier = stat(a)
+      const boost = a.surge > g.t ? surgeBoost : 1
+      const aura = auraOf(livingSpirits, a)
+      if (a.kind === 'Mole') {
+        const mine = g.workers.get(a.id)
+        const mining = mine && gap(a, { ...mine, size: 1 }) === 0
+        return {
+          ...a,
+          armor: 0,
+          moveSpeed: ownedSpeed[a.kind],
+          incomeRate: mining && mine ? tier.rate * aura * seamRate(g, mine) : 0,
+        }
       }
-    }
-    return a
-  })
+      if (a.kind === 'Sellsword') {
+        return {
+          ...a,
+          armor: 0,
+          moveSpeed: ownedSpeed[a.kind],
+          attackDamage: tier.dmg,
+          attackRate: boost / fireDelay(a.kind, a.level),
+        }
+      }
+      if (structure(a)) {
+        const mintCrowd = a.kind === 'Mint' ? crowd(g, a) : 0
+        const towerCrowd = a.kind === 'Tower' ? crowd(g, a) : 0
+        return {
+          ...a,
+          armor: tier.armor,
+          attackDamage: tier.dmg ? tier.dmg * (1 - crowding.loss * towerCrowd) * aura : undefined,
+          attackRate: tier.dmg ? boost / fireDelay(a.kind, a.level) : undefined,
+          incomeRate: tier.rate
+            ? a.ready > g.t || a.demolishAt
+              ? 0
+              : tier.rate * boost * (1 - crowding.loss * mintCrowd)
+            : undefined,
+          incomePenalty: crowding.loss * mintCrowd,
+        }
+      }
+      return a
+    })
   if (p.hunter) {
     for (const [id, a] of p.memory) if (seen(a)) p.memory.delete(id)
     for (const a of units) if (structure(a)) p.memory.set(a.id, { ...a, ghost: true })
@@ -155,13 +176,15 @@ export function snapshot(g: Game, seat: number): Snapshot {
       if (e.team === 'gnomes') return !p.hunter
       if (e.team === 'fiend') return p === g.fiend
       if (!seenOn(e, e.entityId)) return false
-      const target = e.entityId === undefined ? undefined : g.units.find((a) => a.id === e.entityId) ?? g.players.find((a) => a.id === e.entityId)?.unit
+      const target =
+        e.entityId === undefined
+          ? undefined
+          : (g.units.find((a) => a.id === e.entityId) ?? g.players.find((a) => a.id === e.entityId)?.unit)
       return !target || visible(g, p, target, sight)
     }),
     shots: g.shots.filter(
       (s) =>
-        (seen(s.a) || seen(s.b)) &&
-        (!s.hunt || p.hunter || units.some((a) => hunter(a) && distance(mid(a), s.a) < 2)),
+        (seen(s.a) || seen(s.b)) && (!s.hunt || p.hunter || units.some((a) => hunter(a) && distance(mid(a), s.a) < 2)),
     ),
     gold: p.gold,
     crystal: p.crystal,

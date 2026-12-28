@@ -7,8 +7,10 @@ import type { Board } from './board.ts'
 export function drawShots(board: Board, s: Snapshot, paint: Paint, now: number) {
   const z = board.zoom
   for (const shot of s.shots) {
-    const start = board.screen(shot.a), target = board.screen(shot.b)
-    const length = distance(shot.a, shot.b), travel = length / (shot.speed ?? 26)
+    const start = board.screen(shot.a),
+      target = board.screen(shot.b)
+    const length = distance(shot.a, shot.b),
+      travel = length / (shot.speed ?? 26)
     const progress = clamp((s.t - shot.t) / Math.max(0.01, travel), 0, 1)
     const b = { x: start.x + (target.x - start.x) * progress, y: start.y + (target.y - start.y) * progress }
     const key = [shot.t, shot.a.x, shot.a.y, shot.b.x, shot.b.y].join(':')
@@ -28,8 +30,11 @@ export function drawShots(board: Board, s: Snapshot, paint: Paint, now: number) 
   }
   board.impactFxs = board.impactFxs.filter((fx) => now - fx.born < 320)
   for (const fx of board.impactFxs) {
-    const age = (now - fx.born) / 320, p = board.screen(fx.pos), r = (0.18 + age * 0.34) * z
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * tilt, 0, 0, Math.PI * 2)
+    const age = (now - fx.born) / 320,
+      p = board.screen(fx.pos),
+      r = (0.18 + age * 0.34) * z
+    ctx.beginPath()
+    ctx.ellipse(p.x, p.y, r, r * tilt, 0, 0, Math.PI * 2)
     ctx.strokeStyle = fx.hunt ? `rgba(255,119,104,${1 - age})` : `rgba(180,250,255,${1 - age})`
     ctx.lineWidth = 3 * (1 - age) + 1
     ctx.stroke()

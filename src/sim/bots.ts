@@ -1,5 +1,13 @@
 import { hunter, distance, mid, gap, inside, sees, type Entity, type Point } from '../shared/model.ts'
-import { buildReach, buildings, gear, start, type BuildingKind, type ItemName, type SpellKey } from '../shared/balance.ts'
+import {
+  buildReach,
+  buildings,
+  gear,
+  start,
+  type BuildingKind,
+  type ItemName,
+  type SpellKey,
+} from '../shared/balance.ts'
 import type { Game } from './game.ts'
 import type { Player } from './player.ts'
 import { sightOf, visible } from './view.ts'
@@ -38,16 +46,15 @@ export function think(g: Game, p: Player) {
   if (p.hunter) {
     const hound = u.kind === 'Hound'
     const sight = sightOf(g, p)
-    const enemies = g.units.filter(
-      (a) => !hunter(a) && a.hp > 0 && a.kind !== 'Barrier' && visible(g, p, a, sight),
-    )
+    const enemies = g.units.filter((a) => !hunter(a) && a.hp > 0 && a.kind !== 'Barrier' && visible(g, p, a, sight))
     // Walls come last: the path breaks the ones in the way, and Gnomes rebuild the rest forever.
     const score = (a: Entity) =>
-      gap(a, u) + (a.kind === 'Gnome' ? -14 : a.kind === 'Tower' ? -2 : a.kind === 'Spirit' ? 6 : a.kind === 'Wall' ? 14 : 0)
+      gap(a, u) +
+      (a.kind === 'Gnome' ? -14 : a.kind === 'Tower' ? -2 : a.kind === 'Spirit' ? 6 : a.kind === 'Wall' ? 14 : 0)
     const victim = enemies.sort((a, b) => score(a) - score(b))[0]
     if (g.atPit(p) && (!victim || gap(victim, u) > 3)) {
       p.retreat = false
-      const plan: ItemName[] = ['Claw', 'Pauldron','Bracers', 'Armour', 'Claw', 'Claw']
+      const plan: ItemName[] = ['Claw', 'Pauldron', 'Bracers', 'Armour', 'Claw', 'Claw']
       const next = plan[p.items.length]
       if (next && p.gold >= 100) {
         const budget = Math.max(100, p.gold * (next === 'Claw' && p.items.length === 0 ? 0.85 : 0.6))
@@ -56,9 +63,7 @@ export function think(g: Game, p: Player) {
       } else if (!next) {
         const cheapest = p.items
           .filter((i) => i.level < 8 && i.g <= p.gold)
-          .sort(
-            (a, b) => (a.name === 'Claw' ? a.g : a.g * 0.65) - (b.name === 'Claw' ? b.g : b.g * 0.65),
-          )[0]
+          .sort((a, b) => (a.name === 'Claw' ? a.g : a.g * 0.65) - (b.name === 'Claw' ? b.g : b.g * 0.65))[0]
         if (cheapest && cheapest.g <= p.gold) {
           g.command(p, { action: 'sellItem', tier: p.items.indexOf(cheapest) + 1 })
           g.command(p, { action: 'buy', key: cheapest.name, tier: cheapest.level + 1 })
@@ -129,8 +134,7 @@ export function think(g: Game, p: Player) {
         p.route.push(p.scout ? plot.home : plot.stand)
         from = plot.gate
       }
-      for (let i = 0; i < 2; i++)
-        p.route.push({ x: Math.floor(g.random() * g.w.w), y: Math.floor(g.random() * g.w.h) })
+      for (let i = 0; i < 2; i++) p.route.push({ x: Math.floor(g.random() * g.w.w), y: Math.floor(g.random() * g.w.h) })
     }
     p.scout++
     const goal = p.route.shift()!
@@ -145,14 +149,8 @@ export function think(g: Game, p: Player) {
     mint = find('Mint'),
     towers = own.filter((a) => a.kind === 'Tower'),
     market = find('Market')
-  if (
-    !mint &&
-    !wall &&
-    g.units.some((a) => a.owner !== p.id && a.kind === 'Mint' && distance(a, site.home) < 6)
-  ) {
-    p.plot =
-      g.w.plots.find((plot) => !g.units.some((a) => a.kind === 'Mint' && distance(a, plot.home) < 6)) ??
-      site
+  if (!mint && !wall && g.units.some((a) => a.owner !== p.id && a.kind === 'Mint' && distance(a, site.home) < 6)) {
+    p.plot = g.w.plots.find((plot) => !g.units.some((a) => a.kind === 'Mint' && distance(a, plot.home) < 6)) ?? site
     p.order = undefined
     return
   }
@@ -205,7 +203,9 @@ export function think(g: Game, p: Player) {
     distance(mid(g.fiend.unit), mid(u)) <= 4.5 &&
     u.hp < u.max * 0.9
   ) {
-    const threat = mid(g.fiend.unit), sight = sightOf(g, p), candidates: Point[] = []
+    const threat = mid(g.fiend.unit),
+      sight = sightOf(g, p),
+      candidates: Point[] = []
     for (let y = Math.max(0, Math.floor(u.y) - 8); y <= Math.min(g.w.h - u.size, Math.floor(u.y) + 8); y++)
       for (let x = Math.max(0, Math.floor(u.x) - 8); x <= Math.min(g.w.w - u.size, Math.floor(u.x) + 8); x++) {
         const destination = { x, y, size: u.size }
@@ -217,9 +217,10 @@ export function think(g: Game, p: Player) {
         )
           candidates.push({ x, y })
       }
-    candidates.sort((a, b) =>
-      distance(mid({ ...b, size: u.size }), threat) - distance(mid({ ...a, size: u.size }), threat) ||
-      distance(a, site.home) - distance(b, site.home),
+    candidates.sort(
+      (a, b) =>
+        distance(mid({ ...b, size: u.size }), threat) - distance(mid({ ...a, size: u.size }), threat) ||
+        distance(a, site.home) - distance(b, site.home),
     )
     const destination = candidates[0]
     if (destination) g.command(p, { action: 'spell', key: 'Blink', ...destination })
@@ -248,15 +249,7 @@ export function think(g: Game, p: Player) {
   if (hard && towers.length < 2) return build('Tower', site.towers[1])
   if (up(towers[0], 4) || up(mint, 4) || up(wall, 6) || up(mint, 5)) return
   if (towers.length < 2) return build('Tower', site.towers[1])
-  if (
-    up(towers[1], 4) ||
-    up(market, 2) ||
-    up(towers[0], 6) ||
-    up(towers[1], 6) ||
-    up(wall, 9) ||
-    up(market, 3)
-  )
-    return
+  if (up(towers[1], 4) || up(market, 2) || up(towers[0], 6) || up(towers[1], 6) || up(wall, 9) || up(market, 3)) return
   if (p.crystal < (mint!.level < 7 ? 64 : 256) && p.gold >= g.price)
     g.command(p, { action: 'trade', key: 'buy', id: market.id })
   if (up(mint, 7) || up(towers[0], 9) || up(towers[1], 9) || up(wall, 12)) return

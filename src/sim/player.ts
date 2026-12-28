@@ -106,9 +106,7 @@ export class Player {
   }
   bonus(name: ItemName) {
     const values = this.items.filter((i) => i.name === name).map((i) => i.value)
-    return ['Claw', 'Pauldron', 'Helmet'].includes(name)
-      ? values.reduce((a, b) => a + b, 0)
-      : Math.max(0, ...values)
+    return ['Claw', 'Pauldron', 'Helmet'].includes(name) ? values.reduce((a, b) => a + b, 0) : Math.max(0, ...values)
   }
   get boots() {
     return this.items.find((i) => i.name === 'Boots')?.level || 0
@@ -125,9 +123,7 @@ export class Player {
   pay(cost: { g: number; c: number }, t: number) {
     if (this.gold + 1e-6 < cost.g || this.crystal + 1e-6 < cost.c) {
       this.tell(
-        this.gold + 1e-6 < cost.g
-          ? 'Need ' + Math.ceil(cost.g - this.gold) + ' more gold'
-          : TEXT.game.needCrystal,
+        this.gold + 1e-6 < cost.g ? 'Need ' + Math.ceil(cost.g - this.gold) + ' more gold' : TEXT.game.needCrystal,
         t,
       )
       return false

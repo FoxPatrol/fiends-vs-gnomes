@@ -24,9 +24,15 @@ try {
   await page.locator('#mini').waitFor()
   const world = loadMap(0)
   const mini = (await page.locator('#mini').boundingBox())!
-  for (const [kind, label] of [['*', 'Blue crystal seam'], ['$', 'Yellow crystal seam']]) {
+  for (const [kind, label] of [
+    ['*', 'Blue crystal seam'],
+    ['$', 'Yellow crystal seam'],
+  ]) {
     const seam = world.mines.find(({ x, y }) => world.rows[y][x] === kind)!
-    await page.mouse.click(mini.x + (seam.x + 0.5) * mini.width / world.w, mini.y + (seam.y + 0.5) * mini.height / world.h)
+    await page.mouse.click(
+      mini.x + ((seam.x + 0.5) * mini.width) / world.w,
+      mini.y + ((seam.y + 0.5) * mini.height) / world.h,
+    )
     await wait(160)
     await page.mouse.click(683, 321)
     assert.match(await page.locator('#inspect').innerText(), new RegExp(label))
@@ -148,7 +154,9 @@ try {
   await wait(250)
   assert.match(await page.locator('#top').innerText(), /1,0/)
   assert.equal(await topBoxes(page), fiendBoxes, 'Top bar moved after practice:funds')
-  const overflow = await page.locator('#top .cell').evaluateAll((cells) => cells.filter((e) => e.scrollWidth > e.clientWidth).length)
+  const overflow = await page
+    .locator('#top .cell')
+    .evaluateAll((cells) => cells.filter((e) => e.scrollWidth > e.clientWidth).length)
   assert.equal(overflow, 0, 'A top bar cell overflows after practice:funds')
   await click('menu')
   if (await page.locator('[data-act="practice:rich"]').count()) {
@@ -163,7 +171,9 @@ try {
   const shopSize = async () => {
     const { width, height } = (await page.locator('#popup').boundingBox())!
     const content = await page.locator('#popup').evaluate((e) => e.scrollHeight)
-    const cells = await page.locator('#popup .grid').evaluateAll((all) => all.map((e) => [(e as HTMLElement).offsetWidth, (e as HTMLElement).offsetHeight]))
+    const cells = await page
+      .locator('#popup .grid')
+      .evaluateAll((all) => all.map((e) => [(e as HTMLElement).offsetWidth, (e as HTMLElement).offsetHeight]))
     return JSON.stringify({ width, height, content, cells })
   }
   const size = await shopSize()

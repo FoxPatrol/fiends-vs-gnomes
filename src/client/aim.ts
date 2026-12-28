@@ -21,7 +21,8 @@ export function drawAim(board: Board, s: Snapshot, paint: Paint, mine: Entity | 
   }
   if (board.preview && mine) {
     const { target, range = Infinity, radius = 0.3 } = board.preview
-    const origin = mid(mine), near = (b: Box) => distance(origin, mid(b)) <= range
+    const origin = mid(mine),
+      near = (b: Box) => distance(origin, mid(b)) <= range
     if (range < Infinity) paint.ring(origin, range, '#b8eaffbb')
     if (target === 'Ground') {
       const tile = board.skill === 'Barrier' ? board.ghost() : board.tile(board.pointer.x, board.pointer.y)

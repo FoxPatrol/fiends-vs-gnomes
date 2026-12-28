@@ -108,7 +108,10 @@ test('A Gnome kill shows its gold over the body to the Fiend only', () => {
   const { x, y } = mid(p.unit)
   defeat(g, p)
   revive(g, p, 'Hound', true)
-  assert.deepEqual(bounties(r.id).map((e) => [e.x, e.y, e.text]), [[x, y, '+200g']])
+  assert.deepEqual(
+    bounties(r.id).map((e) => [e.x, e.y, e.text]),
+    [[x, y, '+200g']],
+  )
   assert.equal(bounties(p.id).length, 0, 'a Hound earns nothing, so he sees nothing')
   assert.equal(bounties(2).length, 0)
   defeat(g, g.players[2])

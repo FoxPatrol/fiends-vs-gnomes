@@ -15,11 +15,14 @@ export function spellTarget(under: Entity[], target: string, me: number): Entity
 
 // Every thing of the clicked one's type that this player owns, the clicked one first. Moles only of its level.
 export function sameType(units: Entity[], a: Entity): Entity[] {
-  const same = (b: Entity) => b.id !== a.id && b.owner === a.owner && b.kind === a.kind && !b.ghost && (a.kind !== 'Mole' || b.level === a.level)
+  const same = (b: Entity) =>
+    b.id !== a.id && b.owner === a.owner && b.kind === a.kind && !b.ghost && (a.kind !== 'Mole' || b.level === a.level)
   return [a, ...units.filter(same)]
 }
 
 // The player's own things in a box: characters, then other units, then buildings; by kind, higher levels first.
 export function boxed(under: Entity[], me: number): Entity[] {
-  return under.filter((a) => a.owner === me && !a.ghost).sort((a, b) => rank(a) - rank(b) || a.kind.localeCompare(b.kind) || b.level - a.level)
+  return under
+    .filter((a) => a.owner === me && !a.ghost)
+    .sort((a, b) => rank(a) - rank(b) || a.kind.localeCompare(b.kind) || b.level - a.level)
 }

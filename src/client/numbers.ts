@@ -16,9 +16,15 @@ export class Numbers {
       return
     }
     const born = performance.now()
-    for (const hit of s.hits) if (hit.t > previous.t && !s.events.some(
-      (event) => event.kind === 'damage' && event.t === hit.t && Math.hypot(event.x - hit.x, event.y - hit.y) < 0.05,
-    )) this.numbers.push({ ...hit, born })
+    for (const hit of s.hits)
+      if (
+        hit.t > previous.t &&
+        !s.events.some(
+          (event) =>
+            event.kind === 'damage' && event.t === hit.t && Math.hypot(event.x - hit.x, event.y - hit.y) < 0.05,
+        )
+      )
+        this.numbers.push({ ...hit, born })
     for (const event of s.events) {
       if (!this.seenEvents.has(event.id) && event.t >= previous.t - 0.1)
         this.eventNumbers.push({ ...event, label: event.text, born })
@@ -55,7 +61,9 @@ export class Numbers {
     }
     const eventStacks = new Map<string, number>()
     for (let i = this.eventNumbers.length - 1; i >= 0; i--) {
-      const n = this.eventNumbers[i], age = Math.max(0, now - n.born) / 1800, pt = board.screen(n)
+      const n = this.eventNumbers[i],
+        age = Math.max(0, now - n.born) / 1800,
+        pt = board.screen(n)
       const cell = Math.round(n.x * 2) + ':' + Math.round(n.y * 2)
       const stack = eventStacks.get(cell) ?? 0
       eventStacks.set(cell, stack + 1)
@@ -65,7 +73,12 @@ export class Numbers {
       ctx.globalAlpha = Math.min(1, (1 - age) * 2.8)
       ctx.font = 'bold 15px system-ui'
       ctx.strokeStyle = '#172027'
-      ctx.fillStyle = n.kind === 'heal' ? '#9affbf' : n.kind === 'buy' || n.kind === 'sell' || n.kind === 'bounty' ? '#ffe18a' : '#ffae91'
+      ctx.fillStyle =
+        n.kind === 'heal'
+          ? '#9affbf'
+          : n.kind === 'buy' || n.kind === 'sell' || n.kind === 'bounty'
+            ? '#ffe18a'
+            : '#ffae91'
       ctx.strokeText(n.label, pt.x, y)
       ctx.fillText(n.label, pt.x, y)
     }

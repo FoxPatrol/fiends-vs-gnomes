@@ -121,8 +121,7 @@ export class Game {
     if (tool === 'Spirit' || tool === 'Hound') {
       if (player.unit.kind !== 'Gnome' || !this.players.some((q) => q.id && q !== player && !q.death))
         return player.tell(TEXT.game.keepGnome, this.t)
-      if (tool === 'Hound' && this.hounds >= spirits.maxHounds)
-        return player.tell(TEXT.game.houndSlotsFull, this.t)
+      if (tool === 'Hound' && this.hounds >= spirits.maxHounds) return player.tell(TEXT.game.houndSlotsFull, this.t)
       if (!player.death) defeat(this, player, false)
       revive(this, player, tool, true)
     } else if (tool === 'cart' && player.unit.kind === 'Gnome' && player.active && !player.riding) {
@@ -209,7 +208,8 @@ export class Game {
       if (u.kind === 'Gnome' && structure(obj)) this.order(p, obj, 'Repairing', obj.id)
       return
     }
-    if (action === 'spell' && isSpell(key) && p.spells.includes(key)) return startCast(this, p, key, { obj, pos, valid })
+    if (action === 'spell' && isSpell(key) && p.spells.includes(key))
+      return startCast(this, p, key, { obj, pos, valid })
     if (u.kind === 'Spirit') return
     if (p.hunter) return this.atPit(p) ? shop(p, action, key, tier, t) : fail(TEXT.game.returnPit)
     if (action === 'build' && valid && isBuilding(key)) return build(this, p, key, tier, pos)

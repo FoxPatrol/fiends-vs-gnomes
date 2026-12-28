@@ -57,7 +57,15 @@ export type Config = {
   support: SpellKey
   mobility: SpellKey
 }
-export type Command = { action: Action; x?: number; y?: number; id?: number; ids?: number[]; key?: string; tier?: number }
+export type Command = {
+  action: Action
+  x?: number
+  y?: number
+  id?: number
+  ids?: number[]
+  key?: string
+  tier?: number
+}
 export type Entity = Box & {
   id: number
   owner: number
@@ -109,7 +117,16 @@ export type CombatEvent = Point & {
   team?: 'gnomes' | 'fiend'
 }
 export type BuildingHit = Point & { id: number; t: number; amount: number; lift: number }
-export type Shot = { a: Point; b: Point; hunt: boolean; t: number; fiend?: boolean; spell?: SpellKey; speed?: number; impactAt?: number }
+export type Shot = {
+  a: Point
+  b: Point
+  hunt: boolean
+  t: number
+  fiend?: boolean
+  spell?: SpellKey
+  speed?: number
+  impactAt?: number
+}
 export type Snapshot = {
   t: number
   me: number

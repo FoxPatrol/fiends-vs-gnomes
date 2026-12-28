@@ -17,9 +17,7 @@ try {
   const code = await host.innerText('#room-code')
   assert.match(code, /^[A-Z2-9]{6}$/)
   await host.waitForSelector('#copy-link:enabled', { timeout: 30000 })
-  await host
-    .context()
-    .grantPermissions(['clipboard-write', 'clipboard-read'], { origin: new URL(origin).origin })
+  await host.context().grantPermissions(['clipboard-write', 'clipboard-read'], { origin: new URL(origin).origin })
   await host.click('#copy-link')
   await host.waitForSelector('#copy-link:has-text("Copied")')
   const link = new URL(await host.evaluate(() => navigator.clipboard.readText()))
@@ -88,9 +86,7 @@ try {
   await guest.waitForFunction(() => {
     const w = window as MultiWindow
     return (
-      w.testSocket !== w.oldSocket &&
-      w.testSocket!.readyState === 1 &&
-      document.getElementById('connection')!.hidden
+      w.testSocket !== w.oldSocket && w.testSocket!.readyState === 1 && document.getElementById('connection')!.hidden
     )
   })
   await guest.waitForSelector('#deck:has-text("Ward")')
@@ -122,9 +118,7 @@ try {
   await hunter.click('[data-act=leave]')
   await back.click('[data-act=leave]')
   assert.deepEqual(errors, [])
-  console.log(
-    'Passed private lobby, code + invite, loadouts, bots, launch, team routing, reconnects and leave.',
-  )
+  console.log('Passed private lobby, code + invite, loadouts, bots, launch, team routing, reconnects and leave.')
 } finally {
   await browser.close()
 }

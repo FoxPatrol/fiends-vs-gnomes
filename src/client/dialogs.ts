@@ -15,7 +15,9 @@ export function help() {
     ui.openHelp = true
   }
   dialog.innerHTML =
-    TEXT.help.gnome1 + TEXT.help.findPlot + TEXT.help.gnome2 +
+    TEXT.help.gnome1 +
+    TEXT.help.findPlot +
+    TEXT.help.gnome2 +
     TEXT.help.gnome3 +
     TEXT.help.fiend +
     TEXT.help.roles +
@@ -157,14 +159,8 @@ export function showSolo() {
     btn('practice:bots', s.botsPaused ? 'Activate bots' : 'Idle bots') +
     (s.role === 'Spirit'
       ? ''
-      : btn(
-          'practice:funds',
-          TEXT.hud.funds('1,000', s.hunter ? '1' : '100'),
-        ) +
-        btn(
-          'practice:rich',
-          TEXT.hud.funds('10M', s.hunter ? '512' : '3M'),
-        )) +
+      : btn('practice:funds', TEXT.hud.funds('1,000', s.hunter ? '1' : '100')) +
+        btn('practice:rich', TEXT.hud.funds('10M', s.hunter ? '512' : '3M'))) +
     '</div>' +
     (s.role === 'Gnome'
       ? '<div class="row">' +
@@ -174,7 +170,9 @@ export function showSolo() {
             (s.hounds < spirits.maxHounds ? btn('practice:Hound', TEXT.hud.tryHound) : '')
           : '') +
         '</div>' +
-        '<p>' + TEXT.hud.retireGnome + '</p>'
+        '<p>' +
+        TEXT.hud.retireGnome +
+        '</p>'
       : '') +
     soundSlider() +
     '<p>Restarting or leaving ends this match.</p><div class="row">' +

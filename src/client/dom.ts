@@ -18,8 +18,7 @@ function patch(current: Node, next: Node) {
     return
   }
   if (current instanceof Element && next instanceof Element) {
-    for (const name of current.getAttributeNames())
-      if (!next.hasAttribute(name)) current.removeAttribute(name)
+    for (const name of current.getAttributeNames()) if (!next.hasAttribute(name)) current.removeAttribute(name)
     for (const attr of next.attributes)
       if (current.getAttribute(attr.name) !== attr.value) current.setAttribute(attr.name, attr.value)
   }

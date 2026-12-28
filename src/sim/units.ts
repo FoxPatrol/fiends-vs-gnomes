@@ -44,15 +44,10 @@ export function stepUnits(g: Game) {
       boost = a.surge > t ? surgeBoost : 1
     followPatrol(g, a)
     if (a.kind === 'Mole') {
-      if (
-        !g.patrol.has(a.id) &&
-        g.tick % (hz * 3) === 0 &&
-        gap(a, { ...g.workers.get(a.id)!, size: 1 }) > 0
-      )
+      if (!g.patrol.has(a.id) && g.tick % (hz * 3) === 0 && gap(a, { ...g.workers.get(a.id)!, size: 1 }) > 0)
         sendToMine(g, a, g.workers.get(a.id)!)
       const mine = g.workers.get(a.id)!
-      if (gap(a, { ...mine, size: 1 }) === 0)
-        p.mining += b.rate * auraOf(livingSpirits, a) * seamRate(g, mine)
+      if (gap(a, { ...mine, size: 1 }) === 0) p.mining += b.rate * auraOf(livingSpirits, a) * seamRate(g, mine)
       continue
     }
     if (b.rate) p.income += b.rate * boost * (1 - crowding.loss * crowd(g, a))

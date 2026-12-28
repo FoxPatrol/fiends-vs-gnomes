@@ -19,7 +19,12 @@ function groupPanel(group: Entity[]) {
       .map((a) =>
         btn(
           'pick:' + a.id,
-          unitIcon(a) + '<small>' + a.level + '</small><span class="hp"><i style="width:' + (100 * a.hp) / a.max + '%"></i></span>',
+          unitIcon(a) +
+            '<small>' +
+            a.level +
+            '</small><span class="hp"><i style="width:' +
+            (100 * a.hp) / a.max +
+            '%"></i></span>',
           TEXT.hud.groupTip(a.kind, a.level),
         ),
       )
@@ -34,7 +39,9 @@ export function inspection() {
   if (!inspectionOpen) return ''
   const group = grouped()
   if (!inspectedTile && group.length > 1) return groupPanel(group)
-  const a = inspectedTile ? undefined : s.units.find((u) => u.id === board.selected) ?? (board.selected === s.me ? lastHero : undefined)
+  const a = inspectedTile
+    ? undefined
+    : (s.units.find((u) => u.id === board.selected) ?? (board.selected === s.me ? lastHero : undefined))
   if (a) {
     const b = tiersOf(a.kind)?.[Math.max(0, a.level - 1)]
     const details: string[] = []
@@ -51,13 +58,28 @@ export function inspection() {
     if (a.regenRate !== undefined) details.push('Regeneration', '+' + num(a.regenRate) + ' HP/s')
     if (a.kind === 'Sellsword') details.push('Range', swords[Math.max(0, a.level - 1)].range + ' tiles')
     const incomeRate = a.incomeRate ?? (b?.rate || undefined)
-    if (incomeRate !== undefined) details.push(a.kind === 'Mint' || a.kind === 'Shaft' ? 'Income' : a.kind === 'Mole' ? 'Mining' : 'Rate', '+' + num(incomeRate) + (a.kind === 'Mole' ? ' crystal/s' : ' gold/s'))
-    if (a.kind === 'Mint' && a.incomePenalty) details.push('Crowding', '−' + Math.round(a.incomePenalty * 100) + '% income')
+    if (incomeRate !== undefined)
+      details.push(
+        a.kind === 'Mint' || a.kind === 'Shaft' ? 'Income' : a.kind === 'Mole' ? 'Mining' : 'Rate',
+        '+' + num(incomeRate) + (a.kind === 'Mole' ? ' crystal/s' : ' gold/s'),
+      )
+    if (a.kind === 'Mint' && a.incomePenalty)
+      details.push('Crowding', '−' + Math.round(a.incomePenalty * 100) + '% income')
     if (a.kind === 'Fiend') {
-      details.push('Attack', num(a.attackDamage ?? s.attack) + ' damage' + (a.attackRate ? ' · ' + a.attackRate.toFixed(2) + '/s' : ''))
+      details.push(
+        'Attack',
+        num(a.attackDamage ?? s.attack) + ' damage' + (a.attackRate ? ' · ' + a.attackRate.toFixed(2) + '/s' : ''),
+      )
     }
     const owner = a.owner === s.me ? 'Yours' : hunter(a) === s.hunter ? 'Ally' : 'Enemy'
-    let html = '<div class="inspect-head"><span class="label">Inspection</span><button data-act="inspect:close" aria-label="Close inspection">×</button></div><h2>' + a.kind + (b || a.level > 1 ? ' · ' + a.level : '') + '</h2><p class="inspect-owner">' + owner + (a.ghost ? ' · Last seen' : '') + '</p><dl>'
+    let html =
+      '<div class="inspect-head"><span class="label">Inspection</span><button data-act="inspect:close" aria-label="Close inspection">×</button></div><h2>' +
+      a.kind +
+      (b || a.level > 1 ? ' · ' + a.level : '') +
+      '</h2><p class="inspect-owner">' +
+      owner +
+      (a.ghost ? ' · Last seen' : '') +
+      '</p><dl>'
     for (let i = 0; i < details.length; i += 2) html += '<dt>' + details[i] + '</dt><dd>' + details[i + 1] + '</dd>'
     html += '</dl>'
     if (a.owner === s.me && !dead()) {
@@ -67,21 +89,57 @@ export function inspection() {
       if (['Market', 'Burrow', 'Hall'].includes(a.kind)) html += btn('manage', a.kind === 'Market' ? 'Trade' : 'Train')
     }
     if (a.kind === 'Cart' && s.role === 'Gnome' && !dead()) {
-      const seats = carts[a.level - 1].seats, used = a.passengers?.length ?? 0, wait = Math.ceil((a.jumpAt ?? 0) - s.t)
+      const seats = carts[a.level - 1].seats,
+        used = a.passengers?.length ?? 0,
+        wait = Math.ceil((a.jumpAt ?? 0) - s.t)
       html += '<p>' + used + ' / ' + seats + ' seats</p>'
       html += s.riding === a.id ? btn('cart:exit', 'Leave cart') : btn('cart:board', 'Board')
-      if (a.owner === s.me) html += btn('cart:load', 'Load nearby') + btn('cart:unload', 'Unload all') + btn('jump', 'Jump · ' + (wait > 0 ? wait + 's' : jump.range + ' tiles')) + btn('cart:stop', 'Stop')
+      if (a.owner === s.me)
+        html +=
+          btn('cart:load', 'Load nearby') +
+          btn('cart:unload', 'Unload all') +
+          btn('jump', 'Jump · ' + (wait > 0 ? wait + 's' : jump.range + ' tiles')) +
+          btn('cart:stop', 'Stop')
     }
     if ((s.role === 'Fiend' && a.kind === 'Hound') || (builder() && a.kind === 'Gnome' && a.owner !== s.me))
-      html += btn('give:gold', 'Send ' + gifts.gold + 'g') + btn('give:resource', TEXT.hud.sendCrystal(s.hunter ? gifts.hunterCrystal : gifts.crystal))
-    const gearItems = a.kind === 'Hound' ? a.items ?? [] : a.kind === 'Fiend' ? (a.id === s.me && s.hunter ? s.items : s.fiendItems ?? []) : []
-    return html + (hunter(a) ? '<div class="inspect-items"><b>Equipment · ' + gearItems.length + ' / ' + itemSlots + '</b>' + gearItems.map((item) => '<span>' + itemIcon(item) + item.name + ' ' + item.level + ' · ' + item.label + '</span>').join('') + ('<span>' + TEXT.hud.emptySlot + '</span>').repeat(itemSlots - gearItems.length) + '</div>' : '')
+      html +=
+        btn('give:gold', 'Send ' + gifts.gold + 'g') +
+        btn('give:resource', TEXT.hud.sendCrystal(s.hunter ? gifts.hunterCrystal : gifts.crystal))
+    const gearItems =
+      a.kind === 'Hound'
+        ? (a.items ?? [])
+        : a.kind === 'Fiend'
+          ? a.id === s.me && s.hunter
+            ? s.items
+            : (s.fiendItems ?? [])
+          : []
+    return (
+      html +
+      (hunter(a)
+        ? '<div class="inspect-items"><b>Equipment · ' +
+          gearItems.length +
+          ' / ' +
+          itemSlots +
+          '</b>' +
+          gearItems
+            .map((item) => '<span>' + itemIcon(item) + item.name + ' ' + item.level + ' · ' + item.label + '</span>')
+            .join('') +
+          ('<span>' + TEXT.hud.emptySlot + '</span>').repeat(itemSlots - gearItems.length) +
+          '</div>'
+        : '')
+    )
   }
   if (inspectedTile) {
     const kind = board.w.rows[inspectedTile.y]?.[inspectedTile.x]
     if (kind === '$' || kind === '*') {
       const rich = kind === '$'
-      return '<div class="inspect-head"><span class="label">Inspection</span><button data-act="inspect:close" aria-label="Close inspection">×</button></div><h2>' + (rich ? 'Yellow crystal seam' : 'Blue crystal seam') + '</h2><p>' + (rich ? TEXT.hud.richSeam : TEXT.hud.seam) + '</p>'
+      return (
+        '<div class="inspect-head"><span class="label">Inspection</span><button data-act="inspect:close" aria-label="Close inspection">×</button></div><h2>' +
+        (rich ? 'Yellow crystal seam' : 'Blue crystal seam') +
+        '</h2><p>' +
+        (rich ? TEXT.hud.richSeam : TEXT.hud.seam) +
+        '</p>'
+      )
     }
   }
   return ''

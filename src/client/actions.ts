@@ -177,7 +177,10 @@ export function act(id: string) {
   }
   if (a) {
     if ((action === 'upgrade' || action === 'sell') && board.group.length > 1)
-      sendGroup(action, ownBuildings().filter((b) => action === 'sell' || nextLevel(b)))
+      sendGroup(
+        action,
+        ownBuildings().filter((b) => action === 'sell' || nextLevel(b)),
+      )
     else if (action === 'upgrade' || action === 'sell') send(action, { id: a.id })
     if (action === 'repair') send('target', { id: a.id })
     if (action === 'bulk') send('trade', { key, id: a.id, tier: 2 })

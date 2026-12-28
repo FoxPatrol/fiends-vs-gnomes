@@ -36,7 +36,11 @@ const gains = {
   error: PACK_GAIN,
 }
 type Cue = keyof typeof gains
-const cueOf = (file: string) => file.split('/').pop()!.replace(/(_\d+)?\.\w+$/, '')
+const cueOf = (file: string) =>
+  file
+    .split('/')
+    .pop()!
+    .replace(/(_\d+)?\.\w+$/, '')
 const decoded = new Map<Cue, AudioBuffer[]>()
 const played = new Map<Cue, number>()
 let context: AudioContext | undefined, master: GainNode
@@ -51,8 +55,7 @@ let music: GainNode | undefined
 let ambience = Number(localStorage.getItem('thornhold-music') ?? 18)
 export const musicVolume = () => ambience
 function updateMusic() {
-  if (music && context)
-    music.gain.setTargetAtTime(document.hidden ? 0 : ambience / 100, context.currentTime, 0.12)
+  if (music && context) music.gain.setTargetAtTime(document.hidden ? 0 : ambience / 100, context.currentTime, 0.12)
 }
 export function setMusic(value: number) {
   ambience = Math.max(0, Math.min(100, value))
@@ -161,8 +164,7 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     if (a.owner !== s.me || a.id < 10) continue
     const prev = last.units.find((b) => b.id === a.id)
     if (a.kind === 'Cart') {
-      if (!prev || prev.jumpAt !== a.jumpAt || a.passengers?.length !== prev.passengers?.length)
-        play('cart', 0.6)
+      if (!prev || prev.jumpAt !== a.jumpAt || a.passengers?.length !== prev.passengers?.length) play('cart', 0.6)
     } else if (!prev) play('build', 0.32)
     else if (a.level > prev.level) play('upgrade_done', UPGRADE_GAP)
   }

@@ -4,7 +4,16 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { carts, durations, isBuilding, swords, tiersOf } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
-import { GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, RECOIL_LIFTS, RECOIL_TIMES, SHAFT_LIFT } from './consts.ts'
+import {
+  GNOME_COLORS,
+  HOUND_MODELS,
+  LEVELS_PER_FORM,
+  LEVELS_PER_MODEL,
+  MODEL_FILES,
+  RECOIL_LIFTS,
+  RECOIL_TIMES,
+  SHAFT_LIFT,
+} from './consts.ts'
 import { equip, wear } from './gear.ts'
 import { turn, turnEase } from './turn.ts'
 
@@ -39,7 +48,15 @@ export function modelName(a: Pick<Entity, 'kind' | 'level' | 'look'>) {
 // Every model name the board loads, so a new level can't be missing its file.
 export const UNIT_MODELS = [
   ...HOUND_MODELS,
-  'gnome', 'spirit', 'mole', 'lantern', 'burrow', 'library', 'hall', 'granary', 'barrier',
+  'gnome',
+  'spirit',
+  'mole',
+  'lantern',
+  'burrow',
+  'library',
+  'hall',
+  'granary',
+  'barrier',
   ...Object.entries(LEVELS_PER_MODEL).flatMap(([kind, per]) => {
     const levels = kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : tiersOf(kind)!.length
     return Array.from({ length: Math.ceil(levels / per) }, (_, i) => kind.toLowerCase() + '-' + (i + 1))
@@ -141,9 +158,7 @@ export class Models {
       if (node) node.scale.y = built
     }
 
-    const shot = s.shots.findLast(
-      (v) => !v.fiend && v.t > actor.lastShot && distance(v.a, mid(a)) < 0.05,
-    )
+    const shot = s.shots.findLast((v) => !v.fiend && v.t > actor.lastShot && distance(v.a, mid(a)) < 0.05)
     if (shot) actor.lastShot = shot.t
     let turnTo: Point | undefined
     if (moving) turnTo = { x: dx, y: dz }
@@ -160,7 +175,11 @@ export class Models {
       root.getObjectByName('Lens')!.rotation.y = s.t
     } else if (name === 'barrier') {
       const age = durations.Barrier - (a.ward - s.t)
-      for (const [part, delay] of [['Center', 0], ['Inner', 0], ['Outer', 2 / 24]] as const)
+      for (const [part, delay] of [
+        ['Center', 0],
+        ['Inner', 0],
+        ['Outer', 2 / 24],
+      ] as const)
         root.getObjectByName(part)!.scale.y = clamp(Math.min(age - delay, a.ward - s.t) * 4, 0.05, 1)
     } else if (a.kind === 'Shaft') {
       this.hoist(actor, a.ready > s.t ? 0 : s.t, a.size === 4 ? SHAFT_LIFT : 1)
@@ -168,7 +187,14 @@ export class Models {
       // Other buildings stay still.
     } else {
       if (a.facing) turnTo = a.facing
-      let clip = a.repairing && actor.clips.has('Build') ? 'Build' : walking ? (actor.clips.has('Walk') ? 'Walk' : 'Glide') : 'Idle'
+      let clip =
+        a.repairing && actor.clips.has('Build')
+          ? 'Build'
+          : walking
+            ? actor.clips.has('Walk')
+              ? 'Walk'
+              : 'Glide'
+            : 'Idle'
       if (a.cast && a.cast.end > s.t) {
         const castClip = [...actor.clips.keys()].find((key) => /cast|spell|channel/i.test(key))
         if (castClip) clip = castClip
@@ -183,9 +209,16 @@ export class Models {
         rate = casting.getClip().duration / (a.cast.end - a.cast.start)
       }
       if (name === 'mole' && !walking) {
-        const seam = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].find(([i, j]) =>
-          '*$'.includes(w.rows[a.y + j]?.[a.x + i] ?? '!'),
-        )
+        const seam = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+          [1, 1],
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+        ].find(([i, j]) => '*$'.includes(w.rows[a.y + j]?.[a.x + i] ?? '!'))
         if (seam) {
           clip = 'Mine'
           turnTo = { x: seam[0], y: seam[1] }
@@ -203,7 +236,10 @@ export class Models {
       const action = striking ? oneShot : actor.clips.get(clip)
       if (action && action !== actor.current) {
         actor.current?.fadeOut(0.07)
-        action.reset().fadeIn(fresh ? 0.001 : 0.07).play()
+        action
+          .reset()
+          .fadeIn(fresh ? 0.001 : 0.07)
+          .play()
         actor.current = action
       }
       action?.setEffectiveTimeScale(striking ? 1.55 : rate)
@@ -276,15 +312,29 @@ export class Models {
     const levels = tiersOf(a.kind)?.length ?? 3
     const rank = Math.min(2, Math.floor(((a.level - 1) * 3) / levels))
     const slots: Record<string, string> = {
-      Team: a.stun > s.t
-        ? (Math.sin(s.t * 21) > 0 ? '#fff1aa' : '#ff766b')
-        : a.cast && a.cast.end > s.t
-          ? (Math.sin(s.t * 12) > 0 ? '#d7c2ff' : '#7b65bb')
-          : (a.hex ?? 0) > s.t
-            ? (Math.sin(s.t * 16) > 0 ? '#d39cff' : '#7148a8')
-            : team,
+      Team:
+        a.stun > s.t
+          ? Math.sin(s.t * 21) > 0
+            ? '#fff1aa'
+            : '#ff766b'
+          : a.cast && a.cast.end > s.t
+            ? Math.sin(s.t * 12) > 0
+              ? '#d7c2ff'
+              : '#7b65bb'
+            : (a.hex ?? 0) > s.t
+              ? Math.sin(s.t * 16) > 0
+                ? '#d39cff'
+                : '#7148a8'
+              : team,
       Passenger: a.passengers?.length ? '#ffcf6a' : '#b48955',
-      Tier: (a.surge > s.t || a.ward > s.t) ? (Math.sin(s.t * 9) > 0 ? '#fff1aa' : '#5ef2f2') : (a.kind === 'Cart' ? ['#b48852', '#a6bbc5', '#ffcf6a'][a.level - 1] : ['#b8c5c6', '#dbb58a', '#e6a649'][rank]),
+      Tier:
+        a.surge > s.t || a.ward > s.t
+          ? Math.sin(s.t * 9) > 0
+            ? '#fff1aa'
+            : '#5ef2f2'
+          : a.kind === 'Cart'
+            ? ['#b48852', '#a6bbc5', '#ffcf6a'][a.level - 1]
+            : ['#b8c5c6', '#dbb58a', '#e6a649'][rank],
     }
     actor.root.traverse((node) => {
       if (!(node instanceof T.Mesh)) return
@@ -348,7 +398,9 @@ export class Models {
 function badges(root: T.Object3D, level: number) {
   root.traverse((node) => {
     const part = /^(Rank|Helmet)(\d)$/.exec(node.name)
-    if (part) node.visible = part[1] === 'Helmet' ? Number(part[2]) === level : Number(part[2]) === (level - 1) % LEVELS_PER_FORM + 1
+    if (part)
+      node.visible =
+        part[1] === 'Helmet' ? Number(part[2]) === level : Number(part[2]) === ((level - 1) % LEVELS_PER_FORM) + 1
   })
 }
 

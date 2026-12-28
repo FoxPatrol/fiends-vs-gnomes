@@ -47,20 +47,21 @@ export function drawFog(board: Board, s: Snapshot) {
       let tiles = board.sightTiles.get(key)
       if (!tiles) {
         tiles = []
-        const x0 = Math.max(0, Math.floor(a.x - a.radius)), x1 = Math.min(board.w.w - 1, Math.ceil(a.x + a.radius))
-        const y0 = Math.max(0, Math.floor(a.y - a.radius)), y1 = Math.min(board.w.h - 1, Math.ceil(a.y + a.radius))
-        for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-          const center = { x: tx + 0.5, y: ty + 0.5 }
-          if (distance(center, a) <= a.radius + 0.72 && seesTile(board.w, a.height, tx, ty)) tiles.push({ x: tx, y: ty })
-        }
+        const x0 = Math.max(0, Math.floor(a.x - a.radius)),
+          x1 = Math.min(board.w.w - 1, Math.ceil(a.x + a.radius))
+        const y0 = Math.max(0, Math.floor(a.y - a.radius)),
+          y1 = Math.min(board.w.h - 1, Math.ceil(a.y + a.radius))
+        for (let ty = y0; ty <= y1; ty++)
+          for (let tx = x0; tx <= x1; tx++) {
+            const center = { x: tx + 0.5, y: ty + 0.5 }
+            if (distance(center, a) <= a.radius + 0.72 && seesTile(board.w, a.height, tx, ty))
+              tiles.push({ x: tx, y: ty })
+          }
         if (board.sightTiles.size > 256) board.sightTiles.clear()
         board.sightTiles.set(key, tiles)
       }
       for (const { x: tx, y: ty } of tiles) {
-        const corners = [
-          tileVertex(tx, ty), tileVertex(tx + 1, ty),
-          tileVertex(tx + 1, ty + 1), tileVertex(tx, ty + 1),
-        ]
+        const corners = [tileVertex(tx, ty), tileVertex(tx + 1, ty), tileVertex(tx + 1, ty + 1), tileVertex(tx, ty + 1)]
         fc.moveTo(corners[0].x, corners[0].y / tilt)
         for (let i = 1; i < corners.length; i++) fc.lineTo(corners[i].x, corners[i].y / tilt)
         fc.closePath()

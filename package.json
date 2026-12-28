@@ -8,11 +8,12 @@
   "scripts": {
     "dev": "node src/server/main.ts --dev",
     "start": "node src/server/main.ts",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && biome check --error-on-warnings",
+    "format": "biome format --write",
     "test": "node --test test/*.test.ts",
     "test:bots": "node --test test/long/*.test.ts",
     "test:browser": "node tools/browser.ts && node tools/roles.ts",
-    "build": "npm run check && vite build --outDir dist-room",
+    "build": "tsc --noEmit && vite build --outDir dist-room",
     "play": "npm run build && npm start",
     "test:multiplayer": "node tools/multi.ts",
     "test:duel": "node tools/duel.ts",
@@ -24,6 +25,7 @@
     "ws": "8.23.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/node": "22.20.7",
     "@types/three": "0.187.0",
     "@types/ws": "8.18.2",

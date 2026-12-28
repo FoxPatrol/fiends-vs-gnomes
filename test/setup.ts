@@ -52,12 +52,27 @@ export function match(gnomes = 1, hunt = false) {
 export function arena(gnomes = 1) {
   const open = () => Array.from({ length: 40 }, () => '.'.repeat(40))
   const w: World = {
-    name: 'Test arena', w: 40, h: 40,
+    name: 'Test arena',
+    w: 40,
+    h: 40,
     rows: open(),
     heights: open(),
     pit: { x: 2, y: 2, size: 12 },
-    plots: [{ id: 1, gold: false, gate: { x: 18, y: 17 }, stand: { x: 20, y: 20 }, door: { x: 18, y: 18 }, outward: { x: -1, y: 0 }, home: { x: 22, y: 20 }, towers: [{ x: 20, y: 17 }], market: { x: 22, y: 25 } }],
-    spawns: [{ x: 20, y: 20 }], mines: [],
+    plots: [
+      {
+        id: 1,
+        gold: false,
+        gate: { x: 18, y: 17 },
+        stand: { x: 20, y: 20 },
+        door: { x: 18, y: 18 },
+        outward: { x: -1, y: 0 },
+        home: { x: 22, y: 20 },
+        towers: [{ x: 20, y: 17 }],
+        market: { x: 22, y: 25 },
+      },
+    ],
+    spawns: [{ x: 20, y: 20 }],
+    mines: [],
   }
   if (gnomes > 1) {
     w.plots.push({ ...w.plots[0], id: 2 })

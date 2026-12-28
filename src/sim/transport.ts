@@ -82,11 +82,7 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: CartOrder, dest
   if (key === 'drive' && dest) sendTo(g, cart, dest)
   if (key === 'jump' && dest) {
     if ((cart.jumpAt ?? 0) > g.t) return p.tell('Jump is recharging', g.t)
-    if (
-      distance(cart, dest) > jump.range ||
-      !g.grid.fits(dest.x, dest.y, 1) ||
-      g.units.some((u) => inside(dest, u))
-    )
+    if (distance(cart, dest) > jump.range || !g.grid.fits(dest.x, dest.y, 1) || g.units.some((u) => inside(dest, u)))
       return p.tell('Choose open ground within ' + jump.range + ' tiles', g.t)
     g.patrol.delete(cart.id)
     cart.motion = undefined

@@ -12,6 +12,7 @@ covers:
   - tools/suite.ts
   - package.json
   - tsconfig.json
+  - biome.json
 ---
 
 # Testing
@@ -26,7 +27,7 @@ Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulati
 
 ### Unit tests
 
-`npm test` runs `node --test test/*.test.ts`. Node 22 runs the TypeScript directly, so there is no build step. `npm run check` type-checks `src`, `test` and `tools/*.ts` (see `tsconfig.json`), and so the browser scripts too.
+`npm test` runs `node --test test/*.test.ts`. Node 22 runs the TypeScript directly, so there is no build step. `npm run check` type-checks `src`, `test` and `tools/*.ts` (see `tsconfig.json`), and so the browser scripts too. It then runs Biome, which fails on lint warnings and on unformatted files.
 
 `npm run test:bots` runs `test/long/`: whole seeded bot matches, which take longer than all other unit tests together. Keep slow tests there, so `npm test` stays at about two seconds.
 
@@ -145,7 +146,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 - 2026-12-27: Checks are scaled to the change. Every change runs `npm run check` and `npm test`. Visible changes add the browser suite. Rooms and server changes add the multiplayer and duel suites. Because running everything every time is slow. Rejected: running all suites on every change (chosen by the user).
 - 2026-12-27: Browser suites run headless, muted and on the graphics card. Chosen by the user, because windows and sound interrupt their work. Rejected: a visible window, which was the first way found to reach the card.
-- 2026-12-27: No formatter or linter is configured, so `.claude/hooks/format_edits.mjs` does nothing. The project had none when the hooks were set up.
+- 2026-12-28: Biome formats and lints the TypeScript, because one package does both. `.claude/hooks/format_edits.mjs` runs its formatter on edited files. Rules that fight the code's style are off in `biome.json`: non-null assertions, string joins with `+`, and assignments in expressions. Rejected: ESLint with Prettier (many packages).
 - Date unknown: Unit tests use `node:test`, which is built into Node. Playwright drives the browser suites.
 - Date unknown: Bots stand in for people, because several players are hard to gather. Bot matches find crashes and stalls. They do not replace playtests.
 

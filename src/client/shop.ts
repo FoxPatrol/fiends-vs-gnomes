@@ -1,7 +1,20 @@
 import { btn, num, price } from './format.ts'
 import { crystalIcon, goldIcon, itemIcon } from './icons.ts'
 import { hero, selected, ui } from './state.ts'
-import { buildReach, buildings, carts, crystalPrice, descriptions, gear, itemSlots, market, moles, swords, tradePrice, type BuildingKind } from '../shared/balance.ts'
+import {
+  buildReach,
+  buildings,
+  carts,
+  crystalPrice,
+  descriptions,
+  gear,
+  itemSlots,
+  market,
+  moles,
+  swords,
+  tradePrice,
+  type BuildingKind,
+} from '../shared/balance.ts'
 import { inside, mid } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
 
@@ -46,25 +59,22 @@ export function popup() {
           ),
         )
         .join('') +
-      '</div><p>' + TEXT.build.hint(buildReach) + '</p>'
+      '</div><p>' +
+      TEXT.build.hint(buildReach) +
+      '</p>'
   } else if (panel === 'shafts') {
     title = 'Deep Shafts · ' + s.builders + ' builders'
     body =
       '<div class="grid">' +
       buildings.Shaft.map((b, i) =>
-        btn(
-          'shaft:' + (i + 1),
-          '+' + b.rate + ' g/s<small>' + price(b) + ' · ' + b.size + '×' + b.size + '</small>',
-        ),
+        btn('shaft:' + (i + 1), '+' + b.rate + ' g/s<small>' + price(b) + ' · ' + b.size + '×' + b.size + '</small>'),
       ).join('') +
       '</div>'
   } else if (panel === 'shop') {
     title = TEXT.hud.pitShop(s.items.length + '/' + itemSlots)
     body =
       '<p>' +
-      (hero() && inside(mid(hero()!), board.w.pit)
-        ? TEXT.hud.sellRefund
-        : TEXT.hud.returnPit) +
+      (hero() && inside(mid(hero()!), board.w.pit) ? TEXT.hud.sellRefund : TEXT.hud.returnPit) +
       '</p>' +
       levels(14) +
       '<div class="grid shop-grid">' +
@@ -91,16 +101,16 @@ export function popup() {
           ),
         )
         .join('') +
-      ('<button disabled>' + TEXT.hud.emptySlot + '</button>').repeat(
-        itemSlots - s.items.length,
-      ) +
+      ('<button disabled>' + TEXT.hud.emptySlot + '</button>').repeat(itemSlots - s.items.length) +
       '</div>'
   } else if (panel === 'manage') {
     const a = selected()
     if (!a || !['Market', 'Burrow', 'Hall'].includes(a.kind)) return ''
     title = a.kind
     if (a.kind === 'Market') {
-      const lot = tradePrice(s.price, 1), bulk = tradePrice(s.price, market.bulk), bulkCrystal = market.bulk * market.lot
+      const lot = tradePrice(s.price, 1),
+        bulk = tradePrice(s.price, market.bulk),
+        bulkCrystal = market.bulk * market.lot
       body =
         '<div class="row">' +
         btn('trade:buy', 'Buy ' + market.lot + ' crystal · ' + lot.buy + goldIcon) +

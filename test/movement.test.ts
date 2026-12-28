@@ -132,7 +132,8 @@ test('Straight lines go around walls without touching them, for small and wide b
     g.command(wide ? r : p, { action: 'move', x: 30, y: 21 })
     for (let i = 0; i < 12 * hz; i++) {
       g.step()
-      const at = u.motion ?? mid(u), half = u.size / 2 - 1e-5
+      const at = u.motion ?? mid(u),
+        half = u.size / 2 - 1e-5
       for (const x of [at.x - half, at.x, at.x + half])
         for (const y of [at.y - half, at.y, at.y + half]) assert.ok(g.grid.fits(Math.floor(x), Math.floor(y), 1))
     }

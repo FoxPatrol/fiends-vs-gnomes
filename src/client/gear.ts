@@ -1,9 +1,19 @@
-import * as T from 'three'
+import type * as T from 'three'
 import type { Item } from '../shared/balance.ts'
 import { LEVELS_PER_FORM } from './consts.ts'
 
 // The bone each gear part hangs on. The side letter is added to the bone name.
-const BONES: Record<string, string> = { Claw: 'Grip', Bracer: 'Elbow', Boots: 'Boot', Heart: 'Shoulder', Armour: 'Spine', Cloak: 'Spine', Salve: 'Head', Ring: 'Head', Helmet: 'Head' }
+const BONES: Record<string, string> = {
+  Claw: 'Grip',
+  Bracer: 'Elbow',
+  Boots: 'Boot',
+  Heart: 'Shoulder',
+  Armour: 'Spine',
+  Cloak: 'Spine',
+  Salve: 'Head',
+  Ring: 'Head',
+  Helmet: 'Head',
+}
 // A gear node: its part, its form number and an optional side, as in Claw1L.
 const PART = /^([A-Z][a-z]+)(\d)([LR]?)$/
 
@@ -21,7 +31,10 @@ export function wear(body: T.Object3D, gear: T.Object3D) {
 // Shows the parts the items earn, the best first. Only the best Bracers and Boots count on both sides.
 export function equip(root: T.Object3D, items: Item[]) {
   const form = (name: string, nth = 0) => {
-    const levels = items.filter((i) => i.name === name).map((i) => i.level).sort((a, b) => b - a)
+    const levels = items
+      .filter((i) => i.name === name)
+      .map((i) => i.level)
+      .sort((a, b) => b - a)
     return levels[nth] ? Math.ceil(levels[nth] / LEVELS_PER_FORM) : 0
   }
   const worn = new Set([

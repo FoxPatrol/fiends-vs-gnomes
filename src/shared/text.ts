@@ -34,7 +34,8 @@ export const TEXT = {
   spells: {
     Hex: 'Target a visible enemy within 6 tiles. Cast for 1s to halve attack speed for 6s.',
     Haste: 'Cast for 1s to gain 50% movement speed for 10s.',
-    Snare: 'Cast for 1s to launch a dodgeable projectile at a point within 6 tiles. Stuns enemies within 2 tiles of the impact for 4s.',
+    Snare:
+      'Cast for 1s to launch a dodgeable projectile at a point within 6 tiles. Stuns enemies within 2 tiles of the impact for 4s.',
     Surge: 'Cast for 1s on a building within 10 tiles to boost income or fire rate by 50% for 4s.',
     Ward: 'Cast for 1s to protect a building within 6 tiles for 6s.',
     Barrier: 'Cast for 1s to place a temporary wall within 6 tiles for 6s.',
@@ -63,9 +64,12 @@ export const TEXT = {
       ' Then place a free Mint for gold. Fit a Wall in the plot entrance and a Tower just inside. Buildings must be within 8 tiles of you. Leave a one-tile escape route. Hunters cannot fit.</p>',
     gnome3:
       '<p>Right-click a wall to keep repairing it. Upgrade your Mint for income, then your walls and towers. Towers stop firing during upgrades. Click a visible Fiend to inspect equipment. Selling takes two seconds. A Market unlocks higher tiers and crystal trading. Train Moles at a Burrow for crystal. Right-click a seam with a Mole selected to change its mine.</p>',
-    fiend: '<h3>Fiend</h3><p>Kill every Gnome. Scout the small squares on the minimap. Right-click a unit to pursue it, or move behind its wall to break through. Each point of building damage earns one gold. Recall to heal and buy gear in the central Pit. You have one life.</p>',
-    roles: '<h3>Second roles</h3><p>If another Gnome survives, you can choose a side at 5:00. Spirits buff towers and Moles within 3 tiles. Hounds hunt alongside the Fiend. Both respawn in 60s.</p>',
-    carts: '<h3>Carts</h3><p>Train one at a Burrow. Select the cart and board or load nearby allies. Right-click ground to drive. Jump crosses obstacles and Unload releases everyone. Try these roles and carts from Menu during a solo match.</p>',
+    fiend:
+      '<h3>Fiend</h3><p>Kill every Gnome. Scout the small squares on the minimap. Right-click a unit to pursue it, or move behind its wall to break through. Each point of building damage earns one gold. Recall to heal and buy gear in the central Pit. You have one life.</p>',
+    roles:
+      '<h3>Second roles</h3><p>If another Gnome survives, you can choose a side at 5:00. Spirits buff towers and Moles within 3 tiles. Hounds hunt alongside the Fiend. Both respawn in 60s.</p>',
+    carts:
+      '<h3>Carts</h3><p>Train one at a Burrow. Select the cart and board or load nearby allies. Right-click ground to drive. Jump crosses obstacles and Unload releases everyone. Try these roles and carts from Menu during a solo match.</p>',
     end: '<p>Hover over commands for requirements and ability details. The match ends when the Fiend or all Gnomes die.</p>',
   },
   hud: {
@@ -102,8 +106,11 @@ export const TEXT = {
     snareHint: 'Click ground within 6 tiles to stun the Fiend · Right-click to cancel',
     hexHint: 'Click the visible Fiend within 6 tiles · Right-click to cancel',
     aimHint: (key: string, target: string, range?: number) =>
-      key + ' · Click ' + (target === 'Gnome' ? 'an allied Gnome' : target === 'Building' ? 'an allied building' : 'ground') +
-      (range ? ' within ' + range + ' tiles' : ' anywhere on the map') + ' · Right-click to cancel',
+      key +
+      ' · Click ' +
+      (target === 'Gnome' ? 'an allied Gnome' : target === 'Building' ? 'an allied building' : 'ground') +
+      (range ? ' within ' + range + ' tiles' : ' anywhere on the map') +
+      ' · Right-click to cancel',
     richSeam: 'A rich crystal deposit. Moles mine crystal here at twice the normal rate (+100%).',
     seam: 'A crystal deposit mined by Moles for crystal at the normal rate.',
     crystal: (n: string) => n + ' crystal',

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { limits, market, moleCap, buildings, carts, start } from '../src/shared/balance.ts'
-import { type Command } from '../src/shared/model.ts'
+import type { Command } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
 import { hurt } from '../src/sim/combat.ts'
 
@@ -26,7 +26,11 @@ test('A group upgrade starts only the own Walls, each once, and charges each onc
 
 test('Costs, prerequisites, delayed upgrades, income, refunds and Mint cache', () => {
   const { g, p, r, site, build, run } = match()
-  const refunds = (id: number) => g.view(id).events.filter((e) => e.kind === 'sell').map((e) => e.text)
+  const refunds = (id: number) =>
+    g
+      .view(id)
+      .events.filter((e) => e.kind === 'sell')
+      .map((e) => e.text)
   const a = build('Mint', site.home)
   assert.equal(p.gold, 30)
   run(4)
@@ -194,7 +198,12 @@ test('Purchasing a Pauldron immediately fills the Fiend health to its new maximu
 test('Each building stops at its limit', () => {
   const { g, p, build } = arena()
   p.gold = p.crystal = 1e9
-  const spots = [{ x: 22, y: 20 }, { x: 16, y: 20 }, { x: 20, y: 15 }, { x: 20, y: 24 }]
+  const spots = [
+    { x: 22, y: 20 },
+    { x: 16, y: 20 },
+    { x: 20, y: 15 },
+    { x: 20, y: 24 },
+  ]
   for (const kind of ['Mint', 'Burrow', 'Granary'] as const) {
     for (const spot of spots) build(kind, spot)
     assert.equal(g.own(p, kind).length, limits[kind], kind)
@@ -209,7 +218,8 @@ test('Sellswords come from a Hall and Moles from a Burrow, up to their limits', 
   const { g, p, build, run } = arena()
   g.w.mines.push({ x: 35, y: 20 })
   p.gold = 1e9
-  const hall = build('Hall', { x: 22, y: 17 }), burrow = build('Burrow', { x: 22, y: 22 })
+  const hall = build('Hall', { x: 22, y: 17 }),
+    burrow = build('Burrow', { x: 22, y: 22 })
   run(5)
   const train = (key: string, id: number, times: number) => {
     for (let i = 0; i < times; i++) g.command(p, { action: 'train', key, id, tier: 1 })

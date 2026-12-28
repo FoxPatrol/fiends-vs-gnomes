@@ -113,7 +113,10 @@ export function listenInput() {
         return
       }
       const own = (kind: Kind) => grouped().filter((b) => b.owner === s.me && b.kind === kind)
-      const wagons = own('Cart'), diggers = own('Mole'), fighters = own('Sellsword'), at = { x: tile.x, y: tile.y }
+      const wagons = own('Cart'),
+        diggers = own('Mole'),
+        fighters = own('Sellsword'),
+        at = { x: tile.x, y: tile.y }
       sendGroup('cart', wagons, { key: 'drive', ...at })
       sendGroup('mine', diggers, at)
       sendGroup('send', fighters, at)
@@ -159,7 +162,10 @@ export function listenInput() {
       time = performance.now()
     lastClick = undefined
     const twin =
-      !box && before && time - before.time < DOUBLE_CLICK_MS && Math.hypot(at.x - before.x, at.y - before.y) <= DRAG_PIXELS
+      !box &&
+      before &&
+      time - before.time < DOUBLE_CLICK_MS &&
+      Math.hypot(at.x - before.x, at.y - before.y) <= DRAG_PIXELS
         ? s.units.find((a) => a.id === before.id && a.owner === s.me && !a.ghost)
         : undefined
     if (box) {

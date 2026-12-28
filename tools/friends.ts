@@ -11,14 +11,8 @@ import { fileURLToPath } from 'node:url'
 chdir(fileURLToPath(new URL('../', import.meta.url)))
 const version = '2026.12.2'
 const binaries: Record<string, [string, string]> = {
-  'linux-x64': [
-    'cloudflared-linux-amd64',
-    '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2',
-  ],
-  'win32-x64': [
-    'cloudflared-windows-amd64.exe',
-    '6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264',
-  ],
+  'linux-x64': ['cloudflared-linux-amd64', '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2'],
+  'win32-x64': ['cloudflared-windows-amd64.exe', '6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264'],
 }
 async function connector() {
   if (process.env.CLOUDFLARED) return process.env.CLOUDFLARED
@@ -34,10 +28,9 @@ async function connector() {
   })
   if (existing && digest(existing) === expected) return path
   console.log('Downloading the Cloudflare connector for the host…')
-  const res = await fetch(
-    'https://github.com/cloudflare/cloudflared/releases/download/' + version + '/' + asset,
-    { signal: AbortSignal.timeout(90000) },
-  )
+  const res = await fetch('https://github.com/cloudflare/cloudflared/releases/download/' + version + '/' + asset, {
+    signal: AbortSignal.timeout(90000),
+  })
   if (!res.ok) throw Error('Connector download failed with HTTP ' + res.status)
   const data = Buffer.from(await res.arrayBuffer())
   if (digest(data) !== expected) throw Error('Connector checksum mismatch.')

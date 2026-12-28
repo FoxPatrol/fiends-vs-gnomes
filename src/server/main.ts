@@ -60,8 +60,7 @@ const handle: http.RequestListener = async (req, res) => {
         res.setHeader('Cache-Control', 'no-store')
         res.setHeader('Referrer-Policy', 'no-referrer')
         res.setHeader('X-Frame-Options', 'DENY')
-        if (guest(req))
-          return void res.end(body.toString().replace('<html lang="en">', '<html lang="en" data-guest>'))
+        if (guest(req)) return void res.end(body.toString().replace('<html lang="en">', '<html lang="en" data-guest>'))
       }
       res.end(body)
       return
@@ -70,9 +69,7 @@ const handle: http.RequestListener = async (req, res) => {
   res.writeHead(404)
   res.end('Not found')
 }
-const vite = dev
-  ? await (await import('vite')).createServer({ server: { middlewareMode: true, hmr: false } })
-  : null
+const vite = dev ? await (await import('vite')).createServer({ server: { middlewareMode: true, hmr: false } }) : null
 const ws = new WebSocketServer({
   noServer: true,
   perMessageDeflate: {
@@ -154,7 +151,8 @@ ws.on('connection', (client, req) => {
     updated = now
     if (budget < 1) return
     budget--
-    let msg
+    // biome-ignore lint/suspicious/noExplicitAny: a raw packet, checked field by field below
+    let msg: any
     try {
       msg = JSON.parse(data.toString())
     } catch {
@@ -225,7 +223,5 @@ for (const host of new Set(
     .map((h) => h.trim())
     .filter(Boolean),
 )) {
-  serve().listen(port, host, () =>
-    console.log(TEXT.server.play(process.env.PLAY_URL || 'http://' + host + ':' + port)),
-  )
+  serve().listen(port, host, () => console.log(TEXT.server.play(process.env.PLAY_URL || 'http://' + host + ':' + port)))
 }

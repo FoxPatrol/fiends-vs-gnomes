@@ -20,11 +20,7 @@ import type { Game } from './game.ts'
 
 export function hurt(g: Game, p: Player, b: Entity, damage: number) {
   if (b.ward > g.t || b.hp <= 0) return
-  const armor = hunter(b)
-    ? g.players[b.owner].bonus('Armour') / 100
-    : b.kind === 'Wall'
-      ? stat(b).armor
-      : 0
+  const armor = hunter(b) ? g.players[b.owner].bonus('Armour') / 100 : b.kind === 'Wall' ? stat(b).armor : 0
   const loss = Math.min(b.hp, damage * (1 - armor))
   b.hp -= loss
   b.hit = g.t
@@ -49,10 +45,18 @@ export function hurt(g: Game, p: Player, b: Entity, damage: number) {
 // Drops old shots, and lands the Snares that arrive this tick.
 export function stepShots(g: Game) {
   const t = g.t
-  g.shots = g.shots.filter((s) => s.impactAt === undefined ? t - s.t < distance(s.a, s.b) / (s.speed || shotSpeed) + SHOT_LINGER : t - s.impactAt < SHOT_LINGER)
-  for (const shot of g.shots.filter((s) => s.spell === 'Snare' && s.impactAt === undefined && t >= s.t + distance(s.a, s.b) / (s.speed || snareSpeed))) {
+  g.shots = g.shots.filter((s) =>
+    s.impactAt === undefined
+      ? t - s.t < distance(s.a, s.b) / (s.speed || shotSpeed) + SHOT_LINGER
+      : t - s.impactAt < SHOT_LINGER,
+  )
+  for (const shot of g.shots.filter(
+    (s) => s.spell === 'Snare' && s.impactAt === undefined && t >= s.t + distance(s.a, s.b) / (s.speed || snareSpeed),
+  )) {
     shot.impactAt = t
-    for (const target of g.units.filter((a) => hunter(a) && a.hp > 0 && distance(mid(a), shot.b) <= spells.Snare.radius!)) {
+    for (const target of g.units.filter(
+      (a) => hunter(a) && a.hp > 0 && distance(mid(a), shot.b) <= spells.Snare.radius!,
+    )) {
       const victim = g.players[target.owner]
       if (victim.immune > t) continue
       target.stun = t + durations.Snare
@@ -87,7 +91,12 @@ function recordHeal(g: Game, p: Player, u: Entity, amount: number) {
 // An idle Fiend attacks the nearest Gnome he can see.
 export function acquire(g: Game, p: Player) {
   const u = p.unit
-  const nearby = g.players.slice(1).filter((q) => q.active && q.unit.kind === 'Gnome' && visible(g, p, q.unit) && distance(mid(u), mid(q.unit)) <= acquireRange)
+  const nearby = g.players
+    .slice(1)
+    .filter(
+      (q) =>
+        q.active && q.unit.kind === 'Gnome' && visible(g, p, q.unit) && distance(mid(u), mid(q.unit)) <= acquireRange,
+    )
     .sort((a, b) => distance(mid(u), mid(a.unit)) - distance(mid(u), mid(b.unit)))[0]
   if (nearby) g.order(p, nearby.unit, 'Attacking', nearby.unit.id)
 }
@@ -107,7 +116,12 @@ export function fire(g: Game, a: Entity, targets: Entity[], livingSpirits: Entit
     .sort((v, w) => distance(mid(v), origin) - distance(mid(w), origin))[0]
   if (!target) return
   if (target.owner === 0 && a.kind === 'Tower') a.revealedUntil = t + towerReveal
-  hurt(g, g.players[a.owner], target, b.dmg * (1 - crowding.loss * crowd(g, a)) * (a.kind === 'Tower' ? auraOf(livingSpirits, a) : 1))
+  hurt(
+    g,
+    g.players[a.owner],
+    target,
+    b.dmg * (1 - crowding.loss * crowd(g, a)) * (a.kind === 'Tower' ? auraOf(livingSpirits, a) : 1),
+  )
   g.shots.push({ a: mid(a), b: mid(target), hunt: false, t, speed: shotSpeed })
   if (a.kind === 'Sellsword' && !g.patrol.has(a.id))
     a.facing = { x: mid(target).x - origin.x, y: mid(target).y - origin.y }

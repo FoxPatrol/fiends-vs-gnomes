@@ -20,7 +20,8 @@ export type SpellKey =
   | 'Prowl'
   | 'Silent Claws'
   | 'Scan'
-export type BuildingKind = 'Mint' | 'Wall' | 'Tower' | 'Market' | 'Burrow' | 'Library' | 'Lantern' | 'Hall' | 'Granary' | 'Shaft'
+export type BuildingKind =
+  'Mint' | 'Wall' | 'Tower' | 'Market' | 'Burrow' | 'Library' | 'Lantern' | 'Hall' | 'Granary' | 'Shaft'
 export type ItemName = 'Claw' | 'Pauldron' | 'Armour' | 'Bracers' | 'Helmet' | 'Boots' | 'Ring' | 'Cloak'
 // Every timed spell, plus the veil a Spirit spawns with.
 export type Effect = Exclude<SpellKey, 'Blink' | 'Long Blink' | 'Fleet' | 'Rally' | 'Recall'> | 'Spawn'
@@ -103,8 +104,7 @@ export const buildings: Record<BuildingKind, Tier[]> = {
     tier(i ? 25 * 2 ** i : 0, 10 * 2 ** i, 4, i >= 5 ? 2 ** i : 0, { rate: 2 ** i, need }),
   ),
   Wall: [
-    50, 70, 110, 170, 210, 320, 640, 1280, 2560, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360,
-    1310720,
+    50, 70, 110, 170, 210, 320, 640, 1280, 2560, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720,
   ].map((hp, i) =>
     tier(i === 17 ? 1e6 : 4 * 2 ** i, hp, 2, [32, 64, 128, 256, 516, 1020, 2024, 1e6][i - 10] || 0, {
       seconds: i ? 4 : 5,
@@ -248,7 +248,13 @@ export const eliminationGold = (gnomes: number) => (gnomes >= 3 ? 700 : gnomes =
 // Tiles from a building to the builder who places it.
 export const buildReach = 8
 // Most of each kind a player may own. Units: count.
-export const limits: Partial<Record<BuildingKind, number>> & Record<'Sellsword' | 'Builder', number> = { Mint: 1, Burrow: 1, Granary: 3, Sellsword: 10, Builder: 5 }
+export const limits: Partial<Record<BuildingKind, number>> & Record<'Sellsword' | 'Builder', number> = {
+  Mint: 1,
+  Burrow: 1,
+  Granary: 3,
+  Sellsword: 10,
+  Builder: 5,
+}
 // One builder costs g gold and c crystal, and seconds to train.
 export const builder = { g: 0, c: 1, seconds: 5 }
 // Seconds to demolish a building.

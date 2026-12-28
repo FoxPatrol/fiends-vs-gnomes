@@ -51,8 +51,7 @@ const groupActions = new Set<Action>(['sell', 'upgrade', 'mine', 'send', 'cart']
 export function order(msg: Packet): Command | undefined {
   if (typeof msg.action !== 'string' || !isAction(msg.action)) return
   if (msg.key !== undefined && (typeof msg.key !== 'string' || msg.key.length > 32)) return
-  for (const key of ['id', 'tier', 'x', 'y'])
-    if (msg[key] !== undefined && !Number.isSafeInteger(msg[key])) return
+  for (const key of ['id', 'tier', 'x', 'y']) if (msg[key] !== undefined && !Number.isSafeInteger(msg[key])) return
   if (
     msg.ids !== undefined &&
     (!groupActions.has(msg.action) ||
@@ -187,8 +186,7 @@ export class Rooms {
       while (this.rooms.has(id)) id = randomCode()
       room = { code: id, host: 1, next: 1, seats: [], settings: opts, lobby: [], roster: [] }
       this.rooms.set(id, room)
-    } else if (msg.action !== 'join' || !room)
-      return fail(peer, 'Room not found. Check the code and server address.')
+    } else if (msg.action !== 'join' || !room) return fail(peer, 'Room not found. Check the code and server address.')
     if (room.game) return fail(peer, 'This match has started. Only returning players can reconnect.')
     if (room.seats.length >= room.settings.seats) return fail(peer, 'This room is full.')
     if (room.seats.some((s) => s.profile.name.toLowerCase() === who.name.toLowerCase()))
@@ -209,8 +207,7 @@ export class Rooms {
     const text = clean(msg.text, 240)
     if (!text) return
     seat.chatTimes = seat.chatTimes.filter((time) => now - time < 5000)
-    if (seat.chatTimes.length >= 6)
-      return fail(seat.peer!, 'Please wait a moment before sending another message.')
+    if (seat.chatTimes.length >= 6) return fail(seat.peer!, 'Please wait a moment before sending another message.')
     seat.chatTimes.push(now)
     const channel = side(room, seat)
     const line = { channel, name: seat.profile.name, text }
@@ -226,8 +223,7 @@ export class Rooms {
       opts = room.settings
     if (people.some((p) => !p.peer))
       return fail(host, 'Wait for disconnected players to return or their seats to expire.')
-    if (people.some((p) => p.id !== room.host && !p.ready))
-      return fail(host, 'Wait for every guest to ready up.')
+    if (people.some((p) => p.id !== room.host && !p.ready)) return fail(host, 'Wait for every guest to ready up.')
     const count = opts.fill ? opts.seats : people.length
     if (count < 2) return fail(host, 'Invite a friend or enable bot fill.')
     let choices = people.filter((p) => p.profile.role === 'Fiend')
@@ -301,8 +297,7 @@ export class Rooms {
       seat.ready = msg.value
     } else if (msg.action === 'settings' && host) {
       const opts = settings(msg.settings)
-      if (!opts || opts.seats < room.seats.length)
-        return fail(peer, 'Keep enough seats for everyone in the room.')
+      if (!opts || opts.seats < room.seats.length) return fail(peer, 'Keep enough seats for everyone in the room.')
       room.settings = opts
       for (const s of room.seats) s.ready = false
     } else if (msg.action === 'launch' && host) return this.launch(room, peer)
@@ -340,10 +335,7 @@ export class Rooms {
     const mint = room.game!.own(player, 'Mint')[0]
     if (mint)
       player.plot = room.game!.w.plots.reduce((a, b) =>
-        Math.hypot(a.home.x - mint.x, a.home.y - mint.y) <
-        Math.hypot(b.home.x - mint.x, b.home.y - mint.y)
-          ? a
-          : b,
+        Math.hypot(a.home.x - mint.x, a.home.y - mint.y) < Math.hypot(b.home.x - mint.x, b.home.y - mint.y) ? a : b,
       )
   }
   migrate(room: Room, id: number) {

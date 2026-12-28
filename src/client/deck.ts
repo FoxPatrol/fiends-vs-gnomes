@@ -20,9 +20,7 @@ function spiritChoice() {
       (multi.playing ? '' : btn('again', 'Restart'))
     )
   if (multi.playing && wait > 0)
-    return (
-      '<div class="info"><b>Afterlife</b><small>' + TEXT.hud.chooseAfterlife(time(wait)) + '</small></div>'
-    )
+    return '<div class="info"><b>Afterlife</b><small>' + TEXT.hud.chooseAfterlife(time(wait)) + '</small></div>'
   const spirit = TEXT.hud.spiritLabel,
     hound = TEXT.hud.houndLabel
   return (
@@ -58,18 +56,10 @@ export function objective() {
         ? 'Eliminated · Choose at 5:00' + (multi.playing ? '' : ' or try a role early in practice')
         : 'Choose a new role below. This choice lasts until the match ends.'
   if (s.t < start && !s.me)
-    return (
-      TEXT.hud.gnomesBuilding +
-      Math.ceil(start - s.t) +
-      's. ' +
-      (multi.playing ? '' : btn('skip', 'Start hunt'))
-    )
-  if (board.skill === 'Jump')
-    return 'Left-click open ground within ' + jump.range + ' tiles · Right-click to cancel'
-  if (board.skill === 'Snare')
-    return TEXT.hud.snareHint
-  if (board.skill === 'Hex')
-    return TEXT.hud.hexHint
+    return TEXT.hud.gnomesBuilding + Math.ceil(start - s.t) + 's. ' + (multi.playing ? '' : btn('skip', 'Start hunt'))
+  if (board.skill === 'Jump') return 'Left-click open ground within ' + jump.range + ' tiles · Right-click to cancel'
+  if (board.skill === 'Snare') return TEXT.hud.snareHint
+  if (board.skill === 'Hex') return TEXT.hud.hexHint
   if (board.build || board.skill === 'Barrier')
     return (
       (board.build || board.skill) +
@@ -107,7 +97,7 @@ function abilityBar() {
 export function deck() {
   const { s, board, multi, lastHero } = ui
   if (dead()) return spiritChoice()
-  const a = s.role === 'Gnome' ? s.units.find((u) => u.id === s.me) ?? lastHero ?? hero() : selected()
+  const a = s.role === 'Gnome' ? (s.units.find((u) => u.id === s.me) ?? lastHero ?? hero()) : selected()
   if (!a)
     return (
       '<div class="info"><b>' +
@@ -163,12 +153,14 @@ export function deck() {
     const items = s.fiendItems
     return (
       html +
-      '<div class="equipment"><b>' + TEXT.hud.fiendGear +
+      '<div class="equipment"><b>' +
+      TEXT.hud.fiendGear +
       items.length +
-      ' / ' + itemSlots + '</b><div>' +
-      (items
-        .map((i) => '<span>' + i.name + ' ' + i.level + ' <small>' + i.label + '</small></span>')
-        .join('') || 'No items equipped') +
+      ' / ' +
+      itemSlots +
+      '</b><div>' +
+      (items.map((i) => '<span>' + i.name + ' ' + i.level + ' <small>' + i.label + '</small></span>').join('') ||
+        'No items equipped') +
       '</div></div><div class="abilities">' +
       abilityBar() +
       '</div>'
@@ -185,16 +177,10 @@ export function deck() {
     )
   if ((s.role === 'Fiend' && a.kind === 'Hound') || (builder() && a.kind === 'Gnome' && !own)) {
     html +=
-      btn('give:gold', 'Send ' + gifts.gold + 'g') + btn('give:resource', TEXT.hud.sendCrystal(s.hunter ? gifts.hunterCrystal : gifts.crystal))
+      btn('give:gold', 'Send ' + gifts.gold + 'g') +
+      btn('give:resource', TEXT.hud.sendCrystal(s.hunter ? gifts.hunterCrystal : gifts.crystal))
   } else if (!s.hunter) {
     html += btn('build', 'Build', 'Choose a building', 'B', 'primary')
-  } else
-    html += btn(
-      'shop',
-      TEXT.hud.buy,
-      TEXT.hud.buyAtPit,
-      'B',
-      'primary',
-    )
+  } else html += btn('shop', TEXT.hud.buy, TEXT.hud.buyAtPit, 'B', 'primary')
   return html + '<div class="abilities">' + abilityBar() + '</div>'
 }

@@ -61,7 +61,12 @@ export function followOrder(g: Game, p: Player, repairs: Map<Entity, number>) {
     return
   }
   const dest = target ?? o.goal
-  if (o.version !== g.grid.version || o.lastX === undefined || o.lastY === undefined || distance(dest, { x: o.lastX, y: o.lastY }) >= 1) {
+  if (
+    o.version !== g.grid.version ||
+    o.lastX === undefined ||
+    o.lastY === undefined ||
+    distance(dest, { x: o.lastX, y: o.lastY }) >= 1
+  ) {
     const route = g.grid.path(u, dest, !!target)
     // If a wall seals the destination, follow the unobstructed route up to the breach.
     o.path = route.score && p.hunter ? g.grid.path(u, dest, !!target, true).path : route.path

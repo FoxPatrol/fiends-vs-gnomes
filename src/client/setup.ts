@@ -18,7 +18,7 @@ export function menu(start: () => void, help: () => void) {
   options('mobility', mobility, config.mobility)
   const roles = document.querySelectorAll<HTMLButtonElement>('.role')
   function refresh() {
-    roles.forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === config.hunt)))
+    for (const [i, b] of roles.entries()) b.setAttribute('aria-pressed', String(!!i === config.hunt))
     el('loadout').hidden = config.hunt
     el('powers').hidden = !config.hunt
     el('count').textContent = String(config.gnomes)

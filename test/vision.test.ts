@@ -46,9 +46,18 @@ test('Low ground sees only the foot of a ramp and a gate across it, and the ramp
     Object.assign(p.unit, { x: to, y: 20 })
     return visible(g, r, p.unit)
   }
-  assert.deepEqual([15, 16, 17, 18, 19].map((x) => sees(13, x)), [true, true, false, false, false])
-  assert.deepEqual([13, 16, 18, 19, 20, 22].map((x) => sees(16, x)), [true, true, true, true, true, true])
-  assert.deepEqual([13, 16, 19, 22].map((x) => sees(20, x)), [true, true, true, true])
+  assert.deepEqual(
+    [15, 16, 17, 18, 19].map((x) => sees(13, x)),
+    [true, true, false, false, false],
+  )
+  assert.deepEqual(
+    [13, 16, 18, 19, 20, 22].map((x) => sees(16, x)),
+    [true, true, true, true, true, true],
+  )
+  assert.deepEqual(
+    [13, 16, 19, 22].map((x) => sees(20, x)),
+    [true, true, true, true],
+  )
   // The wall beside the ramp does not reveal the high ground behind it.
   Object.assign(r.unit, { x: 13, y: 15 })
   Object.assign(p.unit, { x: 19, y: 15 })
@@ -139,7 +148,10 @@ test('Visible Fiend inspection includes equipment and basic combat and movement 
   assert.ok(unit.moveSpeed && unit.moveSpeed > 0)
   assert.equal(unit.armor, 0)
   assert.equal(unit.regenRate, 0)
-  assert.deepEqual(view.fiendItems?.map((item) => item.name), ['Claw', 'Pauldron'])
+  assert.deepEqual(
+    view.fiendItems?.map((item) => item.name),
+    ['Claw', 'Pauldron'],
+  )
 })
 
 test('Gnome inventory inspection ends as soon as the Fiend disappears', () => {
@@ -178,7 +190,10 @@ test("A Hound's items reach only the players who see him", () => {
   const hound = () => g.view(q.id).units.find((a) => a.id === p.unit.id)
   Object.assign(q.unit, p.plot.stand)
   Object.assign(p.unit, p.plot.stand)
-  assert.deepEqual(hound()?.items?.map((i) => i.name), ['Claw', 'Bracers'])
+  assert.deepEqual(
+    hound()?.items?.map((i) => i.name),
+    ['Claw', 'Bracers'],
+  )
   Object.assign(p.unit, g.players[3].plot.stand)
   assert.ok(!visible(g, q, p.unit))
   assert.equal(hound(), undefined)
@@ -188,7 +203,13 @@ test("A Hound's items reach only the players who see him", () => {
   assert.equal(hound(), undefined)
   assert.ok(!JSON.stringify(g.view(q.id)).includes('"Claw"'))
   const fiend = (seat: typeof r) => g.view(seat.id).units.find((a) => a.id === r.unit.id)
-  assert.deepEqual(g.view(r.id).units.find((a) => a.id === p.unit.id)?.items?.map((i) => i.name), ['Claw', 'Bracers'])
+  assert.deepEqual(
+    g
+      .view(r.id)
+      .units.find((a) => a.id === p.unit.id)
+      ?.items?.map((i) => i.name),
+    ['Claw', 'Bracers'],
+  )
   assert.ok(fiend(r))
   for (const seat of g.players) assert.equal(fiend(seat)?.items, undefined)
 })

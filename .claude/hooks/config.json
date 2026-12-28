@@ -51,7 +51,11 @@
       "reason": "it is the original reference map. Leave it unchanged."
     }
   ],
-  "format": [],
+  "format": [
+    { "glob": "src/*.ts", "command": ["npx", "biome", "format", "--write"] },
+    { "glob": "test/*.ts", "command": ["npx", "biome", "format", "--write"] },
+    { "glob": "tools/*.ts", "command": ["npx", "biome", "format", "--write"] }
+  ],
   "costBaseline": null,
   "prices": {}
 }

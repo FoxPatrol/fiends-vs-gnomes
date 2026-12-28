@@ -27,10 +27,12 @@ export function stat(u: Entity) {
 // Other owners' Mints near a Mint, or other living Gnomes near a Tower. Both cut output.
 export function crowd(g: Game, a: Entity) {
   if (a.kind === 'Mint')
-    return g.units.filter((v) => v.kind === 'Mint' && v.owner !== a.owner && distance(mid(v), mid(a)) <= crowding.range).length
+    return g.units.filter((v) => v.kind === 'Mint' && v.owner !== a.owner && distance(mid(v), mid(a)) <= crowding.range)
+      .length
   if (a.kind === 'Tower') {
     const owner = g.players[a.owner]
-    return g.players.filter((q) => q.id && q !== owner && !q.death && distance(mid(q.unit), mid(a)) <= crowding.range).length
+    return g.players.filter((q) => q.id && q !== owner && !q.death && distance(mid(q.unit), mid(a)) <= crowding.range)
+      .length
   }
   return 0
 }
@@ -59,7 +61,8 @@ export function moveSpeed(g: Game, p: Player) {
   if (p.hunter && g.players.some((q) => q !== p && q.hunter && q.active && distance(q.unit, u) <= pack.range))
     speed *= pack.speed
   if (u.hidden > g.t && u.stealthKind === 'Prowl') speed *= fiendSpeed.prowl / fiendSpeed.base
-  else if (p.spells.includes('Fleet') || (u.hidden > g.t && u.stealthKind !== 'Spawn') || (u.haste ?? 0) > g.t) speed *= p.hunter ? quick.hunter : quick.gnome
+  else if (p.spells.includes('Fleet') || (u.hidden > g.t && u.stealthKind !== 'Spawn') || (u.haste ?? 0) > g.t)
+    speed *= p.hunter ? quick.hunter : quick.gnome
   return speed
 }
 

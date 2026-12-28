@@ -1,14 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { maps } from '../shared/balance.ts'
-import {
-  distance,
-  mid,
-  overlaps,
-  legalGround,
-  type Point,
-  type Box,
-  type World,
-} from '../shared/model.ts'
+import { distance, mid, overlaps, legalGround, type Point, type Box, type World } from '../shared/model.ts'
 
 export function loadMap(index: number): World {
   const name = maps[index],
@@ -28,12 +20,11 @@ export function loadMap(index: number): World {
     spawns: [],
     mines: [],
   }
-  rows.forEach((row, y) =>
-    [...row].forEach((ch, x) => {
+  for (const [y, row] of rows.entries())
+    for (const [x, ch] of [...row].entries()) {
       if (ch === 'S') w.spawns.push({ x, y })
       if (ch === '*' || ch === '$') w.mines.push({ x, y })
-    }),
-  )
+    }
   const heights = rows.map((row) => [...row].map((c) => ('*$'.includes(c) ? 'H' : '.')) as string[])
   for (const {
     id,
@@ -229,8 +220,7 @@ export class Grid {
           const n = id + dx + w * dy
           const next = g + (dx && dy ? 14 : 10)
           if (next >= cost[n] || !this.fits(x + dx, y + dy, size, ignore)) continue
-          if (dx && dy && (!this.fits(x + dx, y, size, ignore) || !this.fits(x, y + dy, size, ignore)))
-            continue
+          if (dx && dy && (!this.fits(x + dx, y, size, ignore) || !this.fits(x, y + dy, size, ignore))) continue
           cost[n] = next
           via[n] = id
           offer(n, next, x + dx, y + dy)

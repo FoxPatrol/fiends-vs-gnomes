@@ -18,8 +18,7 @@ const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 const field = (id: string) => el(id) as HTMLInputElement
 const select = (id: string) => el(id) as HTMLSelectElement
-const url = (code: string, origin = location.origin) =>
-  new URL('/?room=' + encodeURIComponent(code), origin).href
+const url = (code: string, origin = location.origin) => new URL('/?room=' + encodeURIComponent(code), origin).href
 const guestOnly = document.documentElement.hasAttribute('data-guest')
 const activeKey = 'thornhold-active'
 const lastKey = 'thornhold-last'
@@ -115,8 +114,7 @@ export class Multiplayer {
     button('depart').onclick = () => this.leave()
     button('copy-link').onclick = () => this.copy('copy-link', field('invite').value)
     button('copy-code').onclick = () => this.copy('copy-code', this.info!.code)
-    button('launch').onclick = () =>
-      this.host ? this.send('launch') : this.send('ready', { value: !this.me.ready })
+    button('launch').onclick = () => (this.host ? this.send('launch') : this.send('ready', { value: !this.me.ready }))
     button('back').onclick = () => this.exit(false)
     button('hide-chat').onclick = () => this.chat(false)
     el('chat').onsubmit = (e) => {
@@ -153,9 +151,7 @@ export class Multiplayer {
         this.resume()
       }
     }
-    mode(
-      guestOnly || query.has('multiplayer') || !!code || !!active || !!sessionStorage.getItem('room-message'),
-    )
+    mode(guestOnly || query.has('multiplayer') || !!code || !!active || !!sessionStorage.getItem('room-message'))
     if (!el('network').hidden && !active) field('nickname').focus()
     el('entry-error').textContent = sessionStorage.getItem('room-message') ?? ''
     sessionStorage.removeItem('room-message')
@@ -402,8 +398,7 @@ export class Multiplayer {
     select('skill').value = opts.difficulty
     for (const id of ['battlefield', 'capacity', 'fill', 'skill'])
       field(id).disabled = !this.host || (id === 'skill' && !opts.fill)
-    for (const b of el('choices').children)
-      b.setAttribute('aria-pressed', String(b.textContent === this.me.role))
+    for (const b of el('choices').children) b.setAttribute('aria-pressed', String(b.textContent === this.me.role))
     select('assist').value = this.me.support
     select('dash').value = this.me.mobility
     for (const id of ['assist', 'dash']) select(id).title = TEXT.spells[select(id).value]

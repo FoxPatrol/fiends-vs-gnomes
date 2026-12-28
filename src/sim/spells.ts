@@ -43,8 +43,7 @@ export function startCast(g: Game, p: Player, key: SpellKey, { obj, pos, valid }
       return begin({ ...mid(dest), radius: scans.radius[p.boots - scans.boots] })
     case 'Hex': {
       if (t < start) return
-      if (!obj || obj.id !== g.fiend.unit.id || !visible(g, p, obj) || !reach(obj))
-        return fail(TEXT.game.selectFiend)
+      if (!obj || obj.id !== g.fiend.unit.id || !visible(g, p, obj) || !reach(obj)) return fail(TEXT.game.selectFiend)
       if (g.fiend.immune > t) return fail(TEXT.game.fiendImmune)
       return begin({ ...mid(obj), target: obj.id })
     }
@@ -54,7 +53,7 @@ export function startCast(g: Game, p: Player, key: SpellKey, { obj, pos, valid }
       return begin({ ...mid(dest), radius })
     case 'Surge':
     case 'Ward':
-      if (!obj || !obj.owner || !structure(obj) || !reach(obj)) return fail(TEXT.game.targetBuilding(range))
+      if (!obj?.owner || !structure(obj) || !reach(obj)) return fail(TEXT.game.targetBuilding(range))
       return begin({ target: obj.id })
     case 'Barrier': {
       const b = { ...dest, size: 2 }

@@ -35,7 +35,8 @@ async function build() {
 function worn(actor: Fiend) {
   const names: string[] = []
   actor.model.traverse((node) => {
-    if (node.visible && /^(Claw|Bracer|Boots|Heart|Armour|Cloak|Salve|Ring)\d[LR]?$|^Spikes$|^Tail$/.test(node.name)) names.push(node.name)
+    if (node.visible && /^(Claw|Bracer|Boots|Heart|Armour|Cloak|Salve|Ring)\d[LR]?$|^Spikes$|^Tail$/.test(node.name))
+      names.push(node.name)
   })
   return names.sort()
 }
@@ -100,9 +101,17 @@ test('Worn gear shows the parts its items earn, and armour and cloak hide what w
   const cases: { id: string; items: Item[]; visible: string[] }[] = [
     { id: 'no items', items: [], visible: ['Spikes', 'Tail'] },
     { id: 'Claw 1', items: [item('Claw', 1)], visible: ['Claw1R', 'Spikes', 'Tail'] },
-    { id: 'Claw 3 and Claw 14', items: [item('Claw', 3), item('Claw', 14)], visible: ['Claw1L', 'Claw3R', 'Spikes', 'Tail'] },
+    {
+      id: 'Claw 3 and Claw 14',
+      items: [item('Claw', 3), item('Claw', 14)],
+      visible: ['Claw1L', 'Claw3R', 'Spikes', 'Tail'],
+    },
     { id: 'Pauldron 7', items: [item('Pauldron', 7)], visible: ['Heart2L', 'Spikes', 'Tail'] },
-    { id: 'Pauldrons 1 and 12', items: [item('Pauldron', 1), item('Pauldron', 12)], visible: ['Heart1R', 'Heart2L', 'Spikes', 'Tail'] },
+    {
+      id: 'Pauldrons 1 and 12',
+      items: [item('Pauldron', 1), item('Pauldron', 12)],
+      visible: ['Heart1R', 'Heart2L', 'Spikes', 'Tail'],
+    },
     { id: 'Boots 13', items: [item('Boots', 13)], visible: ['Boots3L', 'Boots3R', 'Spikes', 'Tail'] },
     { id: 'Armour 7', items: [item('Armour', 7)], visible: ['Armour2', 'Tail'] },
     { id: 'Helmet 1', items: [item('Helmet', 1)], visible: ['Salve1', 'Spikes', 'Tail'] },
@@ -153,7 +162,7 @@ test('Swings with one Claw both use the right arm, and swings without one altern
   const bare = await build()
   const one = swing(bare, view, view.t, [])
   const two = swing(bare, view, view.t + SWING_SECONDS, [])
-  assert.ok((one.right > one.left) !== (two.right > two.left))
+  assert.ok(one.right > one.left !== two.right > two.left)
   bare.dispose()
 })
 
@@ -183,7 +192,14 @@ test('The walk clip plays in step with his speed', async () => {
     actor.model.visible = false
     for (let i = 0; i <= frames; i++) {
       const at = { x: pos.x + (i * speed) / hz, y: pos.y }
-      actor.update({ ...view, t: view.t + i * FRAME }, at, 0, FRAME, { ...sample.fiend.unit, moveSpeed: speed }, undefined)
+      actor.update(
+        { ...view, t: view.t + i * FRAME },
+        at,
+        0,
+        FRAME,
+        { ...sample.fiend.unit, moveSpeed: speed },
+        undefined,
+      )
     }
     return thigh.quaternion.clone()
   }

@@ -20,7 +20,15 @@ export const GNOME_COLORS = ['#4bddab', '#5b8def', '#f2c83f', '#a873e8', '#f08a3
 // Levels before a worn item changes its look.
 export const LEVELS_PER_FORM = 6
 // Levels that share one model file. Kinds not listed have one file.
-export const LEVELS_PER_MODEL: Record<string, number> = { Wall: LEVELS_PER_FORM, Tower: LEVELS_PER_FORM, Mint: LEVELS_PER_FORM, Shaft: LEVELS_PER_FORM, Sellsword: LEVELS_PER_FORM, Market: 1, Cart: 1 }
+export const LEVELS_PER_MODEL: Record<string, number> = {
+  Wall: LEVELS_PER_FORM,
+  Tower: LEVELS_PER_FORM,
+  Mint: LEVELS_PER_FORM,
+  Shaft: LEVELS_PER_FORM,
+  Sellsword: LEVELS_PER_FORM,
+  Market: 1,
+  Cart: 1,
+}
 // The Fiend's gear files, one per body part group.
 export const FIEND_GEAR = ['claws', 'boots', 'heart', 'armour', 'cloak', 'salve', 'ring']
 export const FIEND_SCALE = 0.9

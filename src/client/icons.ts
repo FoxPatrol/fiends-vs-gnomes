@@ -15,7 +15,9 @@ export const logo = (role: string, seat: number, look = 0) =>
   img('logo-' + (role === 'Hound' ? HOUND_MODELS[look] : role.toLowerCase() + '-' + seat) + '.png', 'logo')
 // A unit's logo in the selected group: characters get their seat's logo, anything else its model's picture.
 export const unitIcon = (a: Entity) =>
-  a.kind === 'Gnome' || a.kind === 'Spirit' || a.kind === 'Hound' ? logo(a.kind, a.owner, a.look) : img('unit-' + modelName(a) + '.png', 'unit-icon')
+  a.kind === 'Gnome' || a.kind === 'Spirit' || a.kind === 'Hound'
+    ? logo(a.kind, a.owner, a.look)
+    : img('unit-' + modelName(a) + '.png', 'unit-icon')
 // Loaded up front, so a new role's logo never flashes blank.
 export const logoImages = Object.entries(urls)
   .filter(([file]) => file.includes('/logo-'))

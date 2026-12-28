@@ -18,7 +18,8 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
     if (board.group.includes(a.id)) {
       paint.ring(pos, a.size * 0.7, '#fff6b8')
       if (board.group.length === 1 && a.kind === 'Spirit') paint.ring(pos, spirits.aura, '#adbeffcc')
-      if (board.group.length === 1 && a.kind === 'Tower') paint.ring(pos, buildings.Tower[a.level - 1].range, '#ffdd9b99')
+      if (board.group.length === 1 && a.kind === 'Tower')
+        paint.ring(pos, buildings.Tower[a.level - 1].range, '#ffdd9b99')
     }
     if (a.ghost) continue
     const yy =
@@ -54,7 +55,7 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
     if ((a.haste ?? 0) > s.t) label = 'Haste'
     if (a.stun > s.t) label = 'Stunned'
     if (a.hidden > s.t || (a.stealthUntil ?? 0) > s.t)
-      label = a.stealthKind === 'Spawn' ? 'Spawn Veil' : a.stealthKind ?? 'Stealthed'
+      label = a.stealthKind === 'Spawn' ? 'Spawn Veil' : (a.stealthKind ?? 'Stealthed')
     if (a.ward > s.t) label = 'Warded'
     if (a.surge > s.t) label = 'Surge'
     if (a.demolishAt) label = 'Removing · ' + Math.ceil(a.demolishAt - s.t) + 's'
@@ -62,20 +63,31 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
     if (label) paint.text(p.x, yy - 7, label, wait > 0 ? gold : a.kind === 'Gnome' ? GNOME_COLORS[a.owner - 1] : col)
     const bars: [string, number, string, number?][] = [
       ['stun', a.stun, '#ff8177', a.stun - durations.Snare],
-      ['hidden', Math.max(a.hidden, a.stealthUntil ?? 0), '#aebcff', a.stealthStart ?? (Math.max(a.hidden, a.stealthUntil ?? 0) - durations[a.stealthKind ?? 'Prowl'])],
-      ['ward', a.ward, '#6ee9ff', a.ward - durations.Ward], ['surge', a.surge, '#ffe47a', a.surge - durations.Surge],
-      ['hex', a.hex ?? 0, '#d4a0ff', (a.hex ?? 0) - durations.Hex], ['haste', a.haste ?? 0, '#83ffd2', (a.haste ?? 0) - durations.Haste],
+      [
+        'hidden',
+        Math.max(a.hidden, a.stealthUntil ?? 0),
+        '#aebcff',
+        a.stealthStart ?? Math.max(a.hidden, a.stealthUntil ?? 0) - durations[a.stealthKind ?? 'Prowl'],
+      ],
+      ['ward', a.ward, '#6ee9ff', a.ward - durations.Ward],
+      ['surge', a.surge, '#ffe47a', a.surge - durations.Surge],
+      ['hex', a.hex ?? 0, '#d4a0ff', (a.hex ?? 0) - durations.Hex],
+      ['haste', a.haste ?? 0, '#83ffd2', (a.haste ?? 0) - durations.Haste],
     ]
     if (a.cast && a.cast.end > s.t) bars.push(['cast', a.cast.end, '#c6a5ff', a.cast.start])
     if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (tiersOf(a.kind)?.[a.level]?.seconds ?? 6)])
-    if (a.ready > s.t) bars.push(['ready', a.ready, '#ffc477', a.ready - (tiersOf(a.kind)?.[a.level - 1]?.seconds ?? 6)])
+    if (a.ready > s.t)
+      bars.push(['ready', a.ready, '#ffc477', a.ready - (tiersOf(a.kind)?.[a.level - 1]?.seconds ?? 6)])
     let barY = yy + 11
     if (a.kind === 'Mint' && (a.incomePenalty ?? 0) > 0) {
       paint.text(p.x, barY + 9, '−' + Math.round(a.incomePenalty! * 100) + '% income', '#ffbc87')
       barY += 13
     }
     for (const [key, end, barColor, startAt] of bars) {
-      if (end <= s.t) { board.statusStarts.delete(a.id + ':' + key); continue }
+      if (end <= s.t) {
+        board.statusStarts.delete(a.id + ':' + key)
+        continue
+      }
       const mapKey = a.id + ':' + key
       let timing = board.statusStarts.get(mapKey)
       if (!timing || Math.abs(timing.end - end) > 0.15) {
@@ -88,7 +100,7 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       ctx.fillRect(p.x - bw / 2, barY, bw, 4)
       ctx.fillStyle = barColor ?? gold
       ctx.fillRect(p.x - bw / 2, barY, bw * progress, 3)
-      const name = key === 'cast' ? a.cast?.key ?? 'Casting' : key === 'hidden' ? a.stealthKind ?? 'Stealth' : key
+      const name = key === 'cast' ? (a.cast?.key ?? 'Casting') : key === 'hidden' ? (a.stealthKind ?? 'Stealth') : key
       ctx.font = '9px system-ui'
       ctx.textAlign = 'left'
       ctx.lineWidth = 3
@@ -104,11 +116,13 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       const recall = a.cast.key === 'Recall'
       paint.ring(pos, a.size * (0.8 + pulse * 0.18), recall ? '#ffc77ccc' : '#c6a5ffcc')
       for (let dot = 0; dot < 3; dot++) {
-        const angle = s.t * (recall ? -3 : 3.8) + dot * (Math.PI * 2 / 3)
+        const angle = s.t * (recall ? -3 : 3.8) + dot * ((Math.PI * 2) / 3)
         const orbit = a.size * (0.72 + pulse * 0.16)
         const q = board.screen({ x: pos.x + Math.cos(angle) * orbit, y: pos.y + Math.sin(angle) * orbit })
-        ctx.beginPath(); ctx.arc(q.x, q.y, 3 + pulse * 2, 0, Math.PI * 2)
-        ctx.fillStyle = recall ? '#ffda91' : '#e1caff'; ctx.fill()
+        ctx.beginPath()
+        ctx.arc(q.x, q.y, 3 + pulse * 2, 0, Math.PI * 2)
+        ctx.fillStyle = recall ? '#ffda91' : '#e1caff'
+        ctx.fill()
       }
       const { key, target, x, y, radius } = a.cast
       let to = target === undefined ? undefined : board.positions.get(target)
@@ -123,8 +137,13 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       if (to) {
         ctx.lineWidth = 2
         ctx.setLineDash([5, 5])
-        ctx.beginPath(); ctx.moveTo(center.x, center.y); const dest = board.screen(to); ctx.lineTo(dest.x, dest.y)
-        ctx.strokeStyle = recall ? '#ffc77c99' : '#c6a5ff99'; ctx.stroke(); ctx.setLineDash([])
+        ctx.beginPath()
+        ctx.moveTo(center.x, center.y)
+        const dest = board.screen(to)
+        ctx.lineTo(dest.x, dest.y)
+        ctx.strokeStyle = recall ? '#ffc77c99' : '#c6a5ff99'
+        ctx.stroke()
+        ctx.setLineDash([])
       }
     }
     if (s.t - a.hit < 0.22) paint.ring(pos, a.size * 0.66, red)
