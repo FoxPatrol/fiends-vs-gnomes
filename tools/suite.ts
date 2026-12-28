@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import type { Browser, Page } from 'playwright'
 
 export type TestWindow = Window & { testSocket?: WebSocket }
@@ -13,6 +15,26 @@ export function collectErrors(page: Page, list: string[]) {
 // Saves /tmp/<name>.png, only when SHOTS is set.
 export async function shot(page: Page, name: string) {
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/' + name + '.png' })
+}
+
+// Saves a screenshot of a failed flow to the OS temp dir and returns its path.
+export async function failShot(page: Page, name: string) {
+  const path = join(tmpdir(), 'fvg-' + name.replace(/\W+/g, '-') + '.png')
+  await page.screenshot({ path }).catch(() => {})
+  return path
+}
+
+// Retries a check for up to 5 seconds, so a slow frame doesn't fail it. Throws the last error.
+export async function eventually<T>(check: () => T | Promise<T>, ms = 5000): Promise<T> {
+  const until = Date.now() + ms
+  for (;;) {
+    try {
+      return await check()
+    } catch (error) {
+      if (Date.now() >= until) throw error
+    }
+    await new Promise((done) => setTimeout(done, 100))
+  }
 }
 
 // Rounded boxes of the top bar, so any size or position change fails the check.
