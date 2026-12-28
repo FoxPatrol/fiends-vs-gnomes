@@ -68,10 +68,14 @@ export function shop(p: Player, action: Action, key: string, tier: number, t: nu
     )
       return fail(TEXT.game.sellFirst(key))
     if (!p.pay(item, t)) return
-    p.items.push(item)
+    let slot = 0
+    while (p.items.some((i) => i.slot === slot)) slot++
+    p.items.push({ ...item, slot })
   }
-  if (action === 'sellItem' && tier <= p.items.length) {
-    const [item] = p.items.splice(tier - 1, 1)
+  if (action === 'sellItem') {
+    const item = p.items.find((i) => i.slot === tier - 1)
+    if (!item) return
+    p.items = p.items.filter((i) => i !== item)
     p.gold += item.g
     p.crystal += item.c
   }

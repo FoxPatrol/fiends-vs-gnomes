@@ -7,7 +7,7 @@ import { short } from './figures.ts'
 import { price as coins } from './format.ts'
 import { ui } from './state.ts'
 import { dockCells, dockHealth, view, type Cell, type DockCells, type Key, type Stat, type View } from './views.ts'
-import { itemSlots, type Item } from '../shared/balance.ts'
+import { itemSlots, type Item, type OwnedItem } from '../shared/balance.ts'
 import type { Kind } from '../shared/model.ts'
 import { nameOf, TEXT } from '../shared/text.ts'
 import { ARROW_VIEW, BAG_KEYS, GLYPH_VIEW, MARK_VIEW, PERCENT } from './consts.ts'
@@ -159,7 +159,7 @@ const itemBody = (item: Item) => itemIcon(item) + '<em>' + item.level + '</em>'
 function bag(v: View) {
   const own = v.bag === ui.s.items
   const slots = BAG_KEYS.split('').map((key, i) => {
-    const item = v.bag![i]
+    const item = v.bag!.find((b) => b.slot === i)
     const kbd = v.selling ? '<kbd>' + key + '</kbd>' : ''
     if (!item) return '<span class="it no">' + kbd + '</span>'
     const name = itemName(item)
@@ -189,9 +189,9 @@ function bag(v: View) {
   )
 }
 
-function gear(items: Item[]) {
+function gear(items: OwnedItem[]) {
   const slots = Array.from({ length: itemSlots }, (_, i) => {
-    const item = items[i]
+    const item = items.find((b) => b.slot === i)
     if (!item) return '<span class="gi no"></span>'
     return (
       '<span class="sw"><span class="gi">' + itemBody(item) + '</span>' + tip(itemName(item), item.label) + '</span>'
@@ -260,7 +260,7 @@ function head(v: View) {
         pages.up +
         '" aria-label="' +
         TEXT.tray.next +
-        ' (2)"><kbd>2</kbd>▶</button></span>'
+        ' (2)">▶<kbd>2</kbd></button></span>'
       : ''
   const sell = v.sell3
     ? '<button class="' +

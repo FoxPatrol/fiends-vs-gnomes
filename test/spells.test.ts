@@ -165,7 +165,7 @@ test('A cast that loses its target or ground keeps the cooldown free and says so
 
 test('Scan reveals after its cast with the radius and cooldown of the Boots, and a stun stops it', () => {
   const { g, r, run } = arena()
-  r.items.push({ ...gear.Boots[scans.boots], name: 'Boots', level: 9 })
+  r.items.push({ ...gear.Boots[scans.boots], name: 'Boots', level: 9, slot: 0 })
   r.spells = ['Scan']
   const scan: Command = { action: 'spell', key: 'Scan', x: 34, y: 34 }
   g.command(r, scan)

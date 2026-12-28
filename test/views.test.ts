@@ -245,6 +245,11 @@ test('shop selling: the bag keys sell slots 1 and 2, the rest do nothing, every 
   const cells = Object.values(view()?.cells ?? {})
   assert.equal(cells.length, SHOP_ROWS.length)
   for (const cell of cells) assert.equal((cell as Cell).state, 'quiet')
+  g.command(r, { action: 'sellItem', tier: 1 })
+  look(g, r.id, [], 'shop')
+  ui.selling = true
+  assert.equal(keyAct('KeyQ'), undefined)
+  assert.equal(keyAct('KeyW'), 'sellItem:2')
 })
 
 test('gnome looks at another Gnome: S sends gold, D donates, F follows', () => {

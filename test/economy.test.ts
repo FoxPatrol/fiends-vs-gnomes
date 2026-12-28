@@ -190,6 +190,20 @@ test('Pit purchases use six slots and fully refund, crystal is one-way', () => {
   assert.equal(r.items.length, 5)
 })
 
+test('A sold item leaves its slot empty, and the next purchase fills the first empty slot', () => {
+  const { g, r } = arena()
+  r.gold = 1e4
+  const bag = () => Object.fromEntries(r.items.map((i) => [i.slot, i.name]))
+  for (const key of ['Claw', 'Bracers', 'Armour'] as const) g.command(r, { action: 'buy', key })
+  g.command(r, { action: 'sellItem', tier: 1 })
+  assert.deepEqual(bag(), { 1: 'Bracers', 2: 'Armour' })
+  const gold = r.gold
+  g.command(r, { action: 'sellItem', tier: 1 })
+  assert.equal(r.gold, gold, 'an empty slot sells nothing')
+  g.command(r, { action: 'buy', key: 'Helmet' })
+  assert.deepEqual(bag(), { 0: 'Helmet', 1: 'Bracers', 2: 'Armour' })
+})
+
 test('Purchasing a Pauldron immediately fills the Fiend health to its new maximum', () => {
   const { g, r } = arena()
   r.gold = 100

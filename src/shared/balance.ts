@@ -162,6 +162,8 @@ export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 
   }),
 )
 export type Item = { name: ItemName; level: number; g: number; c: number; value: number; label: string }
+// An item in a bag. It keeps its slot, from 0, until it is sold.
+export type OwnedItem = Item & { slot: number }
 export const itemSlots = 6
 // What the Fiend and the Hounds pay at the Pit for one crystal.
 export const crystalPrice = { g: 64000, c: 0 }

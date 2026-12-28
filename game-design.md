@@ -173,7 +173,7 @@ A wall that barely holds is a gold mine for the Fiend.
 
 ### 5.3 Items
 
-Bought at the Pit shop. **6 inventory slots.** Anything sells back for its **full price**, so a build can be swapped at any visit.
+Bought at the Pit shop. **6 inventory slots.** Anything sells back for its **full price**, so a build can be swapped at any visit. A sold item leaves its slot empty, the others stay in place, and the next purchase takes the first empty slot.
 
 | Line | Gives | Rule |
 |---|---|---|

@@ -831,6 +831,10 @@ em {
 #deck .pg > span {
   min-width: 70px;
 }
+/* Mirrors the button on the left: arrow inside, key outside. */
+#deck .pg button:last-child {
+  padding: 0 0 0 7px;
+}
 #deck .hm kbd {
   position: static;
   height: 20px;

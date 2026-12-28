@@ -1,4 +1,4 @@
-import { type SpellKey, type ItemName, type Item, startGold } from '../shared/balance.ts'
+import { type SpellKey, type ItemName, type OwnedItem, startGold } from '../shared/balance.ts'
 import {
   type Role,
   type Kind,
@@ -54,7 +54,7 @@ export class Player {
   gold: number
   crystal = 0
   spells: SpellKey[]
-  items: Item[] = []
+  items: OwnedItem[] = []
   cooldown: Partial<Record<SpellKey, number>> = {}
   claws = 3
   immune = 0

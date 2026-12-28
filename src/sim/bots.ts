@@ -65,7 +65,7 @@ export function think(g: Game, p: Player) {
           .filter((i) => i.level < 8 && i.g <= p.gold)
           .sort((a, b) => (a.name === 'Claw' ? a.g : a.g * 0.65) - (b.name === 'Claw' ? b.g : b.g * 0.65))[0]
         if (cheapest && cheapest.g <= p.gold) {
-          g.command(p, { action: 'sellItem', tier: p.items.indexOf(cheapest) + 1 })
+          g.command(p, { action: 'sellItem', tier: cheapest.slot + 1 })
           g.command(p, { action: 'buy', key: cheapest.name, tier: cheapest.level + 1 })
         }
       }

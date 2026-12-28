@@ -247,7 +247,7 @@ test('The Hound wears the forms of his items', async () => {
     }
     models.assets.set(body, bodyAsset)
     for (const { id, items, worn } of cases) {
-      const owned = items.map(([name, level]) => gear[name][level - 1])
+      const owned = items.map(([name, level], slot) => ({ ...gear[name][level - 1], slot }))
       const hound: Entity = {
         ...s.units[0],
         id: HOUND_ID,

@@ -1,4 +1,4 @@
-import { isBuilding, type BuildingKind, type Item, type ItemName, type SpellKey } from './balance.ts'
+import { isBuilding, type BuildingKind, type ItemName, type OwnedItem, type SpellKey } from './balance.ts'
 import type { Difficulty } from './rooms.ts'
 export type Role = 'Fiend' | 'Gnome' | 'Hound' | 'Spirit'
 export type Kind = Role | 'Mole' | 'Sellsword' | 'Cart' | 'Barrier' | BuildingKind
@@ -123,7 +123,7 @@ export type Entity = Box & {
   incomeRate?: number
   moveSpeed?: number
   regenRate?: number
-  items?: Item[]
+  items?: OwnedItem[]
   // Which of the Hound models he has, from 0. No two Hounds in a match share one.
   look?: number
   stealthKind?: Stealth
@@ -179,8 +179,8 @@ export type Snapshot = {
   income: number
   mining: number
   price: number
-  items: Item[]
-  fiendItems?: Item[]
+  items: OwnedItem[]
+  fiendItems?: OwnedItem[]
   spells: SpellKey[]
   cooldown: Partial<Record<SpellKey, number>>
   claws: number

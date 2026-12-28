@@ -21,6 +21,7 @@ import {
   type BuildingKind,
   type Item,
   type ItemName,
+  type OwnedItem,
   type Tier,
 } from '../shared/balance.ts'
 import { hunter, inside, isRole, mid, type Entity } from '../shared/model.ts'
@@ -57,9 +58,9 @@ export type View = {
   cells: Slots
   portrait?: { icon: string; hp?: number; max?: number; level?: number; enemy?: boolean; ghost?: boolean }
   note?: string
-  bag?: Item[]
+  bag?: OwnedItem[]
   selling?: boolean
-  gearRow?: Item[]
+  gearRow?: OwnedItem[]
   crystal?: Cell
   group?: { id: number; icon: string; level: number; hp: number; max: number; name: string }[]
   pages?: { label: string; down: string; up: string }
@@ -609,7 +610,7 @@ export function keyAct(code: string): string | undefined {
   if (key === 'T' && v?.crystal) return v.crystal.act
   if (v?.selling) {
     const slot = key ? BAG_KEYS.indexOf(key) : -1
-    return s.items[slot] ? 'sellItem:' + (slot + 1) : undefined
+    return s.items.some((i) => i.slot === slot) ? 'sellItem:' + (slot + 1) : undefined
   }
   const cell = v?.cells[key as Key]
   return cell && 'act' in cell ? cell.act : undefined
