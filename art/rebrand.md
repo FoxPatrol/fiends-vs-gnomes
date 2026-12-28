@@ -63,9 +63,15 @@ No other model needs a change for the rebrand. Two choices are open, see the end
 
 ## 5. Spirit
 
-**Default since 2026-12-28.** The game uses B, Lantern Keeper, from the [Spirit sheet](lantern-keeper/draft.png). The goggles and beard tie the Spirit to the Workshop Gnome. The hat takes the player's color and the lantern rises during a cast.
+**Default since 2026-12-28.** The game uses Lantern Spirit. The goggles and beard tie all three Spirits to the Workshop Gnome. Each hat takes the player's color.
 
-**Future customization.** Players will be able to choose their Spirit appearance. A, Workshop Echo, and C, Crystal Wisp, are concepts only. The game has no appearance selector yet.
+| [Draft](lantern-keeper/draft.png) | Spirit name | Cast |
+|---|---|---|
+| A · Workshop Echo | [Workshop Spirit](workshop-spirit/views.png) | Raises the wrench and reaches out with the free hand |
+| B · Lantern Keeper | [Lantern Spirit](lantern-keeper/views.png) | Lifts the lantern |
+| C · Crystal Wisp | [Crystal Spirit](crystal-spirit/views.png) | Spins the core and spreads the two shards |
+
+**Future customization.** All three models are built. Only Lantern Spirit is in the game. Players will be able to choose their Spirit appearance later.
 
 **Accept when:** side by side, Gnome and Spirit are clearly the same creature, alive and dead.
 

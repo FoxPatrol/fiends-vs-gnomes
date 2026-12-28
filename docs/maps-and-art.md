@@ -74,7 +74,13 @@ Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#`
 
 ### Models from an image draft
 
-The [Lantern Keeper](../art/lantern-keeper/views.png) is the default Spirit. See the [Spirit brief](../art/rebrand.md#5-spirit) for the three designs. Run `tools/build_lantern_keeper.py` through the Blender bridge to rebuild the source and GLB in `art/lantern-keeper/`. Copy the approved `model.glb` to `src/client/models/spirit.glb`, then run `node tools/player-logos.mjs` to refresh the portraits. The older `tools/build_spirit.py` builds the previous design.
+The [Spirit comparison](../art/spirit/animations.png) shows frames from the three motion reels. The rows show idle, glide and cast from top to bottom.
+
+The [Spirit brief](../art/rebrand.md#5-spirit) maps the draft names to the three Spirits. Lantern Spirit keeps its original `lantern-keeper` folder. Run `tools/build_lantern_keeper.py` through the Blender bridge to rebuild the source and GLB in `art/lantern-keeper/`. Copy the approved `model.glb` to `src/client/models/spirit.glb`, then run `node tools/player-logos.mjs` to refresh the portraits. The older `tools/build_spirit.py` builds the previous design.
+
+The [Workshop Spirit](../art/workshop-spirit/motion.mp4) and [Crystal Spirit](../art/crystal-spirit/motion.mp4) live only in the asset viewer. Run `tools/build_workshop_spirit.py` or `tools/build_crystal_spirit.py` through the bridge. Both use `tools/build_spirit_parts.py` for the forked beard, materials and export. They share Lantern Spirit's clip names and timing. The Workshop rig gives the tail tip its own joint. The Crystal rig moves the core and both shards independently.
+
+Run `node tools/shoot-asset.mjs workshop-spirit` for the draft comparison and `node tools/preview-spirits.mjs workshop-spirit` for the pose sheet and silent reel. Substitute `crystal-spirit` for the other model. The second command checks the exported skin, paint, clip lengths, loop endpoints and ground clearance. Pass `--stills` to skip the ffmpeg step.
 
 Open `/art/world.html?asset=lantern-keeper` in the asset viewer or watch the [motion reel](../art/lantern-keeper/motion.mp4). At 24 fps, `Idle` loops over 144 frames and `Glide` over 32. The 24-frame `Cast` ends with the lantern raised. The reel blends back to idle after each cast. The viewer loops the raw clip. Clean each joint separately before joining the mesh, or the glove can weld to the handle and stretch across the chest when the hand opens. The hat crown takes the `Team` tint. The eyes and lantern share the emissive `Soul` material.
 
