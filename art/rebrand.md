@@ -63,9 +63,9 @@ No other model needs a change for the rebrand. Two choices are open, see the end
 
 ## 5. Spirit
 
-**Keep** the ice eyes, violet body, chest shard and two wisps, with the same rig and clips (`Idle`, `Glide`, `Cast`).
+**Default since 2026-12-28.** The game uses B, Lantern Keeper, from the [Spirit sheet](lantern-keeper/draft.png). The goggles and beard tie the Spirit to the Workshop Gnome. The hat takes the player's color and the lantern rises during a cast.
 
-**Change:** replace the hood with a ghostly copy of the Gnome's bent hat and add a faint, faceted beard, so players see a dead Gnome. It stays violet, not teal.
+**Future customization.** Players will be able to choose their Spirit appearance. A, Workshop Echo, and C, Crystal Wisp, are concepts only. The game has no appearance selector yet.
 
 **Accept when:** side by side, Gnome and Spirit are clearly the same creature, alive and dead.
 

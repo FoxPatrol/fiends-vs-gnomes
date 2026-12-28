@@ -43,7 +43,7 @@ One Node process, `src/server/main.ts`, serves the built browser client over HTT
 
 ### Socket limits and backpressure
 
-- `maxPayload` is 2048 bytes. A larger frame closes the socket. Each socket has a budget of 60 messages, refilled at 30 per second. Messages over budget, invalid JSON and messages without a string `action` are dropped without a reply.
+- `maxPayload` is 2048 bytes. A larger frame closes the socket. Each socket has a budget of 60 messages, refilled at 30 per second. A group order (`ids`, for sell, upgrade, mine, send and cart, up to `MAX_GROUP` ids) is one message, because the 24-command queue would drop the rest of a big group; it costs extra budget by size (`GROUP_COST` in `consts.ts`). Messages over budget, invalid JSON and messages without a string `action` are dropped without a reply.
 - Backpressure: above 100 KB buffered, snapshots (messages with `units`) are skipped unless the game has a winner. Solo sockets do the same. Room chat and room info are kept until 1 MB, where the socket is closed.
 - Liveness: the server pings every 10 s and drops a socket that missed a pong (10 to 20 s). Room sockets also answer the app-level `heartbeat`, which the client sends every 5 s.
 
@@ -99,10 +99,10 @@ The Fiend takes slot 0 and gnomes take slots 1 and up. Gnomes get the spells the
 | Situation | Time | Result |
 |---|---|---|
 | Lobby seat offline | 60 s (`grace`, `src/shared/rooms.ts`) | Seat removed. |
-| Match seat offline | 60 s | `bot()` takes the seat. The token still works. |
+| Match seat offline | 60 s | `bot()` takes the seat and sets `player.left`, shown in `stats`. The token still works. Resume clears `left`. |
 | Lobby room with no connected seat | 60 s | Room deleted. |
 | Match room with no connected seat | 15 min (900000 ms) | Room deleted. |
-| Explicit `leave` | Immediate | Match: slot becomes a bot. Seat removed. |
+| Explicit `leave` | Immediate | Match: slot becomes a bot with `left` set, so the top bar crosses it out. Seat removed. |
 
 - **Host migration.** `Rooms.migrate` makes the first connected seat host. It runs at once when the host leaves, and after the grace time when the host is offline. With nobody connected, the host falls back to the first seat.
 - `bot()` clears the seat's order and resets its `nextThink`. It exits a cart. If the player owns a Mint, its plot moves to the one nearest that Mint.

@@ -39,6 +39,16 @@ try {
     await wait()
   }
   const deck = async () => page.locator('#deck').innerText()
+  // Rounded boxes of the top bar boards and clock, so a size or position change fails the check.
+  const topBoxes = () =>
+    page.evaluate(() =>
+      JSON.stringify(
+        [...document.querySelectorAll('#top .board, #top .clock')].map((e) => {
+          const r = e.getBoundingClientRect()
+          return [r.x, r.y, r.width, r.height].map(Math.round)
+        }),
+      ),
+    )
   await page.selectOption('#difficulty', 'Veteran')
   await shot('newmenu')
   await page.locator('#play').click()
@@ -68,8 +78,13 @@ try {
   await wait()
   await click('cart:unload')
   assert.match(await deck(), /Gnome/)
+  const gnomeBoxes = await topBoxes()
   await click('menu')
   await click('practice:Spirit')
+  assert.equal(await topBoxes(), gnomeBoxes, 'Top bar moved when the Gnome became a Spirit')
+  const spiritLogo = await page.locator('#top .me .logo').getAttribute('src')
+  assert.match(spiritLogo, /logo-spirit-/)
+  assert.equal(await page.locator('#deck .avatar .logo').getAttribute('src'), spiritLogo)
   await shot('spirit')
   assert.match(await deck(), /Hex/)
   await click('spell:Hex')

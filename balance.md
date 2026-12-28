@@ -149,19 +149,21 @@ Built by a shaft builder (1 C, trained at the Burrow in 5 s, used up, at most 5 
 
 Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g (10,000).
 
+Moles and Sellswords move at 10/3 tiles per second, Carts at 5.
+
 ### Abilities
 
 | Ability | Cooldown | Effect |
 |---|---|---|
 | Snare | 45 | 1 s cast, projectile speed 10 tiles/s, radius 2, 4 s stun, range 6* |
 | Surge | 50 | 1 s cast, +50% speed of one building for 4 s, range 10 |
-| Barrier | 50 | lasts 6 s, range 6 |
-| Ward | 45 | 6 s invulnerable building, range 6 |
+| Barrier | 50 | 1 s cast*, lasts 6 s, range 6 |
+| Ward | 45 | 1 s cast*, 6 s invulnerable building, range 6 |
 | Blink | 20 | 1 s cast, range 8*, only to ground in vision |
 | Long Blink | 60 | 1 s cast, any distance |
 | Fleet | passive | +50% speed |
-| Veil | 35 | 10 s invisible, +50% speed |
-| Rally | 60 | to an ally within 40 |
+| Veil | 35 | instant, 10 s invisible, +50% speed |
+| Rally | 60 | 3 s cast*, to an ally within 40 |
 
 ### Repair*
 
@@ -221,15 +223,15 @@ The top Pauldron (32 crystal) instead gives +471,000 health and the same again a
 | 13 | 256 crystal | +3.1 | 6 s | +7 | 22, 20 |
 | 14 | 512 crystal | +3.2 | 6.5 s | +7 | 25, 15 |
 
-Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200 g (+3 s spell immunity).
+Scans take a 1 s cast*, reach the whole map and last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200 g (+3 s spell immunity).
 
 ### Abilities
 
 | Ability | Cooldown | Effect |
 |---|---|---|
 | Recall | 180 | 1 s channel to the Pit |
-| Prowl | 60 | 10 s invisible, speed 7 (x4/3, also applied to boots) |
-| Silent Claws | 30, 3 uses | 15 s attacking while invisible |
+| Prowl | 60 | instant, 10 s invisible, speed 7 (x4/3, also applied to boots) |
+| Silent Claws | 30, 3 uses | instant, 15 s attacking while invisible |
 | Spell immunity | passive | 6 s plus boots and cloak |
 
 ## After death
@@ -237,11 +239,11 @@ Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200
 | Item | Value |
 |---|---|
 | Respawn | 60 s |
-| Spirit | 25 health, regenerates 1/s, speed 3; spawns near Pit with 10 s stealth |
+| Spirit | Same health, regeneration, speed and vision as a Gnome; spawns near Pit with 10 s stealth (no speed bonus) |
 | Hex | 1 s targeted cast, -50% attack speed 6 s, range 6, cooldown 60 |
 | Spirit Veil | 10 s, cooldown 45 |
 | Surge | 1 s cast, +50% for 4 s, range 10, cooldown 50 |
-| Haste | +50% speed for 10 s, cooldown 45 |
+| Haste | 1 s cast*, +50% speed for 10 s, cooldown 45 |
 | Auras | radius 3, +10% tower damage, +10% harvest |
 | Hound | At most 3; 350 health, speed 3.5, damage 5, 1.5 s per attack; Fiend's items and income rules |
 

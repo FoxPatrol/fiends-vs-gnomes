@@ -20,6 +20,18 @@ try {
   }
   const wait = (t) => page.waitForTimeout(t)
   const key = (k) => page.keyboard.press(k)
+  // Rounded boxes of the top bar, so any size or position change fails the check.
+  const topBoxes = () =>
+    page.evaluate(() =>
+      JSON.stringify(
+        ['#top .board', '#top .clock', '#top .cell'].flatMap((sel) =>
+          [...document.querySelectorAll(sel)].map((e) => {
+            const r = e.getBoundingClientRect()
+            return [r.x, r.y, r.width, r.height].map(Math.round)
+          }),
+        ),
+      ),
+    )
   await shot('menu')
   await page.locator('#minus').click()
   await page.locator('#play').click()
@@ -43,6 +55,14 @@ try {
   assert.equal(await following(), 'false')
   await key('Space')
   await wait(160)
+  // The sleeping Fiend is out of sight, so his medal does nothing. Your own logo follows your hero.
+  await click('follow:0')
+  assert.equal(await following(), 'true')
+  await key('Space')
+  await click('follow:0')
+  assert.equal(await page.locator('#top .medal').getAttribute('aria-pressed'), 'false')
+  await click('follow:1')
+  assert.equal(await following(), 'true')
   assert.equal(await page.locator('[data-act=plot], [data-act=character]').count(), 0)
   await page.mouse.click(683, 321)
   assert.match(await page.locator('#inspect').innerText(), /Health/)
@@ -78,11 +98,28 @@ try {
     await wait(300)
   }
   await shot('base')
+  await page.mouse.move(400, 180)
+  await page.mouse.down()
+  await page.mouse.move(900, 470, { steps: 4 })
+  await shot('box')
+  await page.mouse.up()
+  assert.match(await page.locator('#inspect').innerText(), /4 selected/)
+  await shot('group')
+  await page.locator('#inspect .group [title^=Gnome]').click({ button: 'right' })
+  assert.match(await page.locator('#inspect').innerText(), /3 selected/)
+  await page.locator('#inspect .group [title^=Tower]').click()
+  assert.match(await page.locator('#inspect h2').innerText(), /Tower/)
   await page.mouse.click(796, 333)
   assert.match(await page.locator('#deck .info').innerText(), /Gnome/)
   assert.equal(await page.locator('#inspect').isVisible(), true)
   assert.match(await page.locator('#inspect').innerText(), /Wall/)
   assert.match(await page.locator('#inspect').innerText(), /Armour/)
+  const gnomeBoxes = await topBoxes()
+  const clockMid = await page.evaluate(() => {
+    const r = document.querySelector('#top .clock').getBoundingClientRect()
+    return [r.x + r.width / 2, innerWidth / 2]
+  })
+  assert.ok(Math.abs(clockMid[0] - clockMid[1]) <= 1, 'Top bar clock is off centre')
   await click('repair')
   await wait(500)
   await key('p')
@@ -90,6 +127,7 @@ try {
   await page.locator('#objective:has-text("Paused")').waitFor()
   await key('p')
   await wait(300)
+  assert.equal(await topBoxes(), gnomeBoxes, 'Top bar moved on pause')
   await click('speed')
   await click('speed')
   await wait(2000)
@@ -100,6 +138,7 @@ try {
   await click('speed')
   await wait(2800)
   await shot('attack')
+  assert.equal(await topBoxes(), gnomeBoxes, 'Top bar moved in the hunt')
   await page.locator('dialog[open]').waitFor({ timeout: 26000 })
   await shot('end')
   await page.locator('dialog [data-act=again]').click()
@@ -112,6 +151,7 @@ try {
   await click('skip')
   await wait(700)
   await shot('hunter')
+  const fiendBoxes = await topBoxes()
   await click('menu')
   await click('practice:bots')
   await wait(250)
@@ -120,6 +160,15 @@ try {
   await click('practice:funds')
   await wait(250)
   assert.match(await page.locator('#top').innerText(), /1,0/)
+  assert.equal(await topBoxes(), fiendBoxes, 'Top bar moved after practice:funds')
+  const overflow = await page.locator('#top .cell').evaluateAll((cells) => cells.filter((e) => e.scrollWidth > e.clientWidth).length)
+  assert.equal(overflow, 0, 'A top bar cell overflows after practice:funds')
+  await click('menu')
+  if (await page.locator('[data-act="practice:rich"]').count()) {
+    await click('practice:rich')
+    await wait(250)
+    assert.equal(await topBoxes(), fiendBoxes, 'Top bar moved after practice:rich')
+  } else await click('menu')
   await click('menu')
   await click('practice:bots')
   await key('b')

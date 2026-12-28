@@ -1,4 +1,4 @@
-import type { Item } from './balance.ts'
+import { buildings, type Item } from './balance.ts'
 export type Point = { x: number; y: number }
 export type Box = Point & { size: number }
 export type Plot = {
@@ -31,7 +31,7 @@ export type Config = {
   support: string
   mobility: string
 }
-export type Command = { action: string; x?: number; y?: number; id?: number; key?: string; tier?: number }
+export type Command = { action: string; x?: number; y?: number; id?: number; ids?: number[]; key?: string; tier?: number }
 export type Entity = Box & {
   id: number
   owner: number
@@ -54,7 +54,7 @@ export type Entity = Box & {
   haste?: number
   facing?: Point
   repairing?: boolean
-  cast?: { key: string; start: number; end: number; target?: number; x?: number; y?: number }
+  cast?: { key: string; start: number; end: number; target?: number; x?: number; y?: number; radius?: number }
   stealthUntil?: number
   attackDamage?: number
   attackRate?: number
@@ -120,7 +120,17 @@ export type Snapshot = {
   order: string
   goal?: Point
   attack: number
-  stats: { name: string; death: number; earned: number; damage: number }[]
+  // Every player sees every role, on purpose: the top bar shows it.
+  stats: {
+    name: string
+    role: string
+    look?: number
+    waiting: boolean
+    left: boolean
+    death: number
+    earned: number
+    damage: number
+  }[]
   message: string
   refused: number
   plot: number
@@ -172,4 +182,8 @@ export function sees(w: World, a: Sight, b: Box) {
 
 export function hunter(a: Entity) {
   return a.kind === 'Fiend' || a.kind === 'Hound'
+}
+
+export function structure(a: Entity) {
+  return !!buildings[a.kind] || a.kind === 'Barrier'
 }

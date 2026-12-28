@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
-import { carts, gear, hz, spirits, jump } from '../src/shared/balance.ts'
+import { carts, gear, hz, moleCap, spirits, jump } from '../src/shared/balance.ts'
 import { distance, gap } from '../src/shared/model.ts'
 const w = loadMap(0)
 const config = { map: 0, gnomes: 3, hunt: false, support: 'Snare', mobility: 'Blink' }
@@ -45,11 +45,40 @@ test('Pre-5:00 death removes the base, holds the seat and permits exactly one la
   run(59)
   assert.ok(!g.byId(p.id))
   run(1)
-  assert.equal(g.byId(p.id)?.hp, 25)
+  assert.equal(g.byId(p.id)?.hp, q.unit.max)
   assert.equal(p.death, death)
   g.hurt(r, q.unit, 20)
   g.step()
   assert.equal(g.winner, 'Fiend')
+})
+test('Top bar stats show each role, Hound look and waiting state to every viewer', () => {
+  const { g, p, q, r, run } = match(3)
+  const stats = () => g.view(q.id).stats
+  assert.equal(stats()[p.id].role, 'Gnome')
+  assert.equal(stats()[p.id].waiting, false)
+  run(spirits.unlock)
+  g.hurt(r, p.unit, 99)
+  g.step()
+  assert.equal(stats()[p.id].role, 'Gnome')
+  assert.equal(stats()[p.id].waiting, true)
+  g.command(p, { action: 'revive', key: 'Hound' })
+  assert.equal(stats()[p.id].role, 'Hound')
+  assert.equal(typeof stats()[p.id].look, 'number')
+  assert.equal(stats()[p.id].waiting, false)
+  g.hurt(r, p.unit, 9999)
+  g.step()
+  assert.equal(stats()[p.id].role, 'Hound')
+  assert.equal(stats()[p.id].waiting, true)
+  g.hurt(r, q.unit, 99)
+  g.step()
+  g.command(q, { action: 'revive', key: 'Spirit' })
+  assert.equal(stats()[q.id].role, 'Spirit')
+  assert.equal(stats()[q.id].look, undefined)
+  assert.equal(stats()[q.id].waiting, false)
+})
+test('Mole cap is 15 plus 5 per Granary', () => {
+  assert.equal(moleCap(0), 15)
+  assert.equal(moleCap(2), 25)
 })
 test('Spirit magic, tower aura, visibility, no economy or construction', () => {
   const { g, p, r, q, run, enter } = match()
@@ -63,10 +92,11 @@ test('Spirit magic, tower aura, visibility, no economy or construction', () => {
   g.command(p, { action: 'spell', key: 'Surge', id: g.own(q, 'Tower')[0].id })
   run(1)
   g.command(p, { action: 'spell', key: 'Veil' })
+  assert.equal(p.cooldown.Veil, g.t + 45)
   g.command(p, { action: 'spell', key: 'Haste' })
+  run(1)
   assert.ok((r.unit.hex ?? 0) > g.t && (r.unit.hex ?? 0) <= g.t + 6)
   assert.ok(!g.visible(r, p.unit))
-  assert.equal(p.cooldown.Veil, g.t + 45)
   assert.equal(p.unit.haste, g.t + 10)
   g.command(p, { action: 'build', key: 'Mint', ...p.plot.home })
   run(0.8)

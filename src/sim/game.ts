@@ -3,14 +3,18 @@ import {
   crystalPrice,
   eliminationGold,
   fiendSpeed,
+  gnomeHP,
   spirits,
   carts,
   buildings,
   gear,
   hz,
   itemSlots,
+  moleCap,
   moles,
+  ownedSpeed,
   rebuildDelay,
+  scans,
   spells,
   start,
   swords,
@@ -28,6 +32,7 @@ import {
   mid,
   overlaps,
   sees,
+  structure,
   type Box,
   type BuildingHit,
   type CombatEvent,
@@ -47,9 +52,6 @@ import { Grid } from './map.ts'
 import { think } from './bots.ts'
 
 const dt = 1 / hz
-export function structure(u: Entity) {
-  return !!buildings[u.kind] || u.kind === 'Barrier'
-}
 function stat(u: Entity) {
   return (buildings[u.kind] ?? (u.kind === 'Mole' ? moles : swords))[u.level - 1]
 }
@@ -82,9 +84,13 @@ type Order = {
   lastX?: number
   lastY?: number
 }
+// Where a Mole, Sellsword or Cart is sent. An adjacent goal is reached from any tile next to it.
+type Patrol = { goal: Box; adjacent: boolean; path: Point[]; version: number }
 export class Player {
   unit: Entity
   bot: boolean
+  // The person left the room, so a bot plays on.
+  left = false
   plot: Plot
   gold: number
   crystal = 0
@@ -197,18 +203,7 @@ export class Game {
   botsPaused = false
   fire = new Map<number, number>()
   workers = new Map<number, Point>()
-  patrol = new Map<number, Point[]>()
-  travel = new Map<number, number>()
-  canAdvance(a: Entity, next: Point, ticks: number) {
-    const progress = (this.travel.get(a.id) ?? 0) + 1 / ticks
-    const length = distance(a, next)
-    if (progress + 1e-8 < length) {
-      this.travel.set(a.id, progress)
-      return false
-    }
-    this.travel.set(a.id, Math.max(0, progress - length))
-    return true
-  }
+  patrol = new Map<number, Patrol>()
   constructor(w: World, c: Config, seed = 1) {
     this.w = w
     this.grid = new Grid(w)
@@ -227,7 +222,7 @@ export class Game {
     }
     for (let i = 0; i <= c.gnomes; i++) {
       const spawn = i ? w.spawns[(i - 1) % 4] : this.pit()
-      const u = entity(i, i, i ? 'Gnome' : 'Fiend', spawn, i ? 1 : 2, i ? 10 : this.fiendHP)
+      const u = entity(i, i, i ? 'Gnome' : 'Fiend', spawn, i ? 1 : 2, i ? gnomeHP : this.fiendHP)
       const abilities = i
         ? i === this.me
           ? [c.support, c.mobility]
@@ -333,7 +328,7 @@ export class Game {
     if (!ally) return
     const spirit = role === 'Spirit'
     const spawn = spirit ? this.pit() : this.pit()
-    const max = spirit ? spirits.spiritHP : spirits.houndHP + p.bonus('Pauldron')
+    const max = spirit ? gnomeHP : spirits.houndHP + p.bonus('Pauldron')
     // A first-time Hound draws a random look no other Hound holds; a respawn keeps his.
     const taken = this.players.map((q) => q.unit.look)
     const free = Array.from({ length: spirits.maxHounds }, (_, i) => i).filter((i) => !taken.includes(i))
@@ -412,6 +407,10 @@ export class Game {
   }
   command(p: Player, c: Command) {
     if (this.winner) return
+    if (c.ids) {
+      for (const id of new Set(c.ids)) this.command(p, { ...c, id, ids: undefined })
+      return
+    }
     if (c.action === 'revive' && p.waiting) return this.revive(p, c.key ?? '')
     if (!p.active || (!p.id && this.t < start)) return
     const { action, key = '', tier = 1 } = c,
@@ -458,16 +457,17 @@ export class Game {
     }
     if (action === 'spell' && p.spells.includes(key)) {
       if ((p.cooldown[key] || 0) > t || u.stun > t || key === 'Fleet' || u.cast) return
-      let cd = spells[key][0]
-      const reach = (b: Box, n: number) => distance(mid(b), mid(u)) <= n
+      const { cast, range = Infinity, radius } = spells[key]
+      let cd = spells[key].cooldown
+      const reach = (b: Box) => distance(mid(b), mid(u)) <= range
+      const begin = (aim: Partial<NonNullable<Entity['cast']>> = {}) => {
+        u.cast = { key, start: t, end: t + cast, ...aim }
+      }
       const dest = { ...pos, size: 1 }
       switch (key) {
         case 'Recall':
-          u.cast = { key, start: t, end: t + 1 }
-          return
         case 'Haste':
-          u.haste = t + 10
-          break
+          return begin()
         case 'Prowl':
         case 'Veil':
           if (u.kind === 'Spirit') cd = 45
@@ -483,70 +483,38 @@ export class Game {
           u.stealthStart = t
           break
         case 'Scan':
-          if (p.boots < 8) return fail('Requires tier 8 Boots')
+          if (p.boots < scans.boots) return fail('Requires tier 8 Boots')
           if (!valid) return
-          p.scan = { ...mid(dest), radius: [13, 14, 15, 16, 19, 22, 25][p.boots - 8], end: t + 12 }
-          cd = [30, 30, 30, 30, 25, 20, 15][p.boots - 8]
-          break
-        case 'Hex':
-        case 'Snare': {
-          const r = this.fiend
+          return begin({ ...mid(dest), radius: scans.radius[p.boots - scans.boots] })
+        case 'Hex': {
           if (t < start) return
-          if (key === 'Hex') {
-            const target = this.byId(c.id)
-            if (!target || target.id !== r.unit.id || !this.visible(p, target) || !reach(target, 6))
-              return fail(TEXT.game.selectFiend)
-            if (r.immune > t) return fail(TEXT.game.fiendImmune)
-            const aimed = mid(target)
-            u.cast = { key, start: t, end: t + 1, target: target.id, x: aimed.x, y: aimed.y }
-          } else {
-            if (!valid) return fail('Choose ground within 6 tiles')
-            const aimed = { x: pos.x + 0.5, y: pos.y + 0.5 }
-            if (!reach({ ...aimed, size: 0 }, 6)) return fail('Choose ground within 6 tiles')
-            u.cast = { key, start: t, end: t + 1, x: aimed.x, y: aimed.y }
-          }
-          return
+          if (!obj || obj.id !== this.fiend.unit.id || !this.visible(p, obj) || !reach(obj))
+            return fail(TEXT.game.selectFiend)
+          if (this.fiend.immune > t) return fail(TEXT.game.fiendImmune)
+          return begin({ ...mid(obj), target: obj.id })
         }
+        case 'Snare':
+          if (t < start) return
+          if (!valid || !reach(dest)) return fail(TEXT.game.chooseGround(range))
+          return begin({ ...mid(dest), radius })
         case 'Surge':
         case 'Ward':
-          if (!obj || !obj.owner || !structure(obj) || !reach(obj, key === 'Ward' ? 6 : 10))
-            return fail('Target a nearby allied building')
-          if (key === 'Surge') {
-            u.cast = { key, start: t, end: t + 1, target: obj.id }
-            return
-          }
-          obj.ward = t + 6
-          break
+          if (!obj || !obj.owner || !structure(obj) || !reach(obj)) return fail(TEXT.game.targetBuilding(range))
+          return begin({ target: obj.id })
         case 'Barrier': {
           const b = { ...dest, size: 2 }
-          if (!valid || !reach(b, 6) || !this.free(b)) return fail('Needs open ground within 6 tiles')
-          const wall = entity(this.nextId++, p.id, 'Barrier', pos, 2, 1)
-          wall.ward = t + 6
-          this.units.push(wall)
-          this.grid.mark(wall, wall.id)
-          break
+          if (!valid || !reach(b) || !this.free(b)) return fail(TEXT.game.barrierGround(range))
+          return begin(pos)
         }
         case 'Rally':
-          if (!obj?.owner || obj.kind !== 'Gnome' || obj === u || !reach(obj, 40))
-            return fail(TEXT.game.targetGnome)
-          u.x = obj.x
-          u.y = obj.y
-          u.motion = undefined
-          p.order = undefined
-          break
+          if (!obj?.owner || obj.kind !== 'Gnome' || obj === u || !reach(obj)) return fail(TEXT.game.targetGnome)
+          return begin({ target: obj.id })
         default:
           // Fog comes before the ground check, or the refusal would reveal what stands in the fog.
-          if (key === 'Blink' && valid && reach(dest, 8) && !this.sight(p).some((a) => sees(this.w, a, dest)))
+          if (key === 'Blink' && valid && reach(dest) && !this.sight(p).some((a) => sees(this.w, a, dest)))
             return fail(TEXT.game.blinkFog)
-          if (!valid || !this.grid.fits(pos.x, pos.y, 1) || (key === 'Blink' && !reach(dest, 8)))
-            return fail('Choose open ground in range')
-          if (key === 'Blink' || key === 'Long Blink') {
-            u.cast = { key, start: t, end: t + 1, x: pos.x, y: pos.y }
-            return
-          }
-          Object.assign(u, pos)
-          u.motion = undefined
-          p.order = undefined
+          if (!valid || !this.grid.fits(pos.x, pos.y, 1) || !reach(dest)) return fail('Choose open ground in range')
+          return begin(pos)
       }
       p.cooldown[key] = t + cd
       return
@@ -613,7 +581,7 @@ export class Game {
       return
     }
     if (action === 'send' && obj.kind === 'Sellsword' && valid) {
-      this.patrol.set(obj.id, this.grid.path(obj, { ...pos, size: 1 }).path)
+      this.sendTo(obj, pos)
       return
     }
     if (!buildings[obj.kind]) return
@@ -660,7 +628,7 @@ export class Game {
       if (!b) return
       if (
         this.own(p, key).length >=
-        (mining ? 15 + 5 * this.own(p, 'Granary').filter((a) => a.ready <= t).length : 10)
+        (mining ? moleCap(this.own(p, 'Granary').filter((a) => a.ready <= t).length) : 10)
       )
         return fail(key + ' limit reached')
       const dest = mining
@@ -701,7 +669,19 @@ export class Game {
   }
   mine(worker: Entity, dest: Point) {
     this.workers.set(worker.id, dest)
-    this.patrol.set(worker.id, this.grid.path(worker, { ...dest, size: 1 }, true).path)
+    this.sendTo(worker, dest, true)
+  }
+  sendTo(a: Entity, dest: Point, adjacent = false) {
+    this.patrol.set(a.id, { goal: { ...dest, size: 1 }, adjacent, path: [], version: -1 })
+  }
+  followPatrol(a: Entity) {
+    const o = this.patrol.get(a.id)
+    if (!o) return
+    if (o.version !== this.grid.version) {
+      o.path = this.grid.path(a, o.goal, o.adjacent).path
+      o.version = this.grid.version
+    }
+    if (!this.walk(a, o.path, ownedSpeed[a.kind])) this.patrol.delete(a.id)
   }
   remove(a: Entity) {
     if (a.passengers) disembark(this, a)
@@ -709,7 +689,6 @@ export class Game {
     if (structure(a)) this.grid.mark(a, 0)
     this.fire.delete(a.id)
     this.patrol.delete(a.id)
-    this.travel.delete(a.id)
     this.workers.delete(a.id)
     this.units = this.units.filter((b) => b !== a)
   }
@@ -749,8 +728,39 @@ export class Game {
     if (p.hunter && this.players.some((q) => q !== p && q.hunter && q.active && distance(q.unit, u) <= 6))
       speed *= 1.1
     if (u.hidden > this.t && u.stealthKind === 'Prowl') speed *= fiendSpeed.prowl / fiendSpeed.base
-    else if (p.spells.includes('Fleet') || u.hidden > this.t || (u.haste ?? 0) > this.t) speed *= p.hunter ? 1.2 : 1.5
+    else if (p.spells.includes('Fleet') || (u.hidden > this.t && u.stealthKind !== 'Spawn') || (u.haste ?? 0) > this.t) speed *= p.hunter ? 1.2 : 1.5
     return speed
+  }
+  // Slides any unit along its path at any angle, and stops early next to a target. True while it is on the way.
+  walk(u: Entity, path: Point[], speed: number, target?: Entity) {
+    // The true position can lie between tiles. `u.x` and `u.y` hold the nearest tile.
+    const half = u.size / 2
+    let at = u.motion ? { x: u.motion.x - half, y: u.motion.y - half, size: u.size } : { x: u.x, y: u.y, size: u.size }
+    let left = speed * dt
+    while (true) {
+      // Skip every path tile that a straight line makes pointless.
+      while (path.length > 1 && this.grid.clearLine(at, path[1])) path.shift()
+      if (!path.length && target && gap(u, target) <= 0) return false
+      const clear = path.length > 0 && this.grid.clearLine(at, path[0])
+      if (!clear && at.x === u.x && at.y === u.y) return false
+      // With no clear way on, line up with the tile the unit already holds. That is always safe.
+      const next = clear ? path[0] : { x: u.x, y: u.y }
+      const length = distance(at, next)
+      u.facing = { x: (next.x - at.x) / length, y: (next.y - at.y) / length }
+      if (left < length) {
+        at.x += u.facing.x * left
+        at.y += u.facing.y * left
+        u.x = Math.round(at.x)
+        u.y = Math.round(at.y)
+        u.motion = { x: at.x + half, y: at.y + half }
+        return true
+      }
+      left -= length
+      at = { ...at, ...next }
+      Object.assign(u, next)
+      u.motion = undefined
+      if (clear) path.shift()
+    }
   }
   move(p: Player, repairs: Map<Entity, number>) {
     const u = p.unit,
@@ -781,38 +791,9 @@ export class Game {
       o.lastX = dest.x
       o.lastY = dest.y
     }
-    // The true position can lie between tiles. `u.x` and `u.y` hold the nearest tile.
-    const half = u.size / 2
-    let at = u.motion ? { x: u.motion.x - half, y: u.motion.y - half, size: u.size } : { x: u.x, y: u.y, size: u.size }
-    let left = this.moveSpeed(p) * dt
-    while (true) {
-      // Skip every path tile that a straight line makes pointless.
-      while (o.path.length > 1 && this.grid.clearLine(at, o.path[1])) o.path.shift()
-      if (!o.path.length && target && gap(u, target) <= 0) break
-      const clear = o.path.length > 0 && this.grid.clearLine(at, o.path[0])
-      if (!clear && at.x === u.x && at.y === u.y) {
-        const step = o.path.length && this.grid.blockedStep(u, o.path[0])
-        if (step) target = this.units.find((a) => structure(a) && overlaps(a, step))
-        break
-      }
-      // With no clear way on, line up with the tile the unit already holds. That is always safe.
-      const next = clear ? o.path[0] : { x: u.x, y: u.y }
-      const length = distance(at, next)
-      u.facing = { x: (next.x - at.x) / length, y: (next.y - at.y) / length }
-      if (left < length) {
-        at.x += u.facing.x * left
-        at.y += u.facing.y * left
-        u.x = Math.round(at.x)
-        u.y = Math.round(at.y)
-        u.motion = { x: at.x + half, y: at.y + half }
-        return
-      }
-      left -= length
-      at = { ...at, ...next }
-      Object.assign(u, next)
-      u.motion = undefined
-      if (clear) o.path.shift()
-    }
+    if (this.walk(u, o.path, this.moveSpeed(p), target)) return
+    const step = o.path.length && this.grid.blockedStep(u, o.path[0])
+    if (step) target = this.units.find((a) => structure(a) && overlaps(a, step))
     if (!target || gap(u, target) > 0) {
       p.order = undefined
       u.motion = undefined
@@ -852,7 +833,7 @@ export class Game {
     this.shots = this.shots.filter((s) => s.impactAt === undefined ? t - s.t < distance(s.a, s.b) / (s.speed || 20) + 0.15 : t - s.impactAt < 0.15)
     for (const shot of this.shots.filter((s) => s.spell === 'Snare' && s.impactAt === undefined && t >= s.t + distance(s.a, s.b) / (s.speed || 10))) {
       shot.impactAt = t
-      for (const target of this.units.filter((a) => hunter(a) && a.hp > 0 && distance(mid(a), shot.b) <= 2)) {
+      for (const target of this.units.filter((a) => hunter(a) && a.hp > 0 && distance(mid(a), shot.b) <= spells.Snare.radius!)) {
         const victim = this.players[target.owner]
         if (victim.immune > t) continue
         target.stun = t + 4
@@ -877,6 +858,8 @@ export class Game {
       if (u.cast && u.stun > t) u.cast = undefined
       if (u.cast && u.cast.end <= t) {
         const cast = u.cast
+        let { cooldown } = spells[cast.key],
+          done = true
         u.cast = undefined
         if (cast.key === 'Recall') {
           Object.assign(u, this.pit())
@@ -888,10 +871,34 @@ export class Game {
             Object.assign(u, point)
             u.motion = undefined
             p.order = undefined
-          }
-        } else if (cast.key === 'Surge') {
+          } else done = false
+        } else if (cast.key === 'Haste') {
+          u.haste = t + 10
+        } else if (cast.key === 'Scan') {
+          p.scan = { x: cast.x!, y: cast.y!, radius: cast.radius!, end: t + 12 }
+          cooldown = scans.cooldown[p.boots - scans.boots] ?? cooldown
+        } else if (cast.key === 'Surge' || cast.key === 'Ward') {
           const building = this.byId(cast.target)
-          if (building && building.owner !== 0 && structure(building)) building.surge = t + 4
+          if (!building) done = false
+          else if (cast.key === 'Surge') building.surge = t + 4
+          else building.ward = t + 6
+        } else if (cast.key === 'Barrier') {
+          const pos = { x: cast.x!, y: cast.y! }
+          done = this.free({ ...pos, size: 2 })
+          if (done) {
+            const wall = entity(this.nextId++, p.id, 'Barrier', pos, 2, 1)
+            wall.ward = t + 6
+            this.units.push(wall)
+            this.grid.mark(wall, wall.id)
+          }
+        } else if (cast.key === 'Rally') {
+          const friend = this.byId(cast.target)
+          if (friend) {
+            u.x = friend.x
+            u.y = friend.y
+            u.motion = undefined
+            p.order = undefined
+          } else done = false
         } else if (cast.key === 'Hex' || cast.key === 'Snare') {
           const aim = { x: cast.x ?? -100, y: cast.y ?? -100 }
           if (cast.key === 'Snare') {
@@ -903,10 +910,11 @@ export class Game {
               this.fiend.attackAt += Math.max(0, this.fiend.attackAt - t)
               this.fiend.immune = t + 6 + Math.max(0, this.fiend.boots - 1) * 0.5 + this.fiend.bonus('Cloak')
               this.event('damage', mid(target), 'Hexed', target.id)
-            }
+            } else done = false
           }
         }
-        p.cooldown[cast.key] = t + spells[cast.key][0]
+        if (done) p.cooldown[cast.key] = t + cooldown
+        else p.tell(TEXT.game.castFailed(cast.key), t)
       }
       if (u.cast) {
         u.repairing = undefined
@@ -978,16 +986,10 @@ export class Game {
       }
       const b = stat(a),
         boost = a.surge > t ? 1.5 : 1
-      const path = this.patrol.get(a.id)
-      if (path?.length && this.canAdvance(a, path[0], 6)) {
-        const step = path[0]
-        if (!this.grid.blockedStep(a, step)) Object.assign(a, path.shift())
-        else if (a.kind === 'Mole') this.mine(a, this.workers.get(a.id)!)
-        else this.patrol.delete(a.id)
-      }
+      this.followPatrol(a)
       if (a.kind === 'Mole') {
         if (
-          !path?.length &&
+          !this.patrol.has(a.id) &&
           this.tick % (hz * 3) === 0 &&
           gap(a, { ...this.workers.get(a.id)!, size: 1 }) > 0
         )
@@ -1026,6 +1028,8 @@ export class Game {
             : 0
         this.hurt(p, target, b.dmg * (1 - 0.05 * crowd) * (a.kind === 'Tower' ? aura(a) : 1))
         this.shots.push({ a: mid(a), b: mid(target), hunt: false, t, speed: 20 })
+        if (a.kind === 'Sellsword' && !this.patrol.has(a.id))
+          a.facing = { x: mid(target).x - origin.x, y: mid(target).y - origin.y }
         this.fire.set(a.id, a.level >= (a.kind === 'Tower' ? 13 : 10) ? 0.2 : 1)
       }
     }
@@ -1062,7 +1066,15 @@ export class Game {
       const u = this.units.find((a) => a.id === id)
       return seen(u && structure(u) ? u : at)
     }
-    const units = this.units.filter((u) => this.visible(p, u, sight)).map((a) => {
+    const units = this.units.filter((u) => this.visible(p, u, sight)).map((u) => {
+      const { cast } = u
+      // An enemy's cast shows, but never whom it targets, nor a spot out of sight.
+      const a = !cast || hunter(u) === p.hunter ? u : {
+        ...u,
+        cast: seen({ x: cast.x ?? -1, y: cast.y ?? -1 })
+          ? { ...cast, target: undefined }
+          : { key: cast.key, start: cast.start, end: cast.end },
+      }
       const owner = this.players[a.owner]
       if (hunter(a)) {
         const delay = 1.5 / (1 + owner.bonus('Bracers') / 100)
@@ -1079,7 +1091,7 @@ export class Game {
       }
       if (a.kind === 'Gnome' || a.kind === 'Spirit')
         return { ...a, armor: 0, moveSpeed: this.moveSpeed(owner), regenRate: this.t - a.hit > 5 ? 1 : 0 }
-      if (a.kind === 'Cart') return { ...a, armor: 0, moveSpeed: hz / 4 }
+      if (a.kind === 'Cart') return { ...a, armor: 0, moveSpeed: ownedSpeed.Cart }
       if (a.kind === 'Barrier') return { ...a, armor: 0 }
       const tier = stat(a)
       const boost = a.surge > this.t ? 1.5 : 1
@@ -1088,10 +1100,10 @@ export class Game {
         const mine = this.workers.get(a.id)
         const mining = mine && gap(a, { ...mine, size: 1 }) === 0
         const rich = mine && this.w.rows[mine.y][mine.x] === '$'
-        return { ...a, armor: 0, moveSpeed: hz / 6, incomeRate: mining ? tier.rate * aura * (rich ? 2 : 1) : 0 }
+        return { ...a, armor: 0, moveSpeed: ownedSpeed[a.kind], incomeRate: mining ? tier.rate * aura * (rich ? 2 : 1) : 0 }
       }
       if (a.kind === 'Sellsword') {
-        return { ...a, armor: 0, moveSpeed: hz / 6, attackDamage: tier.dmg, attackRate: boost / (a.level >= 10 ? 0.2 : 1) }
+        return { ...a, armor: 0, moveSpeed: ownedSpeed[a.kind], attackDamage: tier.dmg, attackRate: boost / (a.level >= 10 ? 0.2 : 1) }
       }
       if (structure(a)) {
         const mintCrowd = a.kind === 'Mint' ? this.units.filter((v) => v.kind === 'Mint' && v.owner !== a.owner && distance(mid(v), mid(a)) <= 12).length : 0
@@ -1169,6 +1181,10 @@ export class Game {
       refused: p.refused,
       stats: this.players.map((q) => ({
         name: q.id ? q.unit.kind + ' ' + q.id : TEXT.game.fiend,
+        role: q.unit.kind,
+        look: q.unit.look,
+        waiting: q.waiting || !!q.respawn,
+        left: q.left,
         death: q.death,
         earned: this.winner ? q.earned : 0,
         damage: this.winner ? q.damage : 0,

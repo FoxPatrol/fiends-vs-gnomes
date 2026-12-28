@@ -14,6 +14,7 @@ import {
 } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
 import type { World, Snapshot, Command } from '../shared/model.ts'
+import { MAX_GROUP } from './consts.ts'
 
 export interface Peer {
   guest?: boolean
@@ -63,11 +64,20 @@ const allowed = new Set([
   'cart',
   'revive',
 ])
+const groupActions = new Set(['sell', 'upgrade', 'mine', 'send', 'cart'])
 export function order(msg: Packet): Command | undefined {
   if (typeof msg.action !== 'string' || !allowed.has(msg.action)) return
   if (msg.key !== undefined && (typeof msg.key !== 'string' || msg.key.length > 32)) return
   for (const key of ['id', 'tier', 'x', 'y'])
     if (msg[key] !== undefined && !Number.isSafeInteger(msg[key])) return
+  if (
+    msg.ids !== undefined &&
+    (!groupActions.has(msg.action) ||
+      !Array.isArray(msg.ids) ||
+      msg.ids.length > MAX_GROUP ||
+      !msg.ids.every(Number.isSafeInteger))
+  )
+    return
   return msg as Command
 }
 function clean(v: unknown, max: number) {
@@ -166,6 +176,7 @@ export class Rooms {
       const player = game.players[s.slot!]
       if (player.bot) player.order = undefined
       player.bot = false
+      player.left = false
     }
     this.broadcast(room)
     peer.send({ type: 'history', lines: game ? s.history : room.lobby })
@@ -339,6 +350,7 @@ export class Rooms {
   bot(room: Room, seat: Seat) {
     const player = room.game!.players[seat.slot!]
     player.bot = true
+    player.left = true
     player.order = undefined
     player.nextThink = 0
     if (player.riding) room.game!.command(player, { action: 'cart', id: player.riding, key: 'exit' })

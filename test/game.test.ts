@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { Grid, loadMap } from '../src/sim/map.ts'
-import { hz, spirits, start } from '../src/shared/balance.ts'
+import { buildings, hz, spirits, start } from '../src/shared/balance.ts'
 import { mid, overlaps, distance, type Point } from '../src/shared/model.ts'
 const worlds = [0, 1, 2].map(loadMap)
 const defaults = { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }
@@ -43,6 +43,24 @@ test('Every marked gate seals its plot for a two-tile hunter and leaves a back d
       }
     }
   }
+})
+test('A group upgrade starts only the own Walls, each once, and charges each once', () => {
+  const { g, p, site, build, run } = fixture(false, 2)
+  const q = g.players[2]
+  Object.assign(q.unit, q.plot.stand)
+  p.gold = 1000
+  q.gold = 1000
+  const own = [build('Wall', site.gate), build('Wall', site.towers[0])]
+  g.command(q, { action: 'build', key: 'Wall', ...q.plot.gate })
+  const foreign = g.own(q, 'Wall').at(-1)!
+  run(10)
+  const cost = buildings.Wall[own[0].level].g
+  const before = p.gold
+  g.command(p, { action: 'upgrade', ids: [own[0].id, own[1].id, foreign.id, own[0].id] })
+  assert.ok(own[0].finish > 0)
+  assert.ok(own[1].finish > 0)
+  assert.equal(foreign.finish, 0)
+  assert.equal(p.gold, before - 2 * cost)
 })
 test('Costs, prerequisites, delayed upgrades, income, refunds and Mint cache', () => {
   const { g, p, r, site, build, run } = fixture()
@@ -227,7 +245,7 @@ test('Seeded headless matches reach both outcomes', () => {
   for (const [map, gnomes, seed] of [
     [0, 1, 10],
     [0, 3, 10],
-    [0, 3, 17],
+    [0, 3, 128],
     [1, 4, 10],
     [2, 6, 10],
     [0, 2, 4712],
@@ -277,6 +295,7 @@ test('Ward protects for six seconds, Surge multiplies income, Barrier expires', 
   run(5)
   p.spells = ['Ward', 'Surge', 'Barrier']
   g.command(p, { action: 'spell', key: 'Ward', id: h.id })
+  run(1)
   g.hurt(r, h, 50)
   assert.equal(h.hp, h.max)
   g.command(p, { action: 'spell', key: 'Surge', id: h.id })
@@ -285,7 +304,7 @@ test('Ward protects for six seconds, Surge multiplies income, Barrier expires', 
   run(1)
   assert.equal(p.income, 1.5)
   assert.equal(g.own(p, 'Barrier').length, 1)
-  run(5)
+  run(6)
   assert.equal(g.own(p, 'Barrier').length, 0)
   assert.equal(p.income, 1)
   g.hurt(r, h, 5)

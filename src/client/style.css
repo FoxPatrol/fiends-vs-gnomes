@@ -189,13 +189,20 @@ label,
   background: radial-gradient(circle at 85% 40%, #843a32, #2d1f24 68%);
   border-color: #724b47;
 }
-.portrait {
+.portrait,
+.role .logo {
   position: absolute;
   bottom: 0;
   right: -5%;
   width: 55%;
   z-index: -1;
   pointer-events: none;
+}
+/* The whole hat fits the card. */
+.role .logo {
+  right: 0;
+  width: auto;
+  height: 100%;
 }
 .role:before {
   content: '';
@@ -385,37 +392,285 @@ td:first-child {
   box-shadow: 0 6px 22px #0005;
   border-radius: 6px;
 }
+/* The top bar is three fixed-size wooden boards. Their sizes never change with game state, so nothing reflows. */
 #hud #top {
+  position: absolute;
   inset: 0 0 auto;
-  display: flex;
-  gap: clamp(13px, 2vw, 45px);
-  align-items: center;
-  padding: 8px var(--pad);
-  border-width: 0 0 1px;
-  border-radius: 0;
+  height: 74px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
   font-variant-numeric: tabular-nums;
+  border-radius: 0;
+}
+#top .board {
+  position: absolute;
+  top: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  border: 3px solid #3a2416;
+  border-top: 0;
+  box-shadow: inset 0 -4px 0 #0003, inset 0 0 0 2px #c08a4e66, 0 6px 14px #0008;
+  background: repeating-linear-gradient(#0000 0 17px, #3a2416 17px 19px),
+    repeating-linear-gradient(91deg, #8a5a34 0 90px, #7d502e 90px 210px, #93623a 210px 300px);
+}
+#top .resources {
+  left: 14px;
+  width: 432px;
+  height: 50px;
+  gap: 8px;
+  padding: 0 9px;
+}
+#top .cell {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 6px;
+  background: #1d130ce0;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#top .cell b {
+  flex: 1;
+  font-size: 17px;
+}
+#top .cell em {
+  font-size: 11px;
+  font-style: normal;
+  color: #d8c3a0;
+}
+#top .cell .coin {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  flex: none;
+}
+#top .gold-cell {
+  width: 154px;
+}
+#top .crystal-cell {
+  width: 152px;
+}
+#top .mole-cell {
+  width: 86px;
+}
+#top .wide {
+  width: 200px;
+}
+#top .gold-cell b {
+  color: #ffd27c;
+}
+#top .crystal-cell b {
+  color: #8fd3ff;
+}
+#top .mole-cell b {
+  color: #ebeee9;
+  font-size: 16px;
+}
+#top .mole-cell i {
+  font-style: normal;
+  font-weight: 400;
+  color: #b9a88c;
+  font-size: 0.8em;
+}
+#top .role-tag {
+  color: var(--sand);
+}
+#top .players {
+  left: 50%;
+  transform: translateX(-50%);
+  width: 674px;
+  height: 74px;
+  padding: 0 12px;
+  gap: 12px;
+  justify-content: center;
+}
+#top .half {
+  width: 210px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: flex-start;
+}
+#top .left {
+  justify-content: flex-end;
+}
+#top .medal {
+  position: relative;
+  margin-right: auto;
+  width: 66px;
+  height: 66px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #4a1626;
+  border: 4px solid #e0ab56;
+  outline: 3px solid #3a2416;
+  overflow: hidden;
+  box-shadow: 0 0 16px #ff5a3c99;
+}
+#top .medal.me {
+  outline-color: #fff3cf;
+}
+#top .medal .portrait {
+  position: static;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin-top: 4px;
+}
+#top .asleep {
+  box-shadow: none;
+  border-color: #77706a;
+  background: #23262b;
+}
+#top .asleep .portrait {
+  filter: grayscale(0.9) brightness(0.5);
+}
+#top .face {
+  position: relative;
+  width: 43px;
+  height: 50px;
+  flex: none;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 2px solid #2a190e;
+  border-bottom: 5px solid var(--c);
+  background: linear-gradient(color-mix(in srgb, var(--c) 38%, #160e09), color-mix(in srgb, var(--c) 62%, #160e09));
+}
+#top .logo {
+  position: absolute;
+  width: 47px;
+  height: 47px;
+  left: -4px;
+  top: -2px;
+}
+#top .face.me {
+  outline: 3px solid #fff3cf;
+}
+#top .waiting,
+#top .left-game {
+  background: #1b1512;
+}
+#top .waiting .logo,
+#top .left-game .logo,
+#top .left-game .portrait {
+  filter: grayscale(0.9) brightness(0.45);
+}
+#top .left-game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(49deg, #0000 45%, #e2574c 45% 55%, #0000 55%),
+    linear-gradient(-49deg, #0000 45%, #e2574c 45% 55%, #0000 55%);
+}
+#top .clock {
+  position: relative;
+  width: 200px;
+  height: 58px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #1d130cee;
+}
+#top .clock small {
+  display: block;
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #c9b88f;
+  white-space: nowrap;
+}
+#top .clock b {
+  display: block;
+  font: 700 29px/31px 'Segoe UI', system-ui, sans-serif;
+  color: var(--sand);
+}
+#top .clock.urgent b {
+  color: #ff8a5c;
+}
+#top .drain {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: #ff7a4d;
+}
+#top .clock button {
+  width: 32px;
+  height: 28px;
+  font-size: 14px;
+  bottom: 9px;
+  position: absolute;
+}
+#top .clock button:first-of-type {
+  left: 7px;
+}
+#top .clock button:last-of-type {
+  right: 7px;
+}
+#top .options {
+  right: 14px;
+  width: 144px;
+  height: 50px;
+  gap: 6px;
+  padding: 0 9px;
+  justify-content: flex-end;
+}
+#top button {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  background: linear-gradient(#e0ab56, #b27a30);
+  border: 2px solid #3a2416;
+  border-radius: 4px;
+  color: #2a190e;
+  position: relative;
+  flex: none;
+}
+#top button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+#top .dot {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: #d8433f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 17px;
+  text-align: center;
 }
 strong {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 19px;
 }
-.tools {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}
-#top button,
 #objective button {
   padding: 5px 12px;
   min-width: 35px;
   color: var(--gold);
-}
-.money {
-  color: #ffd27c;
-}
-.crystal {
-  color: #80cdff;
 }
 .coin {
   width: 1.3em;
@@ -436,7 +691,7 @@ em {
 }
 #objective,
 #notice {
-  top: 68px;
+  top: 88px;
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 14px;
@@ -444,7 +699,7 @@ em {
   max-width: 95vw;
 }
 #hud #notice {
-  top: 130px;
+  top: 140px;
   color: #ffcb90;
   pointer-events: none;
   border-color: #976546;
@@ -516,6 +771,23 @@ em {
 #inspect dt { color: #97afb5; }
 #inspect dd { margin: 0; text-align: right; }
 #inspect > button { width: 100%; margin-top: 5px; }
+#inspect .absent { visibility: hidden; }
+/* Fixed height: the panel keeps its size while units join, die or are removed. */
+.group {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 46px;
+  gap: 4px;
+  height: 196px;
+  margin: 10px 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  font-variant-numeric: tabular-nums;
+}
+.group button { position: relative; padding: 0; overflow: hidden; }
+.group img { width: 38px; height: 38px; object-fit: contain; }
+.group small { position: absolute; top: 1px; right: 3px; margin: 0; }
+.group .hp { position: absolute; inset: auto 0 0; margin: 0; width: 100%; height: 4px; }
 .inspect-items {
   border-top: 1px solid #45565e;
   padding-top: 9px;
@@ -564,7 +836,15 @@ em {
 #deck .avatar[aria-pressed='false'] {
   filter: saturate(0.4) brightness(0.7);
 }
-.avatar svg {
+.avatar .logo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  height: 100%;
+  object-fit: contain;
+}
+.avatar svg,
+.avatar .logo {
   width: 100%;
   right: 0;
 }
@@ -687,13 +967,9 @@ small {
     min-width: 110px;
     padding: 0 4px;
   }
-  #top strong {
-    display: none;
-  }
 }
 @media (max-width: 980px) {
-  #deck .avatar,
-  #top span:nth-of-type(2) {
+  #deck .avatar {
     display: none;
   }
   #deck {
@@ -772,9 +1048,6 @@ dialog .row + .row {
   max-width: 198px;
   color: #bccfd9;
 }
-#top .role-tag {
-  color: var(--sand);
-}
 @media (max-height: 800px) {
   #setup {
     padding: 16px 0;
@@ -792,9 +1065,6 @@ dialog .row + .row {
   }
 }
 @media (max-width: 1110px) {
-  #hud #top {
-    gap: 12px;
-  }
   #deck .ability-note {
     display: none;
   }
@@ -817,4 +1087,40 @@ dialog .row + .row {
 }
 dialog {
   overflow-wrap: anywhere;
+}
+/* Narrow screens zoom the top bar boards. These come last so they win. */
+@media (max-width: 1583px) {
+  #top .board {
+    zoom: 0.85;
+  }
+}
+@media (max-width: 1346px) {
+  #top .board {
+    zoom: 0.72;
+  }
+}
+@media (max-width: 1140px) {
+  #top .cell em {
+    display: none;
+  }
+  #top .resources {
+    width: 344px;
+  }
+  #top .gold-cell {
+    width: 108px;
+  }
+  #top .crystal-cell {
+    width: 102px;
+  }
+  #top .mole-cell {
+    width: 94px;
+  }
+  #top .wide {
+    width: 156px;
+  }
+}
+@media (max-width: 1014px) {
+  #top .board {
+    zoom: 0.6;
+  }
 }

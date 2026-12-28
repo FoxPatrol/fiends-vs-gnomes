@@ -18,6 +18,8 @@ All numbers live in [balance.md](balance.md). This document describes rules.
 
 One Fiend hunts a handful of fragile Gnomes. Gnomes build walls, towers and an economy. The Fiend grows too, because **every point of damage it does to a building pays it 1 gold**. Each match is a race between the two economies, up ladders that double at every step.
 
+**Story.** The Fiend crawled out of the Pit to feed on Gnome souls. When a Gnome dies, the Pit pulls at the soul. Some hold on to the crystal and rise as **Spirits**, to guard their kin. Others give in, and the Pit turns them into **Hounds** that hunt for the Fiend.
+
 ## 2. Match basics
 
 | Rule | Value |
@@ -136,12 +138,14 @@ Stand next to a damaged building to repair it. The source file does not show its
 
 At the start each Gnome picks **one support and one movement ability**, once per match.
 
+Every active spell, on both sides, takes at least a one-second cast. Only stealth (Veil, Prowl, Silent Claws) is instant. While aiming, the player sees the range, the area it will hit and the targets in reach. A cast that ends without a valid target or free ground does not start its cooldown.
+
 | Support | Effect |
 |---|---|
 | Snare | After a one-second cast, send a dodgeable projectile to a targeted area and stun the Fiend if hit |
 | Surge | After a one-second cast, one building works 50% faster for a few seconds |
-| Barrier | A temporary obstacle that blocks ground units |
-| Ward | One building becomes invulnerable for a few seconds |
+| Barrier | After a one-second cast, a temporary obstacle that blocks ground units |
+| Ward | After a one-second cast, one building becomes invulnerable for a few seconds |
 
 | Movement | Effect |
 |---|---|
@@ -149,7 +153,7 @@ At the start each Gnome picks **one support and one movement ability**, once per
 | Long Blink | Long teleport that ignores fog |
 | Fleet (passive) | Always 50% faster |
 | Veil | Invisible, faster and able to pass through units |
-| Rally | Teleport to an ally |
+| Rally | After a three-second cast, teleport to where the ally stands |
 
 ## 5. The Fiend
 
@@ -190,7 +194,7 @@ The Fiend and the Hounds buy the same lines at the same prices. **Claw** is worn
 | **Recall** | Channel a teleport to the Pit for one second. Long cooldown. |
 | **Prowl** | Invisible and a third faster, passes through units. Attacking ends it. |
 | **Silent Claws** | Attack while invisible. 3 uses per match. |
-| **Scan** | Reveal an area. Comes with the better boots. |
+| **Scan** | After a one-second cast, reveal an area anywhere on the map. Comes with the better boots. |
 | **Spell immunity** (passive) | After an enemy spell hits, immune to further spells for a while. |
 | **Pack speed** (passive) | Allied hunters nearby move faster. |
 
@@ -201,7 +205,7 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 | | **Spirit** (helps Gnomes) | **Hound** (helps Fiend) |
 |---|---|---|
 | How many | Any | At most **3**, each with his own look |
-| Health | Very low | Less than the Fiend |
+| Health and speed | Same as a Gnome | Less than the Fiend |
 | Economy | None | Earns and buys like the Fiend, can be sent gold and crystal, has Recall |
 
 | Spirit ability | Effect |
@@ -209,7 +213,7 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 | Hex | After a one-second targeted cast, the enemy attacks 50% slower for 6 s |
 | Veil | Invisible, faster, passes through units |
 | Surge | After a one-second targeted cast, one building works 50% faster |
-| Haste | The Spirit moves faster |
+| Haste | After a one-second cast, the Spirit moves faster |
 | Auras (passive) | Nearby towers hit 10% harder, nearby Moles mine 10% faster |
 
 ## 7. Controls and screen
@@ -217,12 +221,15 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 | Input | Action |
 |---|---|
 | Right click | Move, attack, repair, mine (depends on what is clicked) |
-| Left click | Select |
+| Left click | Select, units before buildings; click again for the next one in the same place |
+| Double click | Select all your units or buildings of that type (Moles: of that level) |
+| Hold left and drag | Select all your units and buildings in the box. In the panel, left click a logo to keep only that one, right click to remove it |
 | B, then a key | Build menu (Gnome) |
 | U / X | Upgrade / sell selected building |
 | Q W E R | Abilities |
 | B | Open or close the shop (Fiend) |
 | Space | Turn camera follow on or off |
+| Left click a player's logo in the top bar | Camera follows that player, only while you can see them |
 | Edge of screen, arrows | Pan camera |
 | Alt + click | Ping for allies |
 | Enter | Team chat |

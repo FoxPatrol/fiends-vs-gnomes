@@ -13,7 +13,7 @@ import {
 } from './consts.ts'
 
 // Files are named cue.ext or cue_NN.ext; the _NN suffix makes a variant of the same cue
-const urls = import.meta.glob(['./sounds/*.{mp3,wav}', '!./sounds/strike.mp3', '!./sounds/gate.mp3', '!./sounds/horn.mp3', '!./sounds/alarm_01.wav'], {
+const urls = import.meta.glob('./sounds/*.{mp3,wav}', {
   eager: true,
   query: '?url',
   import: 'default',

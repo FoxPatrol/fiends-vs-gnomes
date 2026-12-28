@@ -31,7 +31,7 @@ The browser draws each match from the latest snapshot the server sends. `Board` 
 ### Frame order in `draw`
 
 1. Positions: each unit eases toward `motion` (if set) or its tile centre, at rate `1 - exp(-delta * 15 * speed)`. The position snaps when the gap is over 3 tiles or when `speed` is 0. Carts jump on a 0.45 s arc instead.
-2. Camera: an orthographic camera at a fixed tilt. Follow mode (`Board.follow`) tracks the player's own unit, or its cart. Arrow keys pan, and `cam` is clamped to the map.
+2. Camera: an orthographic camera at a fixed tilt. Follow mode (`Board.follow`, a player's id) tracks your own unit or its cart, or another player's unit while the snapshot holds it. Arrow keys pan, and `cam` is clamped to the map.
 3. 3D units: the Fiend goes to `Fiend.update` when its model has loaded. Other units go to `Models.update`. If that returns false, because the asset is missing, the primitive from `parts()` goes into the shared `Batch`.
 4. `Models.finish` removes actors that were not drawn this frame and rebuilds the loot models.
 5. `renderer.render`, then the overlay canvas: clear, floor (2D fallback only), fog, rings, previews, placement grid, unit bars and labels, shots, impact rings, floating text, minimap.
@@ -55,7 +55,7 @@ The browser draws each match from the latest snapshot the server sends. `Board` 
 | Feedback | Snapshot field | Where it is drawn |
 |---|---|---|
 | Facing | `Entity.facing`, else last move direction, else shot direction | `Models.update` and `Fiend.update`. `turn.ts::turn` eases the body there the short way round, at `TURN_RATE` in game time. A unit just come into view snaps. Idle finishes the last turn and keeps it. |
-| Walking | Position change over 0.006 tiles with `Snapshot.speed > 0`; Walk holds for 0.14 s. The Fiend's clip rate is `Entity.moveSpeed / FIEND_STRIDE` | `Models.update`, `Fiend.update` |
+| Walking | Position change over 0.006 tiles with `Snapshot.speed > 0`. Movement holds for 0.14 s. The Spirit uses `Glide` and returns to `Idle` when stopped. The Fiend's clip rate is `Entity.moveSpeed / FIEND_STRIDE` | `Models.update`, `Fiend.update` |
 | Attacking | `Snapshot.shots` (`fiend` flag for the Fiend, unit centre as origin for others) | `Hit` or `Fire` clip. The Fiend uses `HitRight` with one Claw and switches hands otherwise. A Tower has no clip: code moves its crystal (`RECOIL`), 2.1x faster at level 13. |
 | Repairing | `Entity.repairing` | `Build` clip |
 | Casting | `Entity.cast` | Any clip named like cast, spell or channel. `Cast` is stretched to last exactly as long as the cast. |
@@ -70,7 +70,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 ### Overhead bars, labels and floating text
 
-- Each unit has a health bar and a label. Labels show countdowns, `Stunned`, `Hexed`, `Haste`, `Warded`, `Surge`, stealth names, `Removing` and `Upgrading`.
+- Each unit has a health bar and a label. Labels show countdowns, `Stunned`, `Hexed`, `Haste`, `Warded`, `Surge`, stealth names, `Removing` and `Upgrading`. The Gnome's cap and Spirit's hat use the seat color from `GNOME_COLORS` on their `Team` material. The living Gnome's label also uses that color. The health bar keeps its own color.
 - Timed effects get a bar for each key in the `bars` list: stun, hidden, ward, surge, hex, haste, cast, build and ready. A bar shrinks from its start time to its end time and shows the seconds left. The start is `stealthStart` when the sim sets it. Otherwise it is a fixed guess (for example `stun - 4`), see Gotchas.
 - A Mint with `incomePenalty` shows a `-N% income` line under its bar.
 - `damageText` draws building damage from `Snapshot.hits`, stacked upward. It also draws `Snapshot.events` with kinds `damage`, `heal`, `buy`, `sell` and `bounty`. Both last 1.8 s. Their age uses the wall clock (`performance.now()`), so they keep moving while the game is paused.
@@ -79,8 +79,8 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 - A shot is a dot that moves from `a` to `b` at `shot.speed` tiles per second. Spell shots are purple and larger. Hunter shots are red.
 - When a shot arrives, a ring grows at the target for 320 ms. Its size is fixed and does not use the spell's radius.
-- A cast draws a pulsing ring around the caster, three orbiting dots (orange for Recall, purple for others), and a dashed line to `cast.x` and `cast.y` when they are set.
-- `Board.preview` (range and radius, set from the HUD) draws a range ring around the caster and an area on the cursor. The area turns red when the cursor is out of range. The Blink marker also turns red on fogged ground, using `sees` and `Snapshot.sight`, the same rule `Game.command` enforces.
+- A cast draws a pulsing ring around the caster, three orbiting dots (orange for Recall, purple for others), and a dashed line to its spot or its target. `cast.radius` (Snare, Scan) fills the area it will hit, Barrier shows its footprint, and Surge, Ward and Rally ring the target. A flying Snare keeps its area on the ground until it lands.
+- `Board.preview` (target, range and radius, set from the HUD) draws a range ring around the caster, on the board and on the minimap, because Rally reaches past the screen. A spell on ground shows its area at the tile it will hit, red when out of range. A spell on a unit or building rings every valid target in range, and the one `Board.aimed` picks at the cursor in yellow; with none there, the cursor marker is red. The Blink marker also turns red on fogged ground, using `sees` and `Snapshot.sight`, the same rule `Game.command` enforces.
 - The Jump preview checks `jump.range`, the terrain characters `.`, `D` and `S`, and unit overlap. It mirrors `transport.ts`.
 
 ### Terrain, ramps and fog
@@ -93,7 +93,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 ### Picking and camera
 
-- `pick` tests a screen box around each unit and returns the unit whose footprint is furthest toward the camera. The box top uses `models.top(id)`, the model's height in tiles, with a minimum per kind.
+- `under` tests a screen box around each unit and returns every hit, the footprint furthest toward the camera first. Which one a click selects is in [client-ui.md](client-ui.md). The box top uses `models.top(id)`, the model's height in tiles, with a minimum per kind.
 - `point` returns the ground point under a screen position.
 - Zoom changes multiplicatively on the wheel. `main.ts` clamps it from 10 to 65, and it starts between 21 and 34, based on window width.
 
@@ -148,14 +148,13 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 Suspected bugs (found by reading the code, not reproduced):
 
-- **Fiend click box is too short.** `pick` uses `models.top(id)`, which returns 0 for the Fiend because `Models` never holds it. The overhead bar uses a fixed 1.42 for the Fiend instead (`board.ts`, `draw`). The clickable area and the drawn model do not match.
+- **Fiend click box is too short.** `under` uses `models.top(id)`, which returns 0 for the Fiend because `Models` never holds it. The overhead bar uses a fixed 1.42 for the Fiend instead (`board.ts`, `draw`). The clickable area and the drawn model do not match.
 - **Fiend swing can replay.** `Fiend.update` resets `lastHit` to -1 on reset, so a Fiend shot still in the snapshot plays `Hit` again. `Models` avoids this by setting `lastShot` at spawn. Possibly a bug; needs a playtest.
 - **Sight clip cache uses the floored position as its key** (`board.ts`, `draw`). A second observer in the same tile reuses the first observer's clip list, so the clip can be off by up to one tile.
 
 Gaps against AGENTS.md feedback rules:
 
 - **Interrupted casts have no cue.** The sim clears a cast when the unit is stunned (`game.ts`, `step`), and it clears a finished cast in the same block. Neither path sends a generic completion or interruption event. Spell-specific text such as `Hexed` is the only signal. The Board shows the cast bar until `cast.end` or until the cast is gone, so it cannot tell an interrupted cast from a completed one.
-- **Travelling spell areas are not previewed.** The impact ring has a fixed size, so the spell's radius is not shown during its flight.
 - **Fiend has no team tint.** Its team colour appears only in the 2D overlay.
 - **Floating income numbers are missing.** plan.md describes them, and no event kind carries income.
 

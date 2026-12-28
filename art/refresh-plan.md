@@ -116,6 +116,6 @@ Put these in each task:
 - `npm run check`, `npm test`, `npm run test:browser` pass. The `Game.view` change also has a unit test for who receives `fiendItems`.
 - Frame time in a crowded base is no worse than before the change.
 
-## Redraw the drafts
+## The drafts
 
-`node tools/refresh-drafts.mjs` rewrites everything in `art/refresh/`: the sheets, and and one GLB per item, building and unit. Each GLB has a node per form, at that form's last level, so every part is in it. The Mole has a node per level. The shapes are in `tools/refresh-models.mjs`. The GLBs are plain studies for tracing the silhouette. They have no `Team` slots, rank nodes or clips. The Fiend in the sheets is the finished model with its armour removed by colour, not a new model.
+The sheets in `art/refresh/` are finished pictures. The scripts that drew them used the old models and were removed on 2026-12-28; git history has them.

@@ -8,6 +8,7 @@ import { loadMap } from '../sim/map.ts'
 import { hz, maps, mobility, support, start } from '../shared/balance.ts'
 import type { Command, Config } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
+import { GROUP_COST } from './consts.ts'
 
 const worlds = maps.map((_, i) => loadMap(i))
 const dev = process.argv.includes('--dev')
@@ -159,6 +160,7 @@ ws.on('connection', (client, req) => {
       return
     }
     if (!msg || typeof msg.action !== 'string') return
+    if (Array.isArray(msg.ids)) budget -= msg.ids.length / GROUP_COST
     if (shared) {
       if (msg.action === 'heartbeat') return send({ type: 'heartbeat' })
       return rooms.receive(peer, msg, now)

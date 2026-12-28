@@ -5,23 +5,33 @@ export const start = 40,
 export const rebuildDelay = 1
 export const support = ['Snare', 'Surge', 'Barrier', 'Ward']
 export const mobility = ['Blink', 'Long Blink', 'Fleet', 'Veil', 'Rally']
-export const spells: Record<string, [number, string]> = {
-  Hex: [60, 'Target a visible enemy within 6 tiles. Cast for 1s to halve attack speed for 6s.'],
-  Haste: [45, 'Gain 50% movement speed for 10s.'],
-  Snare: [45, 'Cast for 1s to launch a dodgeable projectile at a point within 6 tiles. Stuns enemies in the impact area for 4s.'],
-  Surge: [50, 'Cast for 1s on a building within 10 tiles to boost income or fire rate by 50% for 4s.'],
-  Ward: [45, 'Protect a building within 6 tiles for 6s.'],
-  Barrier: [50, 'Place a temporary wall within 6 tiles for 6s.'],
-  Blink: [20, 'Cast for 1s to teleport up to 8 tiles, to ground you can see.'],
-  'Long Blink': [60, 'Cast for 1s to teleport anywhere on the map.'],
-  Fleet: [0, 'Passive · Move 50% faster.'],
-  Veil: [35, 'Turn invisible and move 50% faster for 10s.'],
-  Rally: [60, 'Jump to a friendly Gnome within 40 tiles.'],
-  Recall: [180, 'Channel a return to the Pit to heal and trade.'],
-  Prowl: [60, 'Hide and gain speed for 10s. Attacking ends Prowl.'],
-  'Silent Claws': [30, 'Attack unseen for 15s. Three uses.'],
-  Scan: [30, 'Reveal a zone for 12s. Requires boots tier 8+.'],
+// Seconds and tiles. Cast 0 is instant. A target means the player aims it; aimed without a range reaches the whole map.
+export type Spell = {
+  cooldown: number
+  cast: number
+  target?: 'Fiend' | 'Gnome' | 'Building' | 'Ground'
+  range?: number
+  radius?: number
 }
+export const spells: Record<string, Spell> = {
+  Hex: { cooldown: 60, cast: 1, target: 'Fiend', range: 6 },
+  Haste: { cooldown: 45, cast: 1 },
+  Snare: { cooldown: 45, cast: 1, target: 'Ground', range: 6, radius: 2 },
+  Surge: { cooldown: 50, cast: 1, target: 'Building', range: 10 },
+  Ward: { cooldown: 45, cast: 1, target: 'Building', range: 6 },
+  Barrier: { cooldown: 50, cast: 1, target: 'Ground', range: 6 },
+  Blink: { cooldown: 20, cast: 1, target: 'Ground', range: 8 },
+  'Long Blink': { cooldown: 60, cast: 1, target: 'Ground' },
+  Fleet: { cooldown: 0, cast: 0 },
+  Veil: { cooldown: 35, cast: 0 },
+  Rally: { cooldown: 60, cast: 3, target: 'Gnome', range: 40 },
+  Recall: { cooldown: 180, cast: 1 },
+  Prowl: { cooldown: 60, cast: 0 },
+  'Silent Claws': { cooldown: 30, cast: 0 },
+  Scan: { cooldown: 30, cast: 1, target: 'Ground' },
+}
+// Scan by Boots level, from the first level that has it.
+export const scans = { boots: 8, radius: [13, 14, 15, 16, 19, 22, 25], cooldown: [30, 30, 30, 30, 25, 20, 15] }
 export type Tier = {
   g: number
   c: number
@@ -101,6 +111,7 @@ export const descriptions: Record<string, string> = {
 export const moles = [512, 1024, 2048, 4096, 20480, 81920, 262144, 1e6].map((g, i) =>
   tier(g, 8, 1, 0, { rate: [0.125, 0.25, 0.5, 1, 6, 36, 216, 1296][i] }),
 )
+export const moleCap = (granaries: number) => 15 + 5 * granaries
 export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 1e7].map((g, i) =>
   tier(g, i === 10 ? 200000 : 40 * 2 ** i, 1, [0, 0, 0, 16, 48, 112, 240, 10480, 41500, 2e6, 2.5e6][i], {
     dmg: [8, 16, 32, 64, 128, 400, 800, 40296, 160000, 524270, 1572810][i],
@@ -141,7 +152,11 @@ line('Cloak', [3], 's immunity', 1)
 
 // Tiles per second without boots. Prowl scales the whole speed by prowl / base.
 export const fiendSpeed = { base: 5.25, prowl: 7 }
-export const spirits = { unlock: 300, respawn: 60, maxHounds: 3, spiritHP: 25, houndHP: 350, aura: 3 }
+// Tiles per second for the units a Gnome owns.
+export const ownedSpeed: Record<string, number> = { Cart: 5, Mole: 10 / 3, Sellsword: 10 / 3 }
+// Health of a Gnome and of a Spirit, who shares all of a Gnome's base stats.
+export const gnomeHP = 10
+export const spirits = { unlock: 300, respawn: 60, maxHounds: 3, houndHP: 350, aura: 3 }
 export const carts = [
   { g: 1024, c: 0, hp: 100, seats: 5 },
   { g: 4096, c: 0, hp: 1000, seats: 10 },

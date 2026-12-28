@@ -18,6 +18,8 @@ export function boardCart(g: Game, cart: Entity, p: Player) {
   seats.push(p.id)
   p.riding = cart.id
   p.unit.motion = undefined
+  // Or the cast would finish the moment the rider leaves.
+  p.unit.cast = undefined
   p.order = undefined
   g.units = g.units.filter((u) => u !== p.unit)
   return true
@@ -66,8 +68,11 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: string, dest?: 
     if (n === cart.passengers.length) p.tell(TEXT.game.bringCart, g.t)
   }
   if (key === 'unload') disembark(g, cart)
-  if (key === 'stop') g.patrol.delete(cart.id)
-  if (key === 'drive' && dest) g.patrol.set(cart.id, g.grid.path(cart, { ...dest, size: 1 }).path)
+  if (key === 'stop') {
+    g.patrol.delete(cart.id)
+    cart.motion = undefined
+  }
+  if (key === 'drive' && dest) g.sendTo(cart, dest)
   if (key === 'jump' && dest) {
     if ((cart.jumpAt ?? 0) > g.t) return p.tell('Jump is recharging', g.t)
     if (
@@ -77,6 +82,8 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: string, dest?: 
     )
       return p.tell('Choose open ground within ' + jump.range + ' tiles', g.t)
     g.patrol.delete(cart.id)
+    cart.motion = undefined
+    cart.facing = { x: dest.x - cart.x, y: dest.y - cart.y }
     cart.x = dest.x
     cart.y = dest.y
     cart.jumpAt = g.t + jump.cooldown
@@ -84,12 +91,7 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: string, dest?: 
 }
 
 export function drive(g: Game, cart: Entity) {
-  const path = g.patrol.get(cart.id)
-  if (path?.length && g.canAdvance(cart, path[0], 4)) {
-    const next = path.shift()!
-    if (!g.grid.blockedStep(cart, next)) Object.assign(cart, next)
-    else g.patrol.delete(cart.id)
-  }
+  g.followPatrol(cart)
   for (const id of cart.passengers ?? []) {
     const u = g.players[id].unit
     u.x = cart.x

@@ -30,7 +30,7 @@ try {
     tilt = 0.824
   // The Gnome waits at his spawn, out of the Fiend's sight. An idle Fiend attacks any Gnome he sees.
   await b.waitForSelector('#objective:has-text("emerge")', { state: 'hidden', timeout: 55000 })
-  await b.waitForSelector('.money:has-text("100 gold")', { timeout: 80000 })
+  await b.waitForSelector('.gold-cell[title="100 gold"]', { timeout: 80000 })
   // Cinder Hollow. Under Veil (10 seconds), move from (56,48) to (60,55) just inside the Pit.
   await a.click('[data-act="spell:Veil"]')
   await a.mouse.click(683 + 4 * zoom, 321 + 7 * zoom * tilt, { button: 'right' })

@@ -1,6 +1,6 @@
 import './rooms.css'
 import { activate } from './sound.ts'
-import { maps, support, mobility, spells } from '../shared/balance.ts'
+import { maps, support, mobility } from '../shared/balance.ts'
 import { TEXT } from '../shared/text.ts'
 import {
   difficulties,
@@ -406,7 +406,7 @@ export class Multiplayer {
       b.setAttribute('aria-pressed', String(b.textContent === this.me.role))
     select('assist').value = this.me.support
     select('dash').value = this.me.mobility
-    for (const id of ['assist', 'dash']) select(id).title = spells[select(id).value][1]
+    for (const id of ['assist', 'dash']) select(id).title = TEXT.spells[select(id).value]
     const rows = el('players')
     rows.replaceChildren()
     for (const p of players) {

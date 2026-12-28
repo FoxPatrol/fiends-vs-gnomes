@@ -45,13 +45,14 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 
 | File | Tests | What it owns |
 |---|---|---|
-| `test/game.test.ts` | 25 | Simulation rules: gates and paths, Fiend speed, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
-| `test/improvements.test.ts` | 23 | Abilities and purchases on the hand-made arena: Snare, Blink and its fog rule, Recall, Spirit, Mint crowding, height and vision, damage and bounty events, straight-line motion |
-| `test/roles.test.ts` | 10 | Pre-5:00 death and revival, Spirit, Hound slots and looks, who sees his items, Burrow, carts, bot economy |
-| `test/rooms.test.ts` | 8 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, host migration, expiry, rematch, public guests |
+| `test/game.test.ts` | 26 | Simulation rules: gates and paths, Fiend speed, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
+| `test/improvements.test.ts` | 31 | Abilities and purchases on the hand-made arena: Snare, Blink and its fog rule, Recall, cast times, Rally, Scan, failed casts of every kind, what an enemy sees of a cast, Spirit, Mint crowding, height and vision, damage and bounty events, straight-line motion of players, Moles, Sellswords and Carts |
+| `test/roles.test.ts` | 12 | Pre-5:00 death and revival, Spirit, Hound slots and looks, top bar role stats, who sees his items, Burrow, carts, bot economy, mole cap |
+| `test/rooms.test.ts` | 10 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, leave stats, host migration, expiry, rematch, public guests |
 | `test/terrain.test.ts` | 3 | Client terrain: ramps, and the placement preview agreeing with the server, also right after a building is destroyed |
-| `test/models.test.ts` | 10 | Listed unit and building GLBs load, animate and are removed. Every level has a model file and shows its own mark, and a form change keeps the level pulse. Tower recoil, Shaft lift, and each Hound look with his items |
+| `test/models.test.ts` | 15 | Unit and building GLBs, level marks and pulses, tower recoil, Shaft lift, Hound equipment, Lantern Keeper seat color and idle, glide and cast poses |
 | `test/fiend.test.ts` | 8 | Fiend rig: walk, walk rate at his speed, swing at a gate, pause, return to idle. Worn items and the spikes and tail they cover, last seen items, stealth fade, which hand swings, cast length and restart |
+| `test/selection.test.ts` | 6 | Selection: units before buildings, cycling through what overlaps, double-click by type, box contents and order, spell targets behind other things |
 | `test/turn.test.ts` | 2 | Body turns: gradual, finished without a new direction, the short way round, still while paused |
 
 The total is 59 tests, all passing on 2026-12-27.
@@ -90,8 +91,8 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 
 | Script | npm script | What it covers |
 |---|---|---|
-| `tools/browser.mjs` | `test:browser` | Solo play: minimap seams, the follow toggle, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Claw purchase and sale, Recall) |
-| `tools/roles.mjs` | `test:browser` | Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
+| `tools/browser.mjs` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Claw purchase and sale, Recall) |
+| `tools/roles.mjs` | `test:browser` | The top bar keeping its size when a Gnome becomes a Spirit, Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
 | `tools/multi.mjs` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
 | `tools/duel.mjs` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Claw purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |
 
@@ -120,7 +121,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 | Path / symbol | Role |
 |---|---|
-| `test/*.test.ts` | The eight unit test files above |
+| `test/*.test.ts` | The nine unit test files above |
 | `tools/match.ts` | One traced bot match, printed every 20 game seconds |
 | `tools/browser.mjs`, `tools/roles.mjs` | Solo and role browser flows |
 | `tools/multi.mjs`, `tools/duel.mjs` | Multiplayer lobby and two-human duel |
@@ -129,7 +130,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 ## Invariants and contracts
 
-- Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests. So does a movement change: `Seeded headless matches reach both outcomes` needs one seed that Gnomes win, which is about 1 in 60 on map 0 with three Gnomes (2026-12-28).
+- Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests. So does a movement or balance change: `Seeded headless matches reach both outcomes` needs one seed that Gnomes win, which is about 1 in 250 on map 0 with two to four Gnomes (6 of 1518, 2026-12-28).
 - Tests import a few constants from `src/shared/balance.ts` (`hz`, `start`, `spirits`, `carts`, `jump`), but many assertions hold literal costs, income and damage. A tuning change can therefore break tests that are still logically right: update the expected number, not the rule.
 - The rooms tests use explicit millisecond clocks. Within one test, keep every `receive`, `disconnect` and `tick` on one clock. A call without `now` uses the real wall clock, and that makes every timer in the test look expired.
 - The model test and the Fiend test depend on names in the GLB files: the clips, the bones, and the `Rank`, `Helmet` and gear nodes listed in [maps-and-art.md](maps-and-art.md). Renaming them in Blender breaks the tests on purpose.
@@ -142,7 +143,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - **Trap: fixed screen positions.** The suites click fixed pixel positions, such as `page.mouse.click(683, 321)` in `tools/browser.mjs`. `tools/duel.mjs` also builds its clicks from a camera `zoom` and `tilt`. These assume a 1366 by 768 viewport, the Cinder Hollow layout and the current camera. A change to any of these moves the clicks.
 - **Trap: slow software WebGL.** On a machine without a GPU, `browser.mjs` can take a minute to reach its first building steps, and the hunt then breaks the later ones. Run it alone, or run a copy with `--disable-webgl` to check the flows without the 3D board.
 - **Trap: fixed sleeps.** `tools/browser.mjs` waits 4650, 2800 and 8100 ms with `wait(...)`. A slow machine can miss the state a step expects. Waiting for a visible state is more reliable.
-- **Trap: the sound count.** `tools/roles.mjs` asserts exactly 22 distinct mp3 or wav responses: 7 mp3 (build, bolt, spirit, magic, gold, cart, glade) and 15 wav (the pack without `alarm_01.wav`). The `import.meta.glob` in `src/client/sound.ts` excludes `strike.mp3`, `gate.mp3`, `horn.mp3` and `alarm_01.wav`, so those files are not counted. Adding or excluding a sound breaks this assertion.
+- **Trap: the sound count.** `tools/roles.mjs` asserts exactly 22 distinct mp3 or wav responses: 7 mp3 (build, bolt, spirit, magic, gold, cart, glade) and 15 wav (the pack). The `import.meta.glob` in `src/client/sound.ts` loads every file in `src/client/sounds/`. Adding or removing a sound breaks this assertion.
 - **Trap: model list is hand-kept.** The draw test in `test/models.test.ts` lists its kinds by hand, at level 1. Map pieces and loot (`boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine`, `ramp-beacon`) are not in it. A new building must be added to the list by hand, or it is not drawn in a test. This is a limitation.
 - **Trap: a hard-coded tick rate.** `tools/match.ts` uses the literal `20` in its loop limit and its output interval, not `hz`. If the tick rate changes, the trace runs for the wrong length.
 - **Trap: the TypeScript check skips the browser scripts.** `tsconfig.json` includes `tools/*.ts`, not `tools/*.mjs`. A typo in a browser script shows up only when the script runs against a server.

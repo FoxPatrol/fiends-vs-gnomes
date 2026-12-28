@@ -6,7 +6,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Models, UNIT_MODELS, modelName } from '../src/client/models.ts'
 import { wear } from '../src/client/gear.ts'
-import { FIEND_GEAR, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, SHAFT_LIFT } from '../src/client/consts.ts'
+import { FIEND_GEAR, GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, SHAFT_LIFT } from '../src/client/consts.ts'
 import { buildings, carts, gear, moles, spirits, swords } from '../src/shared/balance.ts'
 import { mid, type Entity, type Shot, type Snapshot, type World } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
@@ -96,6 +96,36 @@ test('every unit and building model draws, animates and is removed again', async
   assert.equal(scene.children.length, units.length)
   models.finish(s, new Set(), () => 0)
   assert.equal(scene.children.length, 0)
+  models.dispose()
+})
+
+test('Lantern Keeper wears the seat color, glides, raises the lantern and returns to idle', async () => {
+  const scene = new T.Scene(), models = new Models(scene)
+  const game = newGame(), s = game.view()
+  const spirit = { ...unitAt(s, 'Spirit', 1), owner: 2 }
+  await ensure(models, spirit)
+  draw(models, spirit, snap(s, 1), game.w)
+  const colors: string[] = []
+  scene.traverse((node) => {
+    if (node instanceof T.Mesh && node.material.name === 'Team') colors.push('#' + node.material.color.getHexString())
+  })
+  assert.deepEqual(colors, [GNOME_COLORS[spirit.owner - 1]])
+  const body = scene.getObjectByName('Float')!, handle = scene.getObjectByName('Handle')!
+  const height = (node: T.Object3D) => node.getWorldPosition(new T.Vector3()).y
+  const rest = height(handle)
+  const hover = height(body)
+  const upright = body.quaternion.clone()
+  draw(models, spirit, snap(s, 1.1), game.w)
+  assert.notEqual(height(body), hover)
+  spirit.x++
+  draw(models, spirit, snap(s, 1.2), game.w)
+  assert.ok(body.quaternion.angleTo(upright) > 0.2)
+  spirit.cast = { key: 'Hex', start: 1.3, end: 2.3 }
+  for (let frame = 0; frame < 10; frame++) draw(models, spirit, snap(s, 1.3 + frame * FRAME), game.w)
+  assert.ok(height(handle) > rest + 0.4)
+  spirit.cast = undefined
+  draw(models, spirit, snap(s, 2.4), game.w)
+  assert.ok(Math.abs(height(handle) - rest) < 0.05)
   models.dispose()
 })
 

@@ -15,6 +15,8 @@ export const SELLSWORD_SHOT_RANGE = 1
 export const MODEL_FILES: Record<string, string> = { 'pit-pillar': 'den-pillar' }
 // A Hound's look is an index into this list. Each body has a <name>-claws file with his worn items.
 export const HOUND_MODELS = ['hellhound', 'mastiff', 'two-heads']
+// Each Gnome's own color, by seat from 1. The logos in the top bar are drawn with these: tools/player-logos.mjs.
+export const GNOME_COLORS = ['#4bddab', '#5b8def', '#f2c83f', '#a873e8', '#f08a3c', '#f07fb4', '#e8ecec']
 // Levels before a worn item changes its look.
 export const LEVELS_PER_FORM = 6
 // Levels that share one model file. Kinds not listed have one file.
@@ -33,3 +35,20 @@ export const SHAFT_LIFT = 2.5
 // The tower's crystal after a shot: seconds, and tiles from rest at each.
 export const RECOIL_TIMES = [0, 0.083, 0.167, 0.292, 0.417]
 export const RECOIL_LIFTS = [0, 0.08, -0.05, 0.015, 0]
+// Head start seconds left at which the top bar clock turns orange
+export const URGENT_SECONDS = 10
+// From this value on, the top bar shortens numbers so they fit their box
+export const SHORT_FROM = 10_000
+// The same for per-second rates
+export const SHORT_RATE_FROM = 1_000
+// Digits a shortened number keeps, and a shortened rate
+export const SHORT_DIGITS = 3
+export const RATE_DIGITS = 2
+// Unread team chat messages above this show as 9+ on the top bar
+export const UNREAD_MAX = 9
+// Screen pixels a press must move before it counts as a box, and a click as a double-click's second
+export const DRAG_PIXELS = 6
+// Milliseconds between two clicks that make a double-click
+export const DOUBLE_CLICK_MS = 300
+// Screen pixels around the cursor in which an aimed spell still finds its target, for tiny units when zoomed out
+export const AIM_SLACK = 12

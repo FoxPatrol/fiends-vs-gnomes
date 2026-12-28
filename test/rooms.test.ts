@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Rooms, type Peer } from '../src/server/rooms.ts'
+import { Rooms, order, type Peer } from '../src/server/rooms.ts'
 import { loadMap } from '../src/sim/map.ts'
 import type { Snapshot } from '../src/shared/model.ts'
 import type { RoomInfo, ChatLine } from '../src/shared/rooms.ts'
@@ -61,6 +61,15 @@ function setup(fill = true, role = 'Gnome') {
     server.receive(peer, { action: 'resume', code, token: old.token })
   return { server, a, b, c, room, join, ready, launch, chat, resume }
 }
+test('Group orders take ids only for group actions, with safe integers and a size cap', () => {
+  assert.deepEqual(order({ action: 'mine', ids: [1, 2] }), { action: 'mine', ids: [1, 2] })
+  assert.equal(order({ action: 'give', ids: [1] }), undefined)
+  assert.equal(order({ action: 'mine', ids: 1 }), undefined)
+  assert.equal(order({ action: 'mine', ids: [1.5] }), undefined)
+  assert.equal(order({ action: 'mine', ids: new Array(201).fill(1) }), undefined)
+  assert.ok(order({ action: 'mine', ids: new Array(200).fill(1) }))
+})
+
 test('Lobby validates entries, restricts host actions, resets readiness and starts only with consent', () => {
   const { server, a, b, c, room, join, ready, launch } = setup(false)
   assert.match(a.info.code, /^[A-Z2-9]{6}$/)
@@ -193,14 +202,17 @@ test('60 second grace, host migration, bot takeover and exclusive reclaim preser
   server.disconnect(a, 1000)
   server.tick(60999)
   assert.equal(p.bot, false)
+  assert.equal(b.state.stats[a.state.me].left, false)
   assert.equal(b.info.host, a.info.you)
   server.tick(61000)
   assert.equal(p.bot, true)
+  assert.equal(b.state.stats[a.state.me].left, true)
   assert.equal(b.info.host, b.info.you)
   assert.ok(p.order)
   const gold = p.gold
   resume(c, a)
   assert.equal(p.bot, false)
+  assert.equal(c.state.stats[a.state.me].left, false)
   assert.equal(c.state.gold, gold)
   assert.equal(c.state.me, a.state.me)
   assert.equal(c.info.host, b.info.you)
@@ -214,6 +226,17 @@ test('60 second grace, host migration, bot takeover and exclusive reclaim preser
   const nope = new Client()
   resume(nope, other)
   assert.match(nope.error, /expired/)
+})
+test('Top bar stats mark only the Gnome who left, and filled seats are never left', () => {
+  const { server, a, b, join, ready, launch } = setup()
+  join(b, 'B', 'Fiend')
+  ready(b)
+  launch()
+  assert.ok(b.state.stats.every((s) => !s.left))
+  server.receive(a, { action: 'leave' })
+  server.tick()
+  assert.equal(b.state.stats[a.state.me].left, true)
+  assert.equal(b.state.stats.filter((s) => s.left).length, 1)
 })
 test('A disconnected lobby host gets 60 seconds and inactive rooms expire', () => {
   const { server, a, b, c, room, join, resume, launch } = setup()

@@ -4,7 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { buildings, carts, swords } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
-import { HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, RECOIL_LIFTS, RECOIL_TIMES, SHAFT_LIFT } from './consts.ts'
+import { GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, RECOIL_LIFTS, RECOIL_TIMES, SHAFT_LIFT } from './consts.ts'
 import { equip, wear } from './gear.ts'
 import { turn, turnEase } from './turn.ts'
 
@@ -271,8 +271,8 @@ export class Models {
 
   private paint(actor: Actor, a: Entity, s: Snapshot) {
     const mine = a.owner === s.me
-    const unit = a.kind === 'Gnome'
-    const team = a.ghost ? '#899399' : mine ? (unit ? '#4bddab' : '#116c67') : unit ? '#90aaff' : '#4657a3'
+    const unit = a.kind === 'Gnome' || a.kind === 'Spirit'
+    const team = a.ghost ? '#899399' : unit ? GNOME_COLORS[a.owner - 1] : mine ? '#116c67' : '#4657a3'
     const levels = buildings[a.kind]?.length ?? 3
     const rank = Math.min(2, Math.floor(((a.level - 1) * 3) / levels))
     const slots: Record<string, string> = {

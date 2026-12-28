@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
-import { hz, start } from '../src/shared/balance.ts'
+import { gear, hz, ownedSpeed, scans, spells, start } from '../src/shared/balance.ts'
 import { distance, mid, type World } from '../src/shared/model.ts'
 import { TEXT } from '../src/shared/text.ts'
 
@@ -190,8 +190,14 @@ test('Spirit spawns near the Pit, stays concealed from the hunter for ten second
   g.defeat(p)
   run(60)
   assert.equal(p.unit.kind, 'Spirit')
-  assert.equal(p.unit.hp, 25)
   assert.equal(p.unit.hidden, g.t + 10)
+  const gnome = g.players[2]
+  gnome.spells = [] // Bot seats may hold Fleet, which is faster.
+  assert.equal(p.unit.hp, gnome.unit.hp)
+  assert.equal(p.unit.max, gnome.unit.max)
+  assert.equal(g.moveSpeed(p), g.moveSpeed(gnome), 'Spawn stealth gives no extra speed')
+  g.command(p, { action: 'spell', key: 'Veil' })
+  assert.equal(g.moveSpeed(p), g.moveSpeed(gnome) * 1.5)
 })
 
 test('An uphill tower stays hidden until it fires at a hunter below', () => {
@@ -242,9 +248,10 @@ test('Crowded Mint exposes effective production and the original five-percent pe
 })
 
 test('Inspecting a temporary Barrier does not break the player snapshot', () => {
-  const { g, p } = arena()
+  const { g, p, run } = arena()
   p.spells.push('Barrier')
   g.command(p, { action: 'spell', key: 'Barrier', x: 22, y: 20 })
+  run(1)
   assert.ok(g.view(p.id).units.some((a) => a.kind === 'Barrier'))
 })
 
@@ -310,6 +317,51 @@ test('Straight lines go around walls without touching them, for small and wide b
   }
 })
 
+test('Moles, Sellswords and Carts glide like players, and go around a wall built on their way', () => {
+  for (const [kind, speed] of Object.entries(ownedSpeed)) {
+    const { g, p } = arena()
+    if (kind === 'Mole') g.w.rows[22] = '.'.repeat(31) + '*' + '.'.repeat(8)
+    g.makeCart(p, p.unit, 1, true)
+    const u = g.own(p, 'Cart')[0]
+    if (kind !== 'Cart') Object.assign(u, { kind, passengers: undefined })
+    Object.assign(u, { x: 20, y: 22 })
+    const x = kind === 'Mole' ? 31 : 30
+    g.command(p, { action: { Cart: 'cart', Mole: 'mine', Sellsword: 'send' }[kind]!, key: 'drive', id: u.id, x, y: 22 })
+    let before = mid(u)
+    for (let i = 0; i < 6 * hz; i++) {
+      if (i === 10) for (let y = 19; y < 26; y++) g.grid.mark({ x: 26, y, size: 1 }, 99)
+      g.step()
+      const at = u.motion ?? mid(u)
+      const moved = distance(before, at)
+      assert.ok(moved <= speed / hz + 1e-6, kind + ' jumped')
+      if (i < 40) assert.ok(moved > speed / hz / 2, kind + ' paused')
+      assert.ok(g.grid.fits(u.x, u.y, 1), kind + ' in the wall')
+      before = at
+    }
+    assert.ok(distance(u, { x, y: 22 }) < 1.5, kind + ' arrived')
+    assert.equal(u.motion, undefined)
+    if (kind === 'Mole') assert.ok(p.mining > 0)
+  }
+})
+
+test('A Cart stopped or jumping between two tiles does not keep its old spot', () => {
+  const { g, p, run } = arena()
+  g.makeCart(p, p.unit, 1, true)
+  const cart = g.own(p, 'Cart')[0]
+  const order = { action: 'cart', id: cart.id, x: 30, y: 30 }
+  g.command(p, { ...order, key: 'drive' })
+  run(0.35)
+  assert.ok(cart.motion)
+  g.command(p, { ...order, key: 'stop' })
+  assert.equal(cart.motion, undefined)
+  g.command(p, { ...order, key: 'drive' })
+  run(0.35)
+  assert.ok(cart.motion)
+  g.command(p, { ...order, key: 'jump', x: 26, y: 26 })
+  run(0.1)
+  assert.deepEqual([cart.x, cart.y, cart.motion], [26, 26, undefined])
+})
+
 test('A straight line needs the whole body to pass', () => {
   const { g } = arena()
   g.grid.mark({ x: 21, y: 20, size: 1 }, 99)
@@ -345,9 +397,113 @@ test('A move order right after a teleport starts from the new place', () => {
   run(0.3)
   assert.ok(p.unit.motion)
   g.command(p, { action: 'spell', key: 'Rally', id: friend.id })
+  run(3)
   g.command(p, { action: 'move', x: 30, y: 30 })
   g.step()
   assert.ok(distance(p.unit.motion!, mid(friend)) < 0.3)
+})
+
+test('Only stealth and the passive skip the cast time, and Rally takes three seconds', () => {
+  const instant = Object.keys(spells).filter((key) => spells[key].cast < 1)
+  assert.deepEqual(instant.sort(), ['Fleet', 'Prowl', 'Silent Claws', 'Veil'])
+  assert.equal(spells.Rally.cast, 3)
+})
+
+test('Rally lands after three seconds where the ally stands by then', () => {
+  const { g, p, run } = arena(2)
+  const friend = g.players[2].unit
+  p.spells.push('Rally')
+  g.command(p, { action: 'spell', key: 'Rally', id: friend.id })
+  run(2.95)
+  assert.deepEqual([p.unit.x, p.unit.y], [20, 20])
+  Object.assign(friend, { x: 30, y: 28 })
+  run(0.05)
+  assert.deepEqual([p.unit.x, p.unit.y], [30, 28])
+  assert.equal(p.cooldown.Rally, g.t + 60)
+})
+
+test('A cast that loses its target or ground keeps the cooldown free and says so', () => {
+  const { g, p, run } = arena(2)
+  const friend = g.players[2]
+  p.spells.push('Rally', 'Barrier')
+  g.command(p, { action: 'spell', key: 'Rally', id: friend.id })
+  run(1)
+  g.defeat(friend)
+  g.units = g.units.filter((u) => u !== friend.unit)
+  run(2)
+  assert.deepEqual([p.unit.x, p.unit.y], [20, 20])
+  assert.equal(p.cooldown.Rally, undefined)
+  assert.equal(p.notice, TEXT.game.castFailed('Rally'))
+  g.command(p, { action: 'spell', key: 'Barrier', x: 22, y: 20 })
+  Object.assign(p.unit, { x: 22, y: 20 })
+  run(1)
+  assert.equal(g.own(p, 'Barrier').length, 0)
+  assert.equal(p.cooldown.Barrier, undefined)
+  g.command(p, { action: 'spell', key: 'Blink', x: 25, y: 20 })
+  g.grid.mark({ x: 25, y: 20, size: 1 }, 99)
+  run(1)
+  assert.equal(p.unit.x, 22)
+  assert.equal(p.cooldown.Blink, undefined)
+  const fiend = g.fiend.unit
+  Object.assign(fiend, { x: 18, y: 20 })
+  g.command(p, { action: 'spell', key: 'Hex', id: fiend.id })
+  assert.equal(p.unit.cast?.key, 'Hex')
+  g.fiend.immune = g.t + 10
+  run(1)
+  assert.equal(p.cooldown.Hex, undefined)
+  assert.equal(p.notice, TEXT.game.castFailed('Hex'))
+})
+
+test('Scan reveals after its cast with the radius and cooldown of the Boots, and a stun stops it', () => {
+  const { g, r, run } = arena()
+  r.items.push({ ...gear.Boots[scans.boots], name: 'Boots', level: 9 })
+  r.spells = ['Scan']
+  const scan = { action: 'spell', key: 'Scan', x: 34, y: 34 }
+  g.command(r, scan)
+  run(0.5)
+  r.unit.stun = g.t + 0.2
+  run(1)
+  assert.equal(r.scan, undefined)
+  g.command(r, scan)
+  assert.equal(r.scan, undefined)
+  run(1)
+  assert.deepEqual(r.scan, { x: 34.5, y: 34.5, radius: 14, end: g.t + 12 })
+  assert.equal(r.cooldown.Scan, g.t + 30)
+})
+
+test('Boarding a cart stops a cast', () => {
+  const { g, p, run } = arena(2)
+  p.spells.push('Rally')
+  g.makeCart(p, p.unit, 1, true)
+  const cart = g.own(p, 'Cart')[0]
+  g.command(p, { action: 'spell', key: 'Rally', id: 2 })
+  g.command(p, { action: 'cart', key: 'board', id: cart.id })
+  assert.equal(p.riding, cart.id)
+  run(4)
+  g.command(p, { action: 'cart', key: 'exit', id: cart.id })
+  run(0.1)
+  assert.ok(distance(p.unit, cart) < 2)
+})
+
+test('An enemy cast shows without its target, and its spot only where the viewer can see', () => {
+  const { g, r, p } = arena(2)
+  p.spells.push('Rally', 'Long Blink')
+  Object.assign(r.unit, { x: 16, y: 20 })
+  const seenBy = (id: number) => g.view(id).units.find((u) => u.id === p.id)!.cast!
+  const cast = (command: object) => {
+    p.unit.cast = undefined
+    g.command(p, { action: 'spell', ...command })
+  }
+  cast({ key: 'Rally', id: 2 })
+  assert.equal(seenBy(2).target, 2)
+  assert.equal(seenBy(0).key, 'Rally')
+  assert.equal(seenBy(0).target, undefined)
+  cast({ key: 'Long Blink', x: 35, y: 35 })
+  assert.equal(seenBy(2).x, 35)
+  assert.equal(seenBy(0).x, undefined)
+  cast({ key: 'Snare', x: 17, y: 20 })
+  assert.equal(seenBy(0).x, 17.5)
+  assert.equal(seenBy(0).radius, 2)
 })
 
 test('Player motion exposes fractional positions and keeps the last direction while stopped', () => {

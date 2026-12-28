@@ -2,9 +2,10 @@ import * as T from 'three'
 import { Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
 import { Models, UNIT_MODELS, type Place } from './models.ts'
-import { FIEND_BAR_LIFT } from './consts.ts'
+import { AIM_SLACK, DRAG_PIXELS, FIEND_BAR_LIFT, GNOME_COLORS } from './consts.ts'
 import { Terrain, paintRamp, rampPoint, buildGrid, fitsBuilding } from './terrain.ts'
-import { buildings, start, jump, spirits } from '../shared/balance.ts'
+import { spellTarget } from './selection.ts'
+import { buildings, start, jump, spells, spirits } from '../shared/balance.ts'
 import {
   hunter,
   distance,
@@ -188,12 +189,16 @@ export class Board {
   cam = { x: 0, y: 0 }
   zoom = 32
   pointer = { x: 0, y: 0 }
-  follow = true
-  selected = 1
+  // Id of the player the camera follows, if any
+  follow?: number
+  // Ids of everything selected, the lead first
+  group: number[] = [1]
+  // Screen point where a left press began, while a box may be drawn
+  drag?: Point
   build = ''
   tier = 1
   skill = ''
-  preview?: { range: number; radius: number; target: string }
+  preview?: { target: string; range?: number; radius?: number }
   keys = new Set<string>()
   click?: Point & { time: number }
   scene = new T.Scene()
@@ -407,21 +412,43 @@ export class Board {
     return { x: Math.round(a.x - size / 2), y: Math.round(a.y - size / 2), size }
   }
   focus(a: Point) {
-    this.follow = false
+    this.follow = undefined
     this.cam = { ...a }
   }
-  pick(x: number, y: number) {
-    return this.state?.units
-      .filter((a) => {
-        const pos = this.screen(this.positions.get(a.id) ?? mid(a))
-        const r = (this.zoom * a.size) / 2
+  // The lead is the first id; a single id selects just that one.
+  get selected() {
+    return this.group[0]
+  }
+  set selected(id: number) {
+    this.group = [id]
+  }
+  // Whether the left press has moved far enough to draw a box.
+  boxing() {
+    return !!this.drag && Math.hypot(this.pointer.x - this.drag.x, this.pointer.y - this.drag.y) > DRAG_PIXELS
+  }
+  // Everything under the cursor, or inside the box between two screen points, nearest to the camera first.
+  under(a: Point, b = a) {
+    const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x)
+    const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y)
+    return (this.state?.units ?? [])
+      .filter((u) => {
+        const pos = this.screen(this.positions.get(u.id) ?? mid(u))
+        const r = (this.zoom * u.size) / 2
         return (
-          Math.abs(x - pos.x) <= r + 3 &&
-          y >= pos.y - r * tilt - this.zoom * Math.max(a.kind === 'Tower' ? 1.5 : 0.85, 0.57 * this.models.top(a.id)) &&
-          y <= pos.y + r * tilt
+          left <= pos.x + r + 3 &&
+          right >= pos.x - r - 3 &&
+          top <= pos.y + r * tilt &&
+          bottom >= pos.y - r * tilt - this.zoom * Math.max(u.kind === 'Tower' ? 1.5 : 0.85, 0.57 * this.models.top(u.id))
         )
       })
-      .sort((a, b) => b.y + b.size - a.y - a.size)[0]
+      .sort((a, b) => b.y + b.size - a.y - a.size)
+  }
+  // The unit or building an aimed spell takes at the cursor, or just beside it when none is right under.
+  aimed() {
+    const { x, y } = this.pointer
+    const find = (slack: number) =>
+      spellTarget(this.under({ x: x - slack, y: y - slack }, { x: x + slack, y: y + slack }), this.preview!.target, this.state!.me)
+    return find(0) ?? find(AIM_SLACK)
   }
   ghost() {
     const size = buildings[this.build]?.[this.tier - 1]?.size ?? 2
@@ -520,7 +547,7 @@ export class Board {
     this.last = now
     const mine = s.units.find((a) => a.id === (s.riding ?? s.me))
     for (const a of s.units) {
-      const dst = a.kind === 'Cart' ? mid(a) : a.motion ?? mid(a),
+      const dst = a.motion ?? mid(a),
         p = this.positions.get(a.id) ?? dst
       if (a.kind === 'Cart' && a.jumpAt) {
         const age = s.t - (a.jumpAt - jump.cooldown)
@@ -548,11 +575,14 @@ export class Board {
     const dx = Number(this.keys.has('ArrowRight')) - Number(this.keys.has('ArrowLeft'))
     const dy = Number(this.keys.has('ArrowDown')) - Number(this.keys.has('ArrowUp'))
     if (dx || dy) {
-      this.follow = false
+      this.follow = undefined
       this.cam.x += (dx * delta * 650) / this.zoom
       this.cam.y += (dy * delta * 650) / this.zoom
     }
-    if (this.follow && mine) this.cam = { ...this.positions.get(mine.id)! }
+    const followed = this.follow === s.me ? mine : s.units.find((a) => a.id === this.follow)
+    if (followed) this.cam = { ...this.positions.get(followed.id)! }
+    // Another player who goes out of sight is dropped, so the camera never jumps when they come back.
+    else if (this.follow !== s.me) this.follow = undefined
     this.cam.x = clamp(this.cam.x, 0, this.w.w)
     this.cam.y = clamp(this.cam.y, 0, this.w.h)
     const z = this.zoom,
@@ -673,6 +703,12 @@ export class Board {
       ctx.strokeStyle = col
       ctx.stroke()
     }
+    // The ground a spell will hit
+    const area = (pt: Point, r: number, col: string) => {
+      ring(pt, r, col)
+      ctx.fillStyle = col + '25'
+      ctx.fill()
+    }
     const text = (x: number, y: number, msg: string, col: string) => {
       ctx.font = 'bold 12px system-ui'
       ctx.textAlign = 'center'
@@ -726,31 +762,25 @@ export class Board {
       }
     }
     if (this.preview && mine) {
-      const origin = mid(mine), target = this.point(this.pointer.x, this.pointer.y)
-      if (this.preview.range > 0) ring(origin, this.preview.range, '#b8eaffbb')
-      if (this.preview.radius > 0) {
-        const valid = !this.preview.range || distance(origin, target) <= this.preview.range
-        ring(target, this.preview.radius, valid ? '#ffe49b' : '#ff8278')
-        const p = this.screen(target)
-        ctx.beginPath()
-        ctx.ellipse(p.x, p.y, this.preview.radius * z, this.preview.radius * z * tilt, 0, 0, Math.PI * 2)
-        ctx.fillStyle = valid ? '#ffd77725' : '#ff827825'
-        ctx.fill()
-        ctx.strokeStyle = valid ? '#ffe49b88' : '#ff827888'
-        ctx.stroke()
-      }
-      if (!this.preview.radius) {
-        const tile = { ...this.tile(this.pointer.x, this.pointer.y), size: 1 }
-        const refused =
-          this.skill === 'Blink' &&
-          (distance(origin, mid(tile)) > this.preview.range || !s.sight.some((a) => sees(this.w, a, tile)))
-        ring(target, 0.3, refused ? '#ff8278' : '#ffe49b')
+      const { target, range = Infinity, radius = 0.3 } = this.preview
+      const origin = mid(mine), near = (b: Box) => distance(origin, mid(b)) <= range
+      if (range < Infinity) ring(origin, range, '#b8eaffbb')
+      if (target === 'Ground') {
+        const tile = this.skill === 'Barrier' ? this.ghost() : this.tile(this.pointer.x, this.pointer.y)
+        const ok = near(tile) && (this.skill !== 'Blink' || s.sight.some((a) => sees(this.w, a, tile)))
+        area(mid(tile), radius, ok ? '#ffe49b' : '#ff8278')
+      } else {
+        const hit = this.aimed()
+        for (const a of s.units)
+          if (near(a) && spellTarget([a], target, s.me))
+            ring(this.positions.get(a.id) ?? mid(a), a.size * 0.7, a === hit ? '#ffe49b' : green)
+        if (!hit || !near(hit)) ring(this.point(this.pointer.x, this.pointer.y), 0.3, '#ff8278')
       }
     }
     if (mine && (this.build || this.skill === 'Barrier')) {
       const b = this.ghost(),
         center = mid(mine),
-        reach = this.build ? 8 : 6,
+        reach = this.build ? 8 : spells.Barrier.range!,
         obstacles = [...s.units, ...s.rubble]
       const key = [s.t, s.me, reach, b.size, center.x, center.y].join(',')
       if (key !== this.gridKey) {
@@ -817,10 +847,10 @@ export class Board {
         p = this.screen(pos)
       if (p.x < -4 * z || p.y < -4 * z || p.x > w + 4 * z || p.y > h + 4 * z) continue
       const col = hunter(a) !== s.hunter ? red : a.owner === s.me ? green : blue
-      if (this.selected === a.id) {
+      if (this.group.includes(a.id)) {
         ring(pos, a.size * 0.7, '#fff6b8')
-        if (a.kind === 'Spirit') ring(pos, spirits.aura, '#adbeffcc')
-        if (a.kind === 'Tower') ring(pos, buildings.Tower[a.level - 1].range, '#ffdd9b99')
+        if (this.group.length === 1 && a.kind === 'Spirit') ring(pos, spirits.aura, '#adbeffcc')
+        if (this.group.length === 1 && a.kind === 'Tower') ring(pos, buildings.Tower[a.level - 1].range, '#ffdd9b99')
       }
       if (a.ghost) continue
       const yy =
@@ -861,7 +891,7 @@ export class Board {
       if (a.surge > s.t) label = 'Surge'
       if (a.demolishAt) label = 'Removing · ' + Math.ceil(a.demolishAt - s.t) + 's'
       else if (a.finish > s.t && buildings[a.kind]) label = 'Upgrading · ' + Math.ceil(a.finish - s.t) + 's'
-      if (label) text(p.x, yy - 7, label, wait > 0 ? gold : col)
+      if (label) text(p.x, yy - 7, label, wait > 0 ? gold : a.kind === 'Gnome' ? GNOME_COLORS[a.owner - 1] : col)
       const bars: [string, number, string, number?][] = [
         ['stun', a.stun, '#ff8177', a.stun - 4],
         ['hidden', Math.max(a.hidden, a.stealthUntil ?? 0), '#aebcff', a.stealthStart ?? (Math.max(a.hidden, a.stealthUntil ?? 0) - (a.stealthKind === 'Silent Claws' ? 15 : 10))],
@@ -912,9 +942,20 @@ export class Board {
           ctx.beginPath(); ctx.arc(q.x, q.y, 3 + pulse * 2, 0, Math.PI * 2)
           ctx.fillStyle = recall ? '#ffda91' : '#e1caff'; ctx.fill()
         }
-        if (a.cast.x !== undefined && a.cast.y !== undefined) {
+        const { key, target, x, y, radius } = a.cast
+        let to = target === undefined ? undefined : this.positions.get(target)
+        if (x !== undefined && y !== undefined) {
+          to = { x, y }
+          if (radius) area(to, radius, col)
+          if (key === 'Barrier') {
+            box({ x, y, size: 2 }, col)
+            to = mid({ x, y, size: 2 })
+          }
+        } else if (to) ring(to, 0.8 + pulse * 0.18, '#c6a5ff')
+        if (to) {
+          ctx.lineWidth = 2
           ctx.setLineDash([5, 5])
-          ctx.beginPath(); ctx.moveTo(center.x, center.y); const dest = this.screen({ x: a.cast.x, y: a.cast.y }); ctx.lineTo(dest.x, dest.y)
+          ctx.beginPath(); ctx.moveTo(center.x, center.y); const dest = this.screen(to); ctx.lineTo(dest.x, dest.y)
           ctx.strokeStyle = recall ? '#ffc77c99' : '#c6a5ff99'; ctx.stroke(); ctx.setLineDash([])
         }
       }
@@ -926,6 +967,7 @@ export class Board {
       const progress = clamp((s.t - shot.t) / Math.max(0.01, travel), 0, 1)
       const b = { x: start.x + (target.x - start.x) * progress, y: start.y + (target.y - start.y) * progress }
       const key = [shot.t, shot.a.x, shot.a.y, shot.b.x, shot.b.y].join(':')
+      if (shot.spell === 'Snare' && progress < 1) area(shot.b, spells.Snare.radius!, s.hunter ? red : blue)
       ctx.beginPath()
       ctx.moveTo(start.x, start.y - z)
       ctx.lineTo(b.x, b.y - z * 0.5)
@@ -946,6 +988,15 @@ export class Board {
       ctx.strokeStyle = fx.hunt ? `rgba(255,119,104,${1 - age})` : `rgba(180,250,255,${1 - age})`
       ctx.lineWidth = 3 * (1 - age) + 1
       ctx.stroke()
+    }
+    if (this.drag && this.boxing()) {
+      const x0 = Math.min(this.drag.x, this.pointer.x), y0 = Math.min(this.drag.y, this.pointer.y)
+      const x1 = Math.max(this.drag.x, this.pointer.x), y1 = Math.max(this.drag.y, this.pointer.y)
+      ctx.fillStyle = '#83ffd21f'
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
+      ctx.strokeStyle = green
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0)
     }
     this.damageText(now)
     mc.drawImage(this.map, 0, 0)
@@ -972,6 +1023,14 @@ export class Board {
     }
     const tl = this.point(0, 0)
     mc.lineWidth = 2
+    // Long ranges leave the screen, so the minimap shows them too.
+    if (this.preview?.range && mine) {
+      const pt = mid(mine)
+      mc.beginPath()
+      mc.arc(pt.x * 3, pt.y * 3, this.preview.range * 3, 0, Math.PI * 2)
+      mc.strokeStyle = '#b8eaff'
+      mc.stroke()
+    }
     mc.strokeStyle = '#fffc'
     mc.strokeRect(tl.x * 3, tl.y * 3, (w * 3) / z, (h * 3) / z / tilt)
   }

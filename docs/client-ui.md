@@ -7,6 +7,7 @@ covers:
   - src/client/rooms.ts
   - src/client/art.ts
   - src/client/icons.ts
+  - src/client/selection.ts
   - src/client/sound.ts
   - src/client/consts.ts
   - src/shared/text.ts
@@ -50,7 +51,7 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 2. For a snapshot, the handler keeps the previous one as `board.state`. It calls `listen` first, which plays sounds from the difference between the two snapshots.
 3. If the role, riding state, respawn or own death changed, the handler calls `cancel()` and refocuses the hero. A newly spawned cart is selected and opened in the inspection panel.
 4. `board.impacts(s)` runs, then `board.state = s`. Unless `holding` is set, `hud()` runs.
-5. `hud()` builds the HTML for each region: `top`, `objective`, `notice`, `deck`, `inspect` and `popup`. Each region goes through `update(id, html)`. That function skips the region when its HTML is unchanged since the last render. Otherwise `patch()` diffs the old DOM against the new one, so buttons, tooltips and focus survive each tick.
+5. `hud()` builds the HTML for each region: `top` (from `topBar()`, see [Top bar](#top-bar)), `objective`, `notice`, `deck`, `inspect` and `popup`. Each region goes through `update(id, html)`. That function skips the region when its HTML is unchanged since the last render. Otherwise `patch()` diffs the old DOM against the new one, so buttons, tooltips and focus survive each tick.
 6. The HTML comes from the snapshot plus local UI state (`panel`, `shopTier`, `inspectionOpen`, `inspectedTile`, `board.build`, `board.skill`, `board.selected`). The server validates every command, so local state only shapes what the player sees.
 
 `holding` is set while a pointer is down on a button, and it stops step 4 from rebuilding the HUD under the cursor. `act()` calls `hud()` at its end.
@@ -75,11 +76,12 @@ Commands sent by the UI, grouped by purpose. The server accepts game actions onl
 
 ### Follow button and shop panel
 
-- The avatar button shows `board.follow` through `aria-pressed`. Panning, dragging or a minimap click turns follow off, and the next snapshot redraws the button. Pressing it while following only turns follow off. Pressing it otherwise reselects the hero and follows.
+- The avatar button shows through `aria-pressed` whether `board.follow` is your own seat. `board.follow` is the id of the player the camera follows, or `undefined`. Panning, dragging or a minimap click turns follow off, and the next snapshot redraws the button. Pressing it while following your own hero only turns follow off. Pressing it otherwise reselects the hero and follows.
 - `cancel()` keeps the shop open, so moving, selecting and casting do not close it. Escape, the × button, B and a role change close it, through `cancel(true)` or the panel toggle.
 - The Fiend and the Hounds see the same item names, taken from `gear` in `balance.ts`. The inspection panel lists the Fiend's and a Hound's equipment for every viewer who can see him.
 - The shop keeps one size on every tier and with any inventory. A gear line with no item at a tier leaves an empty cell, the inventory always shows `itemSlots` cells, and `.shop-grid` has fixed column widths and cell heights (`.owned` is the shorter inventory grid). The equipment list in the inspection panel is padded the same way.
-- `icons.ts` holds the pictures: `goldIcon` and `crystalIcon` stand in for the currency in the top bar and in every `price()`, and `itemIcon(item)` picks the picture of the item's form. How they are drawn is in [maps-and-art.md](maps-and-art.md).
+- `icons.ts` holds the pictures: `goldIcon` and `crystalIcon` stand in for the currency in the top bar and in every `price()`, and `itemIcon(item)` picks the picture of the item's form. `moleIcon` marks the Moles, and `logo(role, seat, look)` picks a player's logo. `logoImages` preloads every logo, so a new role never flashes blank. How they are drawn is in [maps-and-art.md](maps-and-art.md).
+- `GNOME_COLORS` in `consts.ts` gives each Gnome seat its own color. `tools/player-logos.mjs` draws the player logos with it: `icons/logo-gnome-<seat>.png`, `logo-spirit-<seat>.png` and one `logo-<hound>.png` for each entry of `HOUND_MODELS`. Run it again after changing a color or one of those models. The Gnome logo comes from `art/gnome/model.glb`, not from the client's copy.
 - Gnomes and hunters share one second currency, crystal (`Snapshot.crystal`). Gnomes mine and trade it, hunters buy it at the Pit.
 - There is no "Go to plot" button. The minimap marks your suggested plot in white, and a right-click there walks to it.
 
@@ -90,10 +92,15 @@ The `#overlay` canvas receives the pointer events. `overlay.onpointerdown` check
 1. A middle-button press is ignored. Middle-drag pans, in `overlay.onpointermove`.
 2. A right-click cancels any active build, skill or panel first, except the shop, which stays open. Without one, it becomes a command for the selected unit. The order is cart drive, Mole mine, Sellsword send, attack or repair on an enemy or own building, then move.
 3. With `board.build` set, a left-click sends `build` at the ghost position from `board.ghost()`. Shift keeps the mode open, and otherwise the mode is cancelled.
-4. With `board.skill` set, a left-click sends `spell` (or `cart` jump). Hex needs a visible, non-ghost Fiend under the cursor. Barrier uses the ghost position.
-5. Otherwise a left-click selects the unit under the cursor, or the crystal seam on the tile, and opens the inspection panel.
+4. With `board.skill` set, a left-click sends `spell` (or `cart` jump). `selection.ts::spellTarget` picks the first thing under the cursor that the spell can target, so a building in front never covers a Gnome. With nothing right under it, `Board.aimed` also looks `AIM_SLACK` pixels around, because units are tiny when zoomed out. A click with no valid target sends nothing and keeps the spell aimed. Barrier uses the ghost position.
+5. Otherwise the left press sets `board.drag`, and `overlay.onpointerup` selects on release. A press that moved more than `DRAG_PIXELS` is a box, which selects your own units and buildings in it, and keeps the old selection when it holds none. Anything shorter is a click. It selects a unit or building under the cursor, or the crystal seam on the tile, and opens the inspection panel. When several overlap, `selection.ts::nextSelection` takes Gnomes, the Fiend and Hounds first, then other units such as Spirits, then buildings, and the nearest to the camera within each group. If the inspected one is under the cursor, the click takes the next one and wraps around. Right-clicks ignore this order and use the nearest to the camera, except that a hunter's right-click takes a Gnome first, so he can always attack one he sees behind a building.
 
-Spell buttons in `act()` decide whether the spell needs a preview. Blink, Long Blink, Ward, Surge, Barrier, Rally, Scan, Hex and Snare go to `board.skill` and set `board.preview` with range, radius and target type. The range and radius values are written into `act()` itself. Long Blink and Scan are also sent from the minimap. Blink is not, because it needs ground in vision; the server refuses fogged ground with `TEXT.game.blinkFog`. Other spells are sent at once.
+- `board.group` holds the ids of everything selected, the lead first. `board.selected` reads the lead, and setting it disbands the group. `receiveGame` drops ids that leave the snapshot.
+- A second click within `DOUBLE_CLICK_MS` in the same spot selects all your things of that kind on the whole map (`selection.ts::sameType`), Moles only of the same level. Because the first click may already have cycled past the thing the player means, `lastClick` remembers the one that was selected before it.
+- With more than one thing selected, `groupPanel` replaces the inspection: a logo for each (`icons.ts::unitIcon`), left-click selects only that one (`pick:id`), right-click removes it (`drop:id`). Its size is fixed and its list scrolls.
+- Orders go to the whole group in one message with `ids`: a right-click drives Carts, sends Moles to mine and sends Sellswords; `upgrade` and `sell` (also U and X) reach every own building in it. The hero moves too only when selected in the group.
+
+Spell buttons in `act()` decide whether the spell needs a preview. One with a `target` in `spells` (`src/shared/balance.ts`) goes to `board.skill` and sets `board.preview` from the same entry; Scan takes its radius from `scans`. Long Blink and Scan are also sent from the minimap. Blink is not, because it needs ground in vision; the server refuses fogged ground with `TEXT.game.blinkFog`. Other spells are sent at once.
 
 ### Lobby, tickets and reconnect
 
@@ -123,11 +130,11 @@ Names and chat are untrusted. The rules below keep them safe.
 ### Art (`art.ts`)
 
 - `landscape(canvas)` paints the menu backdrop with Canvas 2D, from a fixed seed. It downloads nothing. `window.onresize` calls it only while the menu is visible. In game it calls `board.resize()` instead.
-- `portrait(hunt)` returns an inline SVG string for the Gnome or Fiend. The role buttons use it, and so does the HUD avatar in `deck()`.
+- `portrait()` returns the Fiend's inline SVG string, for his role button, his medal and the hunters' center button in `deck()`. Gnomes and Spirits use `logo()` from `icons.ts` instead: the Gnome role button shows seat 1's logo, and the center button shows the same seat-colored logo as the top bar.
 
 ### Sound (`sound.ts`)
 
-- Cues are the `gains` keys: build, bolt, spirit, magic, gold, cart, and the pack cues hunt_start, win, lose, claw_hit, building_break, tower_shot, upgrade_done, stun and error. Files are loaded by `import.meta.glob` from `src/client/sounds/`, as mp3 or wav. A file's cue is its name without extension and without a trailing `_NN`, so `claw_hit_03.wav` is a variant of `claw_hit`. `activate()` loads every variant and `play()` picks one at random. The glob excludes `strike.mp3`, `gate.mp3`, `horn.mp3` and `alarm_01.wav`; none is played. claw_hit replaced gate, and horn and alarm were the removed attack warnings. `glade.mp3` is the looping music bed, not a cue.
+- Cues are the `gains` keys: build, bolt, spirit, magic, gold, cart, and the pack cues hunt_start, win, lose, claw_hit, building_break, tower_shot, upgrade_done, stun and error. Files are loaded by `import.meta.glob` from `src/client/sounds/`, as mp3 or wav. A file's cue is its name without extension and without a trailing `_NN`, so `claw_hit_03.wav` is a variant of `claw_hit`. `activate()` loads every variant and `play()` picks one at random. `audio-source/sfx/build.py` still makes an `alarm` sound, the removed attack warning: don't copy it in. `glade.mp3` is the looping music bed, not a cue.
 - The ten pack WAVs are generated from `audio-source/sfx/build.py`. Change the script, not the WAV files.
 - `AudioContext` is created only inside `activate()`. It runs on a user gesture: Start match, Create or Join, Reconnect, or the first pointerdown when resuming. Until then no sound plays.
 - The graph is: cue gain, master gain (effects volume), a `DynamicsCompressor`, then the output. Music has its own gain and is muted when `document.hidden` becomes true.
@@ -139,13 +146,30 @@ Names and chat are untrusted. The rules below keep them safe.
 
 The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `draw` property of `Board` in `board.ts`) redraws it every frame. It shows plots, units as coloured squares, and the camera rectangle. Ghosts are grey. Own units are green, allies blue and enemies red. A unit that was just hit flashes white. The minimap draws only what the snapshot contains. Clicking it is handled by `mapClick` in `main.ts`. A left-click or drag focuses the camera, a right-click moves the hero or drives a cart, and Long Blink or Scan cast at the clicked point when selected.
 
+### Top bar
+
+`topBar()` in `main.ts` builds `#top` as three boards, all `.board` in `style.css`:
+
+| Board | Place | Shows |
+|---|---|---|
+| `.resources` | left | Gold and crystal, each with its per-second rate. A Gnome also sees its Moles and their cap. A Spirit sees only its role tag. |
+| `.players` | middle | The Fiend's medal, then the Gnome faces on each side of the clock, then the clock. |
+| `.options` | right | Team chat (rooms only), How to play and the menu. |
+
+- **Gnome faces.** Each seat has its own color from `GNOME_COLORS`, and its logo is drawn in that color. A living Gnome shows its logo. A Gnome waiting to choose (`stat.waiting`) goes grey. Only a Gnome that left the game gets the red cross, because death does not cross it out. A Spirit or a Hound gets its own logo, and a Hound's logo is its model from `HOUND_MODELS`.
+- **Click to follow.** The medal and faces are buttons (`follow:<seat>`). A click makes the camera follow that player, and keeps your selection. It does nothing when the snapshot does not hold that player's unit: out of sight, dead, or riding a cart. `Board.draw` drops a followed player who leaves the snapshot, and the camera stays where it is. Your own logo also works while you ride.
+- **Seat order.** The Fiend's medal is always at the far left of the board. Odd seats sit right of the clock and even seats left, so each side grows outward from the clock. An odd number of Gnomes leaves one more seat on the right.
+- **Fixed sizes.** Boards, cells, faces and the clock have set widths and heights, so a change of text or state never resizes the bar. Numbers from `SHORT_FROM` up are compact (`12.3K`), and the tooltip has the full number. Rates keep `SHORT_DIGITS` digits and are compact from `SHORT_RATE_FROM`.
+- **Clock.** Before the Fiend wakes, the clock shows the head start countdown and a bar that drains under it, which turns orange in the last `URGENT_SECONDS`. After that it shows the match time. Only in solo do the pause and speed buttons sit inside the clock.
+- **Narrow screens.** `#top .board` shrinks with `zoom` at three widths, and at 1140px the per-second rates hide. The browser suite checks that the boxes stay still across the states it covers.
+
 ### Styling
 
 - `style.css` is imported by `main.ts`. It covers the menu, HUD, dialogs, chat and shared components. `rooms.css` is imported by `rooms.ts`. It covers the network form and the lobby. Both are global, because Vite bundles them into one page.
 - Colours and sizes are CSS custom properties on `:root` in `style.css`. Some colours are literal values, including the inline `style` attribute in the objective text.
 - `#hud` covers the screen with `pointer-events: none`. Each HUD region opts back in with `pointer-events: auto`, so clicks reach the canvas through the empty space.
 - The `hidden` attribute is the way screens and panels show or hide. A global `[hidden] { display: none !important }` rule makes that work. Do not set `style.display` on these elements.
-- Layout: the top bar spans the width, the minimap sits bottom-left and the command deck fills the bottom row to its right. Breakpoints are in the `@media` rules of both files.
+- Layout: the top bar is three boards at the top (see [Top bar](#top-bar)), the minimap sits bottom-left and the command deck fills the bottom row to its right. Breakpoints are in the `@media` rules of both files.
 - `style.css` has no comments and no `@keyframes`. Animation for gameplay is in the 3D board, not in the CSS.
 
 ### Where to touch things
@@ -168,10 +192,12 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 | `src/client/main.ts::act` | The one dispatcher for `data-act` buttons |
 | `src/client/main.ts::hud`, `update`, `patch` | Region rendering and DOM diffing |
 | `src/client/main.ts::overlay.onpointerdown` | Selection, targeting and placement input |
+| `src/client/selection.ts::nextSelection` | Which of several overlapping units and buildings a click selects |
+| `src/client/selection.ts::spellTarget` | Which thing under the cursor an aimed spell takes |
 | `src/client/main.ts::window.onkeydown` | Hotkeys |
 | `src/client/rooms.ts::Multiplayer` | Room socket, tickets, reconnect, lobby and chat |
 | `src/client/rooms.ts::escapeName` | Text escaping for `innerHTML` text positions |
-| `src/client/art.ts::landscape`, `portrait` | Menu painting and role portraits |
+| `src/client/art.ts::landscape`, `portrait` | Menu painting and the Fiend's portrait |
 | `src/client/icons.ts` | Currency and item icons as `<img>` strings |
 | `src/client/sound.ts::activate`, `play`, `listen` | Audio context, cue playback and snapshot-driven cues |
 | `src/client/board.ts::Board.draw` | Draws the minimap every frame (rendering details in [rendering.md](rendering.md)) |
@@ -204,7 +230,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 - from plan.md, date unknown: room names are escaped and chat is text only. Still true, with the limits in Escaping.
 - from plan.md, date unknown: no database and no accounts, so the browser keeps only preferences and reconnect tokens. Still true.
 - from plan.md, date unknown: 2 to 8 players with one Fiend. The lobby seat counts run 2 to 8. Still true.
-- from plan.md, date unknown: minimap bottom-left, resources top-right. Still true. The command deck now sits beside the minimap, not bottom-centre (`#deck` in `style.css`).
+- from plan.md, date unknown: minimap bottom-left, resources top-right. Not true from 2026-12-28: resources are top-left, see [Top bar](#top-bar). The command deck now sits beside the minimap, not bottom-centre (`#deck` in `style.css`).
 
 ## Related
 
