@@ -8,7 +8,6 @@ import {
   type Point,
   type Box,
   type World,
-  type Plot,
 } from '../shared/model.ts'
 
 export function loadMap(index: number): World {

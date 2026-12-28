@@ -48,6 +48,7 @@ import {
   type Snapshot,
   type World,
 } from '../shared/model.ts'
+import { EVENT_SECONDS, HIT_SECONDS, SHOT_LINGER } from './consts.ts'
 import { Grid } from './map.ts'
 import { think } from './bots.ts'
 
@@ -829,8 +830,9 @@ export class Game {
       r = this.fiend
     if (this.tick === start * hz) this.units.push(r.unit)
     this.rubble = this.rubble.filter((spot) => spot.until > t)
-    if (this.hits.length) this.hits = this.hits.filter((hit) => t - hit.t < 0.8)
-    this.shots = this.shots.filter((s) => s.impactAt === undefined ? t - s.t < distance(s.a, s.b) / (s.speed || 20) + 0.15 : t - s.impactAt < 0.15)
+    if (this.hits.length) this.hits = this.hits.filter((hit) => t - hit.t < HIT_SECONDS)
+    if (this.events.length) this.events = this.events.filter((event) => t - event.t < EVENT_SECONDS)
+    this.shots = this.shots.filter((s) => s.impactAt === undefined ? t - s.t < distance(s.a, s.b) / (s.speed || 20) + SHOT_LINGER : t - s.impactAt < SHOT_LINGER)
     for (const shot of this.shots.filter((s) => s.spell === 'Snare' && s.impactAt === undefined && t >= s.t + distance(s.a, s.b) / (s.speed || 10))) {
       shot.impactAt = t
       for (const target of this.units.filter((a) => hunter(a) && a.hp > 0 && distance(mid(a), shot.b) <= spells.Snare.radius!)) {
@@ -1145,7 +1147,6 @@ export class Game {
       drops: this.drops.filter((d) => seen(d)),
       hits: this.hits.filter((hit) => !p.hunter || seenOn(hit, hit.id)),
       events: this.events.filter((e) => {
-        if (this.t - e.t >= 2) return false
         if (e.team === 'gnomes') return !p.hunter
         if (e.team === 'fiend') return p === this.fiend
         if (!seenOn(e, e.entityId)) return false

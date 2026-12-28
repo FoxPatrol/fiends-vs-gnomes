@@ -1175,8 +1175,7 @@ overlay.onpointerdown = (e) => {
   const tile = board.tile(x, y),
     under = board.under(board.pointer),
     // A hunter can always attack a Gnome he sees behind a building.
-    obj = (s.hunter && under.find((u) => u.kind === 'Gnome')) || under[0],
-    a = selected()
+    obj = (s.hunter && under.find((u) => u.kind === 'Gnome')) || under[0]
   if (e.button === 2) {
     board.drag = undefined
     if (!s.speed) return

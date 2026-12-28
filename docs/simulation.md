@@ -179,8 +179,6 @@ Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft,
 
 **Stale plan claims** in [plan.md](../plan.md): towers "pick the focus target" (the code picks the nearest hunter), the Fiend "retreats below 35% health" (the code uses 32% on Standard), the grid is "up to 176x128" (Drowned Reach is 192x160), and pathing "repaths only when buildings change on the route" (the code uses a global version counter).
 
-**`tools/balance_sim.py` is stale.** Its header describes a rough model for `balance.md`, and `plan.md` says it models the previous design. Its constants disagree with `balance.ts`. For example, its tower damage row starts at 9, 18, 32, while `balance.ts` starts at 1, 2, 4. The npm scripts `dev`, `start`, `check` and `test` do not run it. The script writes no files. It should be rewritten or removed.
-
 **Sell before the construction check.** A building can be sold while it is being built or upgraded. The refund is still correct, because it covers what was paid, but a reader may not expect it.
 
 **Barrier is untouchable.** `hurt` ignores a unit while `ward` is in the future, and a Barrier's `ward` lasts for its whole life.

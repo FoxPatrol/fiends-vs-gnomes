@@ -239,7 +239,7 @@ test('Top bar stats mark only the Gnome who left, and filled seats are never lef
   assert.equal(b.state.stats.filter((s) => s.left).length, 1)
 })
 test('A disconnected lobby host gets 60 seconds and inactive rooms expire', () => {
-  const { server, a, b, c, room, join, resume, launch } = setup()
+  const { server, a, b, c, room, join, resume } = setup()
   join(b, 'B', 'Fiend')
   server.disconnect(a, 0)
   server.tick(59000)

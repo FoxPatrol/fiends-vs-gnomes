@@ -2,7 +2,7 @@
 name: asset-maker
 description: Makes one 3D asset in Blender from an image draft, still or with a skeleton and clips, runs the fixed cleanup (merge, decimate to about 5000 triangles or the task's limit, at most 6 flat colors, cut and mirror, dissolve and smooth) and shows it next to the draft. Needs the path of an image draft. If the user gave none, ask them for one before you start this agent. Give it the slug, the image path (and which picture, if the image shows several) and, when known, the size in tiles, a triangle limit, the clips to make, the named nodes and material slots the game needs, and the place or reference model for a part that is worn or attached.
 tools: Read, Write, Edit, Bash, Grep, Glob
-model: sonnet
+model: opus
 effort: medium
 maxTurns: 60
 ---

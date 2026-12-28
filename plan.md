@@ -65,7 +65,7 @@ One `package.json`. In production the Node server also serves the built client.
 | Building | Footprint check against terrain, buildings, units, units in the way, per-player limits. |
 | Combat | Each unit has an order and an attack cooldown. Towers pick the focus target, else the nearest visible enemy. Gold is credited from damage actually dealt. |
 | Vision | Per side, a grid recomputed a few times per second from vision circles. No line-of-sight blocking at first. Remember last-seen buildings for the Ravager. |
-| Balance | All numbers in `shared/balance.ts`: tiers, units and items are data rows with stat bonuses, so adding one needs code only for a new special effect. Numbers reach millions, which plain JavaScript numbers hold exactly. `tools/balance_sim.py` models the previous design and needs rewriting or removing. |
+| Balance | All numbers in `shared/balance.ts`: tiers, units and items are data rows with stat bonuses, so adding one needs code only for a new special effect. Numbers reach millions, which plain JavaScript numbers hold exactly. |
 | Bots | Simple state machines that emit the same commands as humans, so they cannot cheat: Warden (pick site, build order, upgrade, repair), Ravager (scout sites, attack weakest, retreat below 35% health, buy from a list). |
 | Reconnect | A random token in `localStorage` maps a browser to its seat. |
 | Room safety | Random room codes, message size and rate limits, names escaped, chat rendered as text only. |
