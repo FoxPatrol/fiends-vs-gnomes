@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 import { carts, gear, hz, moleCap, spirits, jump } from '../src/shared/balance.ts'
-import { distance, gap } from '../src/shared/model.ts'
+import { distance, gap, type Command, type Config } from '../src/shared/model.ts'
 const w = loadMap(0)
-const config = { map: 0, gnomes: 3, hunt: false, support: 'Snare', mobility: 'Blink' }
+const config: Config = { map: 0, gnomes: 3, hunt: false, support: 'Snare', mobility: 'Blink' }
 const HIDDEN_SECONDS = 10
 function match(n = 3) {
   const g = new Game(w, { ...config, gnomes: n }, 47)
@@ -150,7 +150,7 @@ test('Hound shares hunter vision, equipment, donations, recall and a 60s respawn
   run(60)
   assert.equal(p.unit.hp, 350)
   assert.equal(g.view().attack, 7)
-  assert.ok(p.cooldown.Recall > g.t)
+  assert.ok((p.cooldown.Recall ?? 0) > g.t)
   g.hurt(q, r.unit, 9999)
   g.step()
   assert.equal(g.winner, 'Gnomes')
@@ -220,7 +220,7 @@ test('Burrow offers one of each cart size, consumes gold and validates ownership
   run(5)
   const burrow = g.own(p, 'Burrow')[0]
   for (let tier = 1; tier <= 3; tier++) {
-    const order = { action: 'train', key: 'Cart', tier, id: burrow.id }
+    const order: Command = { action: 'train', key: 'Cart', tier, id: burrow.id }
     g.command(p, order)
     g.command(p, order)
     g.command(q, order)
@@ -245,7 +245,7 @@ test('Cart boards five Gnomes, rejects hijack, jumps, drives, and ejects on dest
   assert.equal(g.view().remaining, 7)
   assert.equal(g.byId(p.id), undefined)
   const dest = { x: cart.x + 3, y: cart.y + 3 }
-  const order = { action: 'cart', key: 'jump', id: cart.id, ...dest }
+  const order: Command = { action: 'cart', key: 'jump', id: cart.id, ...dest }
   g.command(q, order)
   assert.ok(!cart.jumpAt)
   g.command(p, { ...order, x: cart.x + 11 })

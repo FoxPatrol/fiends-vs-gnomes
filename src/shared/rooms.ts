@@ -1,13 +1,15 @@
+import type { SpellKey } from './balance.ts'
 export const preferences = ['Gnome', 'Fiend', 'Either'] as const
 export const difficulties = ['Relaxed', 'Standard', 'Veteran'] as const
 export const grace = 60
+export type Difficulty = (typeof difficulties)[number]
 export type Preference = (typeof preferences)[number]
-export type Profile = { name: string; role: Preference; support: string; mobility: string }
+export type Profile = { name: string; role: Preference; support: SpellKey; mobility: SpellKey }
 export type Settings = {
   map: number
   seats: number
   fill: boolean
-  difficulty: (typeof difficulties)[number]
+  difficulty: Difficulty
 }
 export type Member = Profile & { id: number; ready: boolean; online: boolean; seat?: number; bot: boolean }
 export type RoomInfo = {

@@ -136,7 +136,9 @@ Every unit walks through `Game.walk`, in straight lines at any angle. Each tick 
 
 ## Balance data
 
-`src/shared/balance.ts` holds the data rows: `buildings`, `spells`, `moles`, `swords`, `gear`, `gnomeHP` (Gnomes and Spirits), `spirits`, `carts`, `ownedSpeed`, `jump`, `start`, `hz` and `eliminationGold`. The timed effects are in `durations`, and the Spirit's Veil cooldown is in `cooldownOf(role, key)`. The simulation reads the rows through `stat(u)` (the current tier of an entity), `cooldownOf(u.kind, key)` (a cooldown) and `gear[name][n]` (a purchase).
+`src/shared/balance.ts` holds the data rows: `buildings`, `spells`, `moles`, `swords`, `gear`, `gnomeHP` (Gnomes and Spirits), `spirits`, `carts`, `ownedSpeed`, `jump`, `start`, `hz` and `eliminationGold`. The timed effects are in `durations`, and the Spirit's Veil cooldown is in `cooldownOf(role, key)`. The simulation reads the rows through `stat(u)` (the current tier of an entity), `cooldownOf(roleOf(u), key)` (a cooldown) and `gear[name][n]` (a purchase).
+
+Names are union types: `SpellKey`, `BuildingKind`, `ItemName` in `balance.ts`, and `Kind`, `Role`, `Action` in `model.ts`. `Command.key` stays a plain string because it comes from the network. Narrow it with `isSpell`, `isBuilding` or `isItem` before a lookup. `tiersOf(kind)` returns the tiers of a building, and nothing for any other kind.
 
 `src/sim/rules.ts` holds the maths that both `step` and `view` need (`stat`, `crowd`, `auraOf`, `attackDelay`, `attackDamage`, `regenRate`, `immuneUntil`, `seamRate`, `freeTilesAround`), so the snapshot cannot drift from the rules. `src/sim/consts.ts` holds values that are not gameplay balance: how long effects stay in the snapshots, and the practice tool amounts. Numbers that are not in these rows are listed under Gotchas.
 

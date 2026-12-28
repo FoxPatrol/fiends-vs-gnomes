@@ -6,8 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Fiend } from '../src/client/fiend.ts'
 import { wear } from '../src/client/gear.ts'
 import { FIEND_GEAR } from '../src/client/consts.ts'
-import { gear, hz, start, type Item } from '../src/shared/balance.ts'
-import { mid, type Snapshot } from '../src/shared/model.ts'
+import { gear, hz, start, type Item, type ItemName } from '../src/shared/balance.ts'
+import { mid, type Entity, type Snapshot } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 
@@ -24,7 +24,7 @@ const HIDDEN_SECONDS = 3
 const sample = new Game(loadMap(0), { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: true }, 49)
 const view = sample.view()
 const pos = mid(sample.fiend.unit)
-const item = (name: string, level: number) => gear[name][level - 1]
+const item = (name: ItemName, level: number) => gear[name][level - 1]
 
 async function load(name: string) {
   const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
@@ -172,7 +172,7 @@ test('A cast clip is stretched over the whole cast, so the pose at half the cast
   const halfway = async (seconds: number) => {
     const actor = await build()
     const shoulder = actor.model.getObjectByName('ShoulderL')!
-    const cast = { ...sample.fiend.unit, cast: { key: 'Cast', start: view.t, end: view.t + seconds } }
+    const cast: Entity = { ...sample.fiend.unit, cast: { key: 'Hex', start: view.t, end: view.t + seconds } }
     for (let i = 0; i < Math.round((seconds / 2) * hz); i++) {
       actor.update({ ...view, t: view.t + i * FRAME }, pos, 0, FRAME, cast, undefined)
     }
@@ -211,7 +211,7 @@ test('A cast right after another starts the clip again', async () => {
   for (let i = 0; i < 2 * frames; i++) {
     const t = view.t + i * FRAME
     const start = view.t + (i < frames ? 0 : CAST_SHORT)
-    const cast = { ...sample.fiend.unit, cast: { key: 'Cast', start, end: start + CAST_SHORT } }
+    const cast: Entity = { ...sample.fiend.unit, cast: { key: 'Hex', start, end: start + CAST_SHORT } }
     actor.update({ ...view, t }, pos, 0, FRAME, cast, undefined)
     poses.push(shoulder.quaternion.clone())
   }

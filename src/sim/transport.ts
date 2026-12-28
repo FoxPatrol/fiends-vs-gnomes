@@ -52,7 +52,12 @@ export function disembark(g: Game, cart: Entity, only?: number) {
   }
 }
 
-export function cartOrder(g: Game, p: Player, cart: Entity, key: string, dest?: Point) {
+// The orders a Gnome can give a cart. Any other key does nothing.
+const cartOrders = ['exit', 'board', 'load', 'unload', 'stop', 'drive', 'jump'] as const
+export type CartOrder = (typeof cartOrders)[number]
+export const isCartOrder = (key: string): key is CartOrder => cartOrders.some((name) => name === key)
+
+export function cartOrder(g: Game, p: Player, cart: Entity, key: CartOrder, dest?: Point) {
   if (cart.kind !== 'Cart' || !cart.passengers || cart.hp <= 0 || p.unit.kind !== 'Gnome') return
   if (key === 'exit' && p.riding === cart.id) return disembark(g, cart, p.id)
   if (key === 'board') {

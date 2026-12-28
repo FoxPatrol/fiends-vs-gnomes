@@ -15,6 +15,8 @@ import {
   descriptions,
   gear,
   gifts,
+  isBuilding,
+  isSpell,
   itemSlots,
   maps,
   market,
@@ -26,7 +28,9 @@ import {
   start,
   support,
   swords,
+  tiersOf,
   tradePrice,
+  type BuildingKind,
 } from '../shared/balance.ts'
 import {
   hunter,
@@ -37,7 +41,10 @@ import {
   type Config,
   type World,
   type Point,
+  type Action,
+  type Kind,
 } from '../shared/model.ts'
+import { difficulties } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
 import { Board } from './board.ts'
 import { boxed, nextSelection, sameType } from './selection.ts'
@@ -65,7 +72,7 @@ let panel = '',
 let lastHero: import('../shared/model.ts').Entity | undefined
 // The last plain click: where, when, and the thing it meant, for a double-click
 let lastClick: { x: number; y: number; time: number; id: number } | undefined
-const actions = [
+const plans: BuildingKind[] = [
   'Mint',
   'Wall',
   'Tower',
@@ -100,7 +107,7 @@ function btn(id: string, label: string, hint = '', key = '', cls = '', pressed?:
     '</button>'
   )
 }
-function options(id: string, names: string[], val: string) {
+function options(id: string, names: readonly string[], val: string) {
   const box = select(id)
   box.innerHTML = names.map((n) => '<option>' + n + '</option>').join('')
   box.value = val
@@ -108,9 +115,9 @@ function options(id: string, names: string[], val: string) {
 function menu() {
   landscape(el('vista') as HTMLCanvasElement)
   options('map', maps, maps[config.map])
-  options('difficulty', ['Relaxed', 'Standard', 'Veteran'], config.difficulty ?? 'Standard')
+  options('difficulty', difficulties, config.difficulty ?? 'Standard')
   select('difficulty').onchange = () => {
-    config.difficulty = select('difficulty').value
+    config.difficulty = difficulties[select('difficulty').selectedIndex]
     refresh()
   }
   options('support', support, config.support)
@@ -142,11 +149,11 @@ function menu() {
     refresh()
   }
   select('support').onchange = () => {
-    config.support = select('support').value
+    config.support = support[select('support').selectedIndex]
     refresh()
   }
   select('mobility').onchange = () => {
-    config.mobility = select('mobility').value
+    config.mobility = mobility[select('mobility').selectedIndex]
     refresh()
   }
   el('minus').onclick = () => {
@@ -184,7 +191,9 @@ dialog.onclose = () => {
     openHelp = false
   }
 }
-function send(action: string, data: object = {}) {
+// Orders for the match, plus what only a solo game or its menu sends.
+type Message = Action | 'lobby' | 'practice' | 'skip' | 'speed' | 'start'
+function send(action: Message, data: object = {}) {
   if (multi.playing) return multi.send(action, data)
   if (socket?.readyState === 1) socket.send(JSON.stringify({ action, ...data }))
 }
@@ -349,13 +358,13 @@ const builder = () => s.role === 'Gnome' && !dead() && !s.riding
 const cartSelected = () => selected()?.kind === 'Cart' && selected()?.owner === s.me
 const grouped = () => board.group.flatMap((id) => s.units.find((a) => a.id === id) ?? [])
 // One message for a whole group. Nothing goes for an empty list.
-function sendGroup(action: string, units: Entity[], data: object = {}) {
+function sendGroup(action: Action, units: Entity[], data: object = {}) {
   if (units.length) send(action, { ids: units.map((a) => a.id), ...data })
 }
-const ownBuildings = () => grouped().filter((a) => a.owner === s.me && buildings[a.kind])
+const ownBuildings = () => grouped().filter((a) => a.owner === s.me && isBuilding(a.kind))
 // Nothing while it is being built, upgraded or removed: the server refuses those.
 const nextLevel = (a: Entity) =>
-  a.kind === 'Shaft' || a.ready > s.t || a.finish || a.demolishAt ? undefined : buildings[a.kind]?.[a.level]
+  a.kind === 'Shaft' || a.ready > s.t || a.finish || a.demolishAt ? undefined : tiersOf(a.kind)?.[a.level]
 function selectGroup(units: Entity[]) {
   cancel()
   board.group = units.map((a) => a.id)
@@ -493,7 +502,7 @@ function inspection() {
   if (!inspectedTile && group.length > 1) return groupPanel(group)
   const a = inspectedTile ? undefined : s.units.find((u) => u.id === board.selected) ?? (board.selected === s.me ? lastHero : undefined)
   if (a) {
-    const b = buildings[a.kind]?.[Math.max(0, a.level - 1)]
+    const b = tiersOf(a.kind)?.[Math.max(0, a.level - 1)]
     const details: string[] = []
     details.push('Health', Math.ceil(a.hp) + ' / ' + a.max + ' HP')
     if (a.armor !== undefined) details.push('Armour', Math.round(a.armor * 100) + '%')
@@ -518,7 +527,8 @@ function inspection() {
     for (let i = 0; i < details.length; i += 2) html += '<dt>' + details[i] + '</dt><dd>' + details[i + 1] + '</dd>'
     html += '</dl>'
     if (a.owner === s.me && !dead()) {
-      if (b && buildings[a.kind]?.[a.level]) html += btn('upgrade', 'Upgrade · ' + price(buildings[a.kind][a.level]))
+      const next = tiersOf(a.kind)?.[a.level]
+      if (next) html += btn('upgrade', 'Upgrade · ' + price(next))
       if (b && a.kind !== 'Gnome') html += btn('repair', 'Repair') + btn('sell', 'Sell')
       if (['Market', 'Burrow', 'Hall'].includes(a.kind)) html += btn('manage', a.kind === 'Market' ? 'Trade' : 'Train')
     }
@@ -555,7 +565,7 @@ function deck() {
       btn('center', 'Centre camera', '', 'Space') +
       (multi.playing ? '' : btn('again', 'Restart'))
     )
-  const b = buildings[a.kind]?.[a.level - 1]
+  const b = tiersOf(a.kind)?.[a.level - 1]
   const own = a.owner === s.me
   const wait = Math.max(a.finish, a.ready) - s.t
   const info = a.demolishAt
@@ -652,7 +662,7 @@ function popup() {
     title = 'Build structures'
     body =
       '<div class="grid">' +
-      actions
+      plans
         .map((k, i) =>
           btn(
             k === 'Shaft' ? 'shafts' : 'place:' + k,
@@ -1073,13 +1083,14 @@ function act(id: string) {
       1,
       Math.min(panel === 'shop' ? 14 : a?.kind === 'Burrow' ? 8 : 11, shopTier + Number(key)),
     )
-  if (action === 'place' || action === 'shaft') {
+  const plan = action === 'shaft' ? 'Shaft' : key
+  if ((action === 'place' || action === 'shaft') && isBuilding(plan)) {
     cancel()
-    board.build = action === 'shaft' ? 'Shaft' : key
+    board.build = plan
     board.tier = action === 'shaft' ? +key : 1
     el('overlay').style.cursor = 'crosshair'
   }
-  if (action === 'spell' && s.spells.includes(key)) {
+  if (action === 'spell' && isSpell(key) && s.spells.includes(key)) {
     cancel()
     const { target, range, radius } = spells[key]
     if (target) {
@@ -1097,7 +1108,7 @@ function act(id: string) {
     if (action === 'bulk') send('trade', { key, id: a.id, tier: 2 })
     if (action === 'trade' || action === 'train') send(action, { key, id: a.id, tier: shopTier })
   }
-  if (['buy', 'sellItem', 'crystal'].includes(action))
+  if (action === 'buy' || action === 'sellItem' || action === 'crystal')
     send(action, { key, tier: action === 'sellItem' ? +key : shopTier })
   hud()
 }
@@ -1143,7 +1154,7 @@ window.onkeydown = (e) => {
   const k = e.key.toLowerCase(),
     i = hotkeys.indexOf(k),
     j = 'qwer'.indexOf(k)
-  if (panel === 'build' && i >= 0) act(actions[i] === 'Shaft' ? 'shafts' : 'place:' + actions[i])
+  if (panel === 'build' && i >= 0) act(plans[i] === 'Shaft' ? 'shafts' : 'place:' + plans[i])
   else if (j >= 0 && s.spells[j]) act('spell:' + s.spells[j])
   else if (k === ' ') {
     e.preventDefault()
@@ -1187,13 +1198,13 @@ overlay.onpointerdown = (e) => {
       hud()
       return
     }
-    const own = (kind: string) => grouped().filter((b) => b.owner === s.me && b.kind === kind)
+    const own = (kind: Kind) => grouped().filter((b) => b.owner === s.me && b.kind === kind)
     const wagons = own('Cart'), diggers = own('Mole'), fighters = own('Sellsword'), at = { x: tile.x, y: tile.y }
     sendGroup('cart', wagons, { key: 'drive', ...at })
     sendGroup('mine', diggers, at)
     sendGroup('send', fighters, at)
     if (wagons.length + diggers.length + fighters.length && !board.group.includes(s.me)) return hud()
-    if (obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && buildings[obj.kind])))
+    if (obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && isBuilding(obj.kind))))
       send('target', { id: obj.id })
     else move(board.tile(x, y, s.hunter ? 2 : 1))
   } else if (board.build) {

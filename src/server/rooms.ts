@@ -13,7 +13,7 @@ import {
   type Channel,
 } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
-import type { World, Snapshot, Command } from '../shared/model.ts'
+import { actions, type Action, type World, type Snapshot, type Command } from '../shared/model.ts'
 import { MAX_GROUP } from './consts.ts'
 
 export interface Peer {
@@ -45,28 +45,11 @@ type Room = {
   lobby: ChatLine[]
   emptySince?: number
 }
-const allowed = new Set([
-  'give',
-  'move',
-  'stop',
-  'target',
-  'spell',
-  'build',
-  'sell',
-  'upgrade',
-  'trade',
-  'buy',
-  'sellItem',
-  'crystal',
-  'train',
-  'send',
-  'mine',
-  'cart',
-  'revive',
-])
-const groupActions = new Set(['sell', 'upgrade', 'mine', 'send', 'cart'])
+const allowed = new Set<string>(actions)
+const isAction = (name: string): name is Action => allowed.has(name)
+const groupActions = new Set<Action>(['sell', 'upgrade', 'mine', 'send', 'cart'])
 export function order(msg: Packet): Command | undefined {
-  if (typeof msg.action !== 'string' || !allowed.has(msg.action)) return
+  if (typeof msg.action !== 'string' || !isAction(msg.action)) return
   if (msg.key !== undefined && (typeof msg.key !== 'string' || msg.key.length > 32)) return
   for (const key of ['id', 'tier', 'x', 'y'])
     if (msg[key] !== undefined && !Number.isSafeInteger(msg[key])) return

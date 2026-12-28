@@ -1,10 +1,10 @@
 import { distance, inside, mid, type Entity, type Point } from '../shared/model.ts'
-import { attack, buildings, crowding, immunity, moles, regen, richSeam, spirits, swords } from '../shared/balance.ts'
+import { attack, buildings, crowding, immunity, isBuilding, moles, regen, richSeam, spirits, swords } from '../shared/balance.ts'
 import type { Game, Player } from './game.ts'
 
 // Maths shared by step (what happens) and view (what a player sees), so the two cannot drift apart.
 export function stat(u: Entity) {
-  return (buildings[u.kind] ?? (u.kind === 'Mole' ? moles : swords))[u.level - 1]
+  return (isBuilding(u.kind) ? buildings[u.kind] : u.kind === 'Mole' ? moles : swords)[u.level - 1]
 }
 
 // Other owners' Mints near a Mint, or other living Gnomes near a Tower. Both cut output.

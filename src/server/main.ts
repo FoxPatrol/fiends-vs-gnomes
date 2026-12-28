@@ -6,6 +6,7 @@ import { Rooms, order, type Peer } from './rooms.ts'
 import { Game } from '../sim/game.ts'
 import { loadMap } from '../sim/map.ts'
 import { hz, maps, mobility, support, start } from '../shared/balance.ts'
+import { difficulties } from '../shared/rooms.ts'
 import type { Command, Config } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
 import { GROUP_COST } from './consts.ts'
@@ -166,7 +167,7 @@ ws.on('connection', (client, req) => {
       return rooms.receive(peer, msg, now)
     }
     if (msg.action === 'start') {
-      if (msg.difficulty !== undefined && !['Standard', 'Relaxed', 'Veteran'].includes(msg.difficulty)) return
+      if (msg.difficulty !== undefined && !difficulties.includes(msg.difficulty)) return
       const c: Config = msg
       if (
         !Number.isInteger(c.map) ||

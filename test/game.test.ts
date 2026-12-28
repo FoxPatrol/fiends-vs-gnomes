@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { Grid, loadMap } from '../src/sim/map.ts'
-import { buildings, hz, spirits, start } from '../src/shared/balance.ts'
-import { mid, overlaps, distance, type Point } from '../src/shared/model.ts'
+import { buildings, hz, spirits, start, type BuildingKind } from '../src/shared/balance.ts'
+import { mid, overlaps, distance, type Command, type Config, type Point } from '../src/shared/model.ts'
 const worlds = [0, 1, 2].map(loadMap)
-const defaults = { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }
+const defaults: Config = { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }
 function fixture(hunt = false, gnomes = 1) {
   const g = new Game(worlds[0], { ...defaults, hunt, gnomes }, 49)
   for (const player of g.players) player.bot = false
@@ -15,7 +15,7 @@ function fixture(hunt = false, gnomes = 1) {
   Object.assign(p.unit, site.stand)
   // Low ground below the ramp: from the ramp an idle Fiend sees the Gnome and attacks.
   const foot = { x: site.gate.x + 2 * site.outward.x, y: site.gate.y + 2 * site.outward.y }
-  const build = (key: string, pos: Point) => {
+  const build = (key: BuildingKind, pos: Point) => {
     g.command(p, { action: 'build', key, ...pos })
     return g.own(p, key).at(-1)!
   }
@@ -72,7 +72,7 @@ test('Costs, prerequisites, delayed upgrades, income, refunds and Mint cache', (
   run(1)
   assert.equal(p.gold, 31)
   p.gold = 100
-  const up = { action: 'upgrade', id: a.id }
+  const up: Command = { action: 'upgrade', id: a.id }
   g.command(p, up)
   assert.equal(a.finish, 0)
   build('Wall', site.gate)
@@ -187,7 +187,7 @@ test('Snare immunity, invisibility, charges and cooldowns', () => {
   run(start)
   Object.assign(r.unit, foot)
   Object.assign(g.players[2].unit, p.unit)
-  const cmd = { action: 'spell', key: 'Snare', x: r.unit.x, y: r.unit.y }
+  const cmd: Command = { action: 'spell', key: 'Snare', x: r.unit.x, y: r.unit.y }
   g.command(p, cmd)
   run(1)
   assert.ok(g.shots.some((shot) => shot.spell === 'Snare'))
@@ -279,7 +279,7 @@ test('Large trades charge the sum of sequential lot prices and respect the floor
   const market = build('Market', site.market)
   run(5)
   const before = p.gold
-  const cmd = { action: 'trade', key: 'buy', id: market.id, tier: 2 }
+  const cmd: Command = { action: 'trade', key: 'buy', id: market.id, tier: 2 }
   g.command(p, cmd)
   assert.equal(p.gold, before - 4050)
   assert.equal(p.crystal, 200)
@@ -451,4 +451,21 @@ test('Damage numbers report damage after armour, stack, survive a lethal blow an
   assert.deepEqual(g.view(r.id).hits, [])
   run(1)
   assert.equal(g.view(p.id).hits.length, 0)
+})
+test('Prototype names as keys change nothing and do not throw', () => {
+  const { g, p, r, site, run } = fixture()
+  p.gold = 5000
+  const gold = p.gold,
+    units = g.own(p).length
+  for (const key of ['constructor', '__proto__']) {
+    for (const action of ['build', 'spell', 'buy', 'train', 'trade'] as const) {
+      for (const who of [p, r]) {
+        const cmd: Command = { action, key, tier: 1, x: site.gate.x, y: site.gate.y, id: who.unit.id }
+        assert.doesNotThrow(() => g.command(who, cmd))
+      }
+    }
+  }
+  run(1)
+  assert.equal(p.gold, gold)
+  assert.equal(g.own(p).length, units)
 })

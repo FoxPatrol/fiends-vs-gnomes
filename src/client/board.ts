@@ -5,7 +5,7 @@ import { Models, UNIT_MODELS, type Place } from './models.ts'
 import { AIM_SLACK, DRAG_PIXELS, FIEND_BAR_LIFT, GNOME_COLORS } from './consts.ts'
 import { Terrain, paintRamp, rampPoint, buildGrid, fitsBuilding } from './terrain.ts'
 import { spellTarget } from './selection.ts'
-import { buildReach, buildings, durations, start, jump, spells, spirits } from '../shared/balance.ts'
+import { buildReach, buildings, durations, isBuilding, start, jump, spells, spirits, tiersOf, type BuildingKind, type SpellKey } from '../shared/balance.ts'
 import {
   hunter,
   distance,
@@ -195,9 +195,9 @@ export class Board {
   group: number[] = [1]
   // Screen point where a left press began, while a box may be drawn
   drag?: Point
-  build = ''
+  build: BuildingKind | '' = ''
   tier = 1
-  skill = ''
+  skill: SpellKey | 'Jump' | '' = ''
   preview?: { target: string; range?: number; radius?: number }
   keys = new Set<string>()
   click?: Point & { time: number }
@@ -451,7 +451,7 @@ export class Board {
     return find(0) ?? find(AIM_SLACK)
   }
   ghost() {
-    const size = buildings[this.build]?.[this.tier - 1]?.size ?? 2
+    const size = tiersOf(this.build)?.[this.tier - 1]?.size ?? 2
     const b = this.tile(this.pointer.x, this.pointer.y, size)
     if (this.build === 'Wall')
       for (const p of this.w.plots) if (distance(b, p.gate) <= 1.1) Object.assign(b, p.gate)
@@ -890,7 +890,7 @@ export class Board {
       if (a.ward > s.t) label = 'Warded'
       if (a.surge > s.t) label = 'Surge'
       if (a.demolishAt) label = 'Removing · ' + Math.ceil(a.demolishAt - s.t) + 's'
-      else if (a.finish > s.t && buildings[a.kind]) label = 'Upgrading · ' + Math.ceil(a.finish - s.t) + 's'
+      else if (a.finish > s.t && isBuilding(a.kind)) label = 'Upgrading · ' + Math.ceil(a.finish - s.t) + 's'
       if (label) text(p.x, yy - 7, label, wait > 0 ? gold : a.kind === 'Gnome' ? GNOME_COLORS[a.owner - 1] : col)
       const bars: [string, number, string, number?][] = [
         ['stun', a.stun, '#ff8177', a.stun - durations.Snare],
@@ -899,8 +899,8 @@ export class Board {
         ['hex', a.hex ?? 0, '#d4a0ff', (a.hex ?? 0) - durations.Hex], ['haste', a.haste ?? 0, '#83ffd2', (a.haste ?? 0) - durations.Haste],
       ]
       if (a.cast && a.cast.end > s.t) bars.push(['cast', a.cast.end, '#c6a5ff', a.cast.start])
-      if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (buildings[a.kind]?.[a.level]?.seconds ?? 6)])
-      if (a.ready > s.t) bars.push(['ready', a.ready, '#ffc477', a.ready - (buildings[a.kind]?.[a.level - 1]?.seconds ?? 6)])
+      if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (tiersOf(a.kind)?.[a.level]?.seconds ?? 6)])
+      if (a.ready > s.t) bars.push(['ready', a.ready, '#ffc477', a.ready - (tiersOf(a.kind)?.[a.level - 1]?.seconds ?? 6)])
       let barY = yy + 11
       if (a.kind === 'Mint' && (a.incomePenalty ?? 0) > 0) {
         text(p.x, barY + 9, '−' + Math.round(a.incomePenalty! * 100) + '% income', '#ffbc87')

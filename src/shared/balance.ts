@@ -1,10 +1,31 @@
+import type { Kind, Role } from './model.ts'
 export const maps = ['Cinder Hollow', 'Blackbriar Basin', 'Drowned Reach']
 export const start = 40,
   hz = 20
 // Seconds before anything can be built where a building was destroyed.
 export const rebuildDelay = 1
-export const support = ['Snare', 'Surge', 'Barrier', 'Ward']
-export const mobility = ['Blink', 'Long Blink', 'Fleet', 'Veil', 'Rally']
+export type SpellKey =
+  | 'Hex'
+  | 'Haste'
+  | 'Snare'
+  | 'Surge'
+  | 'Ward'
+  | 'Barrier'
+  | 'Blink'
+  | 'Long Blink'
+  | 'Fleet'
+  | 'Veil'
+  | 'Rally'
+  | 'Recall'
+  | 'Prowl'
+  | 'Silent Claws'
+  | 'Scan'
+export type BuildingKind = 'Mint' | 'Wall' | 'Tower' | 'Market' | 'Burrow' | 'Library' | 'Lantern' | 'Hall' | 'Granary' | 'Shaft'
+export type ItemName = 'Claw' | 'Pauldron' | 'Armour' | 'Bracers' | 'Helmet' | 'Boots' | 'Ring' | 'Cloak'
+// Every timed spell, plus the veil a Spirit spawns with.
+export type Effect = Exclude<SpellKey, 'Blink' | 'Long Blink' | 'Fleet' | 'Rally' | 'Recall'> | 'Spawn'
+export const support: SpellKey[] = ['Snare', 'Surge', 'Barrier', 'Ward']
+export const mobility: SpellKey[] = ['Blink', 'Long Blink', 'Fleet', 'Veil', 'Rally']
 // Seconds and tiles. Cast 0 is instant. A target means the player aims it; aimed without a range reaches the whole map.
 export type Spell = {
   cooldown: number
@@ -13,7 +34,7 @@ export type Spell = {
   range?: number
   radius?: number
 }
-export const spells: Record<string, Spell> = {
+export const spells: Record<SpellKey, Spell> = {
   Hex: { cooldown: 60, cast: 1, target: 'Fiend', range: 6 },
   Haste: { cooldown: 45, cast: 1 },
   Snare: { cooldown: 45, cast: 1, target: 'Ground', range: 6, radius: 2 },
@@ -30,10 +51,11 @@ export const spells: Record<string, Spell> = {
   'Silent Claws': { cooldown: 30, cast: 0 },
   Scan: { cooldown: 30, cast: 1, target: 'Ground' },
 }
+export const isSpell = (key: string): key is SpellKey => Object.hasOwn(spells, key)
 // Scan by Boots level, from the first level that has it.
 export const scans = { boots: 8, radius: [13, 14, 15, 16, 19, 22, 25], cooldown: [30, 30, 30, 30, 25, 20, 15] }
 // How long each timed effect lasts, in seconds.
-export const durations: Record<string, number> = {
+export const durations: Record<Effect, number> = {
   Snare: 4,
   Hex: 6,
   Haste: 10,
@@ -47,7 +69,7 @@ export const durations: Record<string, number> = {
   Scan: 12,
 }
 // Cooldown in seconds for a spell a role casts. A Spirit's Veil has a longer cooldown.
-export const cooldownOf = (role: string, key: string) =>
+export const cooldownOf = (role: Role, key: SpellKey) =>
   role === 'Spirit' && key === 'Veil' ? spirits.veilCooldown : spells[key].cooldown
 export type Tier = {
   g: number
@@ -59,12 +81,12 @@ export type Tier = {
   dmg: number
   range: number
   armor: number
-  need?: [string, number]
+  need?: [BuildingKind, number]
 }
 function tier(g: number, hp: number, size = 2, c = 0, extra: Partial<Tier> = {}): Tier {
   return { g, c, hp, size, seconds: 5, rate: 0, dmg: 0, range: 0, armor: 0, ...extra }
 }
-const mintNeeds: ([string, number] | undefined)[] = [
+const mintNeeds: ([BuildingKind, number] | undefined)[] = [
   undefined,
   ['Wall', 1],
   ['Wall', 4],
@@ -76,7 +98,7 @@ const mintNeeds: ([string, number] | undefined)[] = [
   ['Wall', 12],
   ['Wall', 13],
 ]
-export const buildings: Record<string, Tier[]> = {
+export const buildings: Record<BuildingKind, Tier[]> = {
   Mint: mintNeeds.map((need, i) =>
     tier(i ? 25 * 2 ** i : 0, 10 * 2 ** i, 4, i >= 5 ? 2 ** i : 0, { rate: 2 ** i, need }),
   ),
@@ -113,7 +135,7 @@ export const buildings: Record<string, Tier[]> = {
     tier(0, 50, i === 0 ? 1 : i < 6 ? 2 : 4, c, { rate: i === 0 ? 1 : 2 * 4 ** i }),
   ),
 }
-export const descriptions: Record<string, string> = {
+export const descriptions: Record<BuildingKind, string> = {
   Mint: 'Produces gold. Build one first.',
   Wall: 'Seal the middle of a four-tile entrance.',
   Tower: 'Fires automatically. Place behind a wall.',
@@ -125,6 +147,8 @@ export const descriptions: Record<string, string> = {
   Granary: 'Raise the Mole cap by 5.',
   Shaft: 'Consume a shaft builder for passive gold.',
 }
+export const isBuilding = (kind: string): kind is BuildingKind => Object.hasOwn(buildings, kind)
+export const tiersOf = (kind: string): Tier[] | undefined => (isBuilding(kind) ? buildings[kind] : undefined)
 export const moles = [512, 1024, 2048, 4096, 20480, 81920, 262144, 1e6].map((g, i) =>
   tier(g, 8, 1, 0, { rate: [0.125, 0.25, 0.5, 1, 6, 36, 216, 1296][i] }),
 )
@@ -135,12 +159,12 @@ export const swords = [128, 256, 512, 1024, 2048, 4096, 8192, 8192, 22000, 5e6, 
     range: [6, 6, 6, 7, 7, 7, 8, 9, 10, 13, 6][i],
   }),
 )
-export type Item = { name: string; level: number; g: number; c: number; value: number; label: string }
+export type Item = { name: ItemName; level: number; g: number; c: number; value: number; label: string }
 export const itemSlots = 6
 // What the Fiend and the Hounds pay at the Pit for one crystal.
 export const crystalPrice = { g: 64000, c: 0 }
-export const gear: Record<string, Item[]> = {}
-function line(name: string, values: number[], unit: string, offset = 0) {
+export const gear = {} as Record<ItemName, Item[]>
+function line(name: ItemName, values: number[], unit: string, offset = 0) {
   gear[name] = values.map((value, i) => {
     const n = i + offset
     return {
@@ -166,11 +190,12 @@ line(
 )
 line('Ring', [7], ' sight', 1)
 line('Cloak', [3], 's immunity', 1)
+export const isItem = (name: string): name is ItemName => Object.hasOwn(gear, name)
 
 // Tiles per second without boots. Prowl scales the whole speed by prowl / base.
 export const fiendSpeed = { base: 5.25, prowl: 7 }
 // Tiles per second for the units a Gnome owns.
-export const ownedSpeed: Record<string, number> = { Cart: 5, Mole: 10 / 3, Sellsword: 10 / 3 }
+export const ownedSpeed: Partial<Record<Kind, number>> = { Cart: 5, Mole: 10 / 3, Sellsword: 10 / 3 }
 // Health of a Gnome and of a Spirit, who shares all of a Gnome's base stats. Units: HP.
 export const gnomeHP = 10
 // Health of the Fiend. Units: HP.
@@ -223,7 +248,7 @@ export const eliminationGold = (gnomes: number) => (gnomes >= 3 ? 700 : gnomes =
 // Tiles from a building to the builder who places it.
 export const buildReach = 8
 // Most of each kind a player may own. Units: count.
-export const limits: Record<string, number> = { Mint: 1, Burrow: 1, Granary: 3, Sellsword: 10, Builder: 5 }
+export const limits: Partial<Record<BuildingKind, number>> & Record<'Sellsword' | 'Builder', number> = { Mint: 1, Burrow: 1, Granary: 3, Sellsword: 10, Builder: 5 }
 // One builder costs g gold and c crystal, and seconds to train.
 export const builder = { g: 0, c: 1, seconds: 5 }
 // Seconds to demolish a building.
@@ -251,9 +276,9 @@ export const sightRange = { pit: 7, hunter: 9, hunterWide: 16, wideMap: 160, own
 // Extra sight from high Boots, in tiles.
 export const bootsSight = (boots: number) => (boots >= 9 ? 7 : boots === 8 ? 3.5 : 0)
 // First Tower or Sellsword level that fires fast. Others fire once a second.
-const rapidFire: Record<string, number> = { Tower: 13, Sellsword: 10 }
+const rapidFire: Partial<Record<Kind, number>> = { Tower: 13, Sellsword: 10 }
 // Seconds between shots. A fast-firing level reloads in 0.2 s.
-export const fireDelay = (kind: string, level: number) => (level >= (rapidFire[kind] ?? Infinity) ? 0.2 : 1)
+export const fireDelay = (kind: Kind, level: number) => (level >= (rapidFire[kind] ?? Infinity) ? 0.2 : 1)
 // Gnome drops: perGnome drops per Gnome at start, value in gold, reach in tiles to pick one up.
 export const drops = { perGnome: 12, value: 10, reach: 1.6 }
 // Tiles within which a unit acquires a Gnome or a defender.

@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { buildings, carts, durations, swords } from '../shared/balance.ts'
+import { carts, durations, isBuilding, swords, tiersOf } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
 import { GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, RECOIL_LIFTS, RECOIL_TIMES, SHAFT_LIFT } from './consts.ts'
 import { equip, wear } from './gear.ts'
@@ -41,7 +41,7 @@ export const UNIT_MODELS = [
   ...HOUND_MODELS,
   'gnome', 'spirit', 'mole', 'lantern', 'burrow', 'library', 'hall', 'granary', 'barrier',
   ...Object.entries(LEVELS_PER_MODEL).flatMap(([kind, per]) => {
-    const levels = kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : buildings[kind].length
+    const levels = kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : tiersOf(kind)!.length
     return Array.from({ length: Math.ceil(levels / per) }, (_, i) => kind.toLowerCase() + '-' + (i + 1))
   }),
 ]
@@ -164,7 +164,7 @@ export class Models {
         root.getObjectByName(part)!.scale.y = clamp(Math.min(age - delay, a.ward - s.t) * 4, 0.05, 1)
     } else if (a.kind === 'Shaft') {
       this.hoist(actor, a.ready > s.t ? 0 : s.t, a.size === 4 ? SHAFT_LIFT : 1)
-    } else if (buildings[a.kind]) {
+    } else if (isBuilding(a.kind)) {
       // Other buildings stay still.
     } else {
       if (a.facing) turnTo = a.facing
@@ -273,7 +273,7 @@ export class Models {
     const mine = a.owner === s.me
     const unit = a.kind === 'Gnome' || a.kind === 'Spirit'
     const team = a.ghost ? '#899399' : unit ? GNOME_COLORS[a.owner - 1] : mine ? '#116c67' : '#4657a3'
-    const levels = buildings[a.kind]?.length ?? 3
+    const levels = tiersOf(a.kind)?.length ?? 3
     const rank = Math.min(2, Math.floor(((a.level - 1) * 3) / levels))
     const slots: Record<string, string> = {
       Team: a.stun > s.t

@@ -1,4 +1,30 @@
-import { buildings, type Item } from './balance.ts'
+import { isBuilding, type BuildingKind, type Item, type SpellKey } from './balance.ts'
+import type { Difficulty } from './rooms.ts'
+export type Role = 'Fiend' | 'Gnome' | 'Hound' | 'Spirit'
+export type Kind = Role | 'Mole' | 'Sellsword' | 'Cart' | 'Barrier' | BuildingKind
+export type Stealth = 'Prowl' | 'Silent Claws' | 'Veil' | 'Spawn'
+export type Winner = '' | 'Gnomes' | 'Fiend'
+// Every command the server accepts. Each one must also be handled in Game.command.
+export const actions = [
+  'give',
+  'move',
+  'stop',
+  'target',
+  'spell',
+  'build',
+  'sell',
+  'upgrade',
+  'trade',
+  'buy',
+  'sellItem',
+  'crystal',
+  'train',
+  'send',
+  'mine',
+  'cart',
+  'revive',
+] as const
+export type Action = (typeof actions)[number]
 export type Point = { x: number; y: number }
 export type Box = Point & { size: number }
 export type Plot = {
@@ -24,18 +50,18 @@ export type World = {
   mines: Point[]
 }
 export type Config = {
-  difficulty?: string
+  difficulty?: Difficulty
   map: number
   gnomes: number
   hunt: boolean
-  support: string
-  mobility: string
+  support: SpellKey
+  mobility: SpellKey
 }
-export type Command = { action: string; x?: number; y?: number; id?: number; ids?: number[]; key?: string; tier?: number }
+export type Command = { action: Action; x?: number; y?: number; id?: number; ids?: number[]; key?: string; tier?: number }
 export type Entity = Box & {
   id: number
   owner: number
-  kind: string
+  kind: Kind
   hp: number
   max: number
   level: number
@@ -54,7 +80,7 @@ export type Entity = Box & {
   haste?: number
   facing?: Point
   repairing?: boolean
-  cast?: { key: string; start: number; end: number; target?: number; x?: number; y?: number; radius?: number }
+  cast?: { key: SpellKey; start: number; end: number; target?: number; x?: number; y?: number; radius?: number }
   stealthUntil?: number
   attackDamage?: number
   attackRate?: number
@@ -65,7 +91,7 @@ export type Entity = Box & {
   items?: Item[]
   // Which of the Hound models he has, from 0. No two Hounds in a match share one.
   look?: number
-  stealthKind?: string
+  stealthKind?: Stealth
   stealthStart?: number
   incomePenalty?: number
   revealedUntil?: number
@@ -83,18 +109,18 @@ export type CombatEvent = Point & {
   team?: 'gnomes' | 'fiend'
 }
 export type BuildingHit = Point & { id: number; t: number; amount: number; lift: number }
-export type Shot = { a: Point; b: Point; hunt: boolean; t: number; fiend?: boolean; spell?: string; speed?: number; impactAt?: number }
+export type Shot = { a: Point; b: Point; hunt: boolean; t: number; fiend?: boolean; spell?: SpellKey; speed?: number; impactAt?: number }
 export type Snapshot = {
   t: number
   me: number
-  role: string
+  role: Role
   hunter: boolean
   respawn: number
   riding?: number
   hounds: number
   practice: boolean
   botsPaused: boolean
-  winner: string
+  winner: Winner
   speed: number
   remaining: number
   units: Entity[]
@@ -111,8 +137,8 @@ export type Snapshot = {
   price: number
   items: Item[]
   fiendItems?: Item[]
-  spells: string[]
-  cooldown: Record<string, number>
+  spells: SpellKey[]
+  cooldown: Partial<Record<SpellKey, number>>
   claws: number
   builders: number
   damage: number
@@ -123,7 +149,7 @@ export type Snapshot = {
   // Every player sees every role, on purpose: the top bar shows it.
   stats: {
     name: string
-    role: string
+    role: Role
     look?: number
     waiting: boolean
     left: boolean
@@ -184,6 +210,9 @@ export function hunter(a: Entity) {
   return a.kind === 'Fiend' || a.kind === 'Hound'
 }
 
+export const isRole = (kind: string): kind is Role =>
+  kind === 'Fiend' || kind === 'Gnome' || kind === 'Hound' || kind === 'Spirit'
+
 export function structure(a: Entity) {
-  return !!buildings[a.kind] || a.kind === 'Barrier'
+  return isBuilding(a.kind) || a.kind === 'Barrier'
 }

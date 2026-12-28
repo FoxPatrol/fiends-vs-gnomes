@@ -7,8 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Models, UNIT_MODELS, modelName } from '../src/client/models.ts'
 import { wear } from '../src/client/gear.ts'
 import { FIEND_GEAR, GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, SHAFT_LIFT } from '../src/client/consts.ts'
-import { buildings, carts, gear, moles, spirits, swords } from '../src/shared/balance.ts'
-import { mid, type Entity, type Shot, type Snapshot, type World } from '../src/shared/model.ts'
+import { buildings, carts, gear, isBuilding, moles, spirits, swords, type ItemName } from '../src/shared/balance.ts'
+import { mid, type Entity, type Kind, type Shot, type Snapshot, type World } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 
@@ -30,10 +30,10 @@ const PLAIN_SCALE = 1
 
 const newGame = () =>
   new Game(loadMap(0), { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }, SEED)
-const levelCount = (kind: string) =>
-  kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : buildings[kind].length
+const levelCount = (kind: Kind) =>
+  kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : isBuilding(kind) ? buildings[kind].length : 0
 // A unit of this kind and level, placed where the sample Gnome stands.
-function unitAt(s: Snapshot, kind: string, level: number, id = UNIT_ID): Entity {
+function unitAt(s: Snapshot, kind: Kind, level: number, id = UNIT_ID): Entity {
   const size = kind === 'Shaft' ? buildings.Shaft[level - 1].size : 1
   return { ...s.units[0], id, kind, level, size, ready: 0 }
 }
@@ -72,15 +72,15 @@ test('every unit and building model draws, animates and is removed again', async
     models = new Models(scene)
   // A Hound's look picks his body, so each look gets a Hound here.
   assert.equal(HOUND_MODELS.length, spirits.maxHounds)
-  const kinds = 'Gnome Spirit Sellsword Mole Cart Mint Wall Tower Lantern Market Burrow Library Hall Granary Shaft Barrier'
+  const kinds: Kind[] = ['Gnome', 'Spirit', 'Sellsword', 'Mole', 'Cart', 'Mint', 'Wall', 'Tower', 'Lantern', 'Market', 'Burrow', 'Library', 'Hall', 'Granary', 'Shaft', 'Barrier']
   const game = new Game(
     loadMap(0),
     { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false },
     49,
   )
   const s = game.view()
-  const hounds = HOUND_MODELS.map((_, look) => ({ kind: 'Hound', look }))
-  const units = [...kinds.split(' ').map((kind) => ({ kind, look: undefined })), ...hounds].map(({ kind, look }, id) => {
+  const hounds = HOUND_MODELS.map((_, look): { kind: Kind; look: number } => ({ kind: 'Hound', look }))
+  const units = [...kinds.map((kind) => ({ kind, look: undefined })), ...hounds].map(({ kind, look }, id) => {
     return { ...s.units[0], id, kind, look, size: kind === 'Shaft' ? 2 : 1, level: 1, ready: 0, ward: s.t + 6 }
   })
   for (const unit of units) {
@@ -149,7 +149,7 @@ test('The Hound wears the forms of his items', async () => {
     })
     return names.sort()
   }
-  const cases: { id: string; items: [string, number][]; worn: string[] }[] = [
+  const cases: { id: string; items: [ItemName, number][]; worn: string[] }[] = [
     { id: 'no items', items: [], worn: [] },
     { id: 'Claw 1', items: [['Claw', 1]], worn: ['Claw1R'] },
     { id: 'Claw 6', items: [['Claw', 6]], worn: ['Claw1R'] },
@@ -183,7 +183,7 @@ test('The Hound wears the forms of his items', async () => {
     models.assets.set(body, bodyAsset)
     for (const { id, items, worn } of cases) {
       const owned = items.map(([name, level]) => gear[name][level - 1])
-      const hound = { ...s.units[0], id: HOUND_ID, kind: 'Hound', look, size: 1, level: 1, ready: 0, items: owned }
+      const hound: Entity = { ...s.units[0], id: HOUND_ID, kind: 'Hound', look, size: 1, level: 1, ready: 0, items: owned }
       assert.ok(models.update(hound, s, { x: hound.x, y: hound.y }, 0, FRAME, game.w, false), body + ' ' + id)
       assert.deepEqual(shown(), [...worn].sort(), body + ' ' + id)
     }
@@ -225,14 +225,14 @@ test('every model in the list has a file on disk', () => {
 })
 
 test('every level of a kind with its own model file names a model in the list', () => {
-  for (const kind of Object.keys(LEVELS_PER_MODEL)) {
+  for (const kind of Object.keys(LEVELS_PER_MODEL) as Kind[]) {
     for (let level = 1; level <= levelCount(kind); level++) {
       assert.ok(UNIT_MODELS.includes(modelName({ kind, level })), kind + ' ' + level)
     }
   }
 })
 
-for (const kind of ['Wall', 'Tower', 'Mint', 'Shaft', 'Sellsword']) {
+for (const kind of ['Wall', 'Tower', 'Mint', 'Shaft', 'Sellsword'] as const) {
   test(`${kind} shows one Rank per level and swaps its model at each form`, async () => {
     const scene = new T.Scene(),
       models = new Models(scene),

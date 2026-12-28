@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { gear, hz, ownedSpeed, scans, spells, start } from '../src/shared/balance.ts'
-import { distance, mid, type World } from '../src/shared/model.ts'
+import { distance, mid, type Command, type World } from '../src/shared/model.ts'
 import { TEXT } from '../src/shared/text.ts'
 
 function arena(gnomes = 1) {
@@ -326,7 +326,8 @@ test('Moles, Sellswords and Carts glide like players, and go around a wall built
     if (kind !== 'Cart') Object.assign(u, { kind, passengers: undefined })
     Object.assign(u, { x: 20, y: 22 })
     const x = kind === 'Mole' ? 31 : 30
-    g.command(p, { action: { Cart: 'cart', Mole: 'mine', Sellsword: 'send' }[kind]!, key: 'drive', id: u.id, x, y: 22 })
+    const modes: Record<typeof kind, Command['action']> = { Cart: 'cart', Mole: 'mine', Sellsword: 'send' }
+    g.command(p, { action: modes[kind], key: 'drive', id: u.id, x, y: 22 })
     let before = mid(u)
     for (let i = 0; i < 6 * hz; i++) {
       if (i === 10) for (let y = 19; y < 26; y++) g.grid.mark({ x: 26, y, size: 1 }, 99)
@@ -348,7 +349,7 @@ test('A Cart stopped or jumping between two tiles does not keep its old spot', (
   const { g, p, run } = arena()
   g.makeCart(p, p.unit, 1, true)
   const cart = g.own(p, 'Cart')[0]
-  const order = { action: 'cart', id: cart.id, x: 30, y: 30 }
+  const order: Command = { action: 'cart', id: cart.id, x: 30, y: 30 }
   g.command(p, { ...order, key: 'drive' })
   run(0.35)
   assert.ok(cart.motion)
@@ -404,7 +405,9 @@ test('A move order right after a teleport starts from the new place', () => {
 })
 
 test('Only stealth and the passive skip the cast time, and Rally takes three seconds', () => {
-  const instant = Object.keys(spells).filter((key) => spells[key].cast < 1)
+  const instant = Object.entries(spells)
+    .filter(([, spell]) => spell.cast < 1)
+    .map(([key]) => key)
   assert.deepEqual(instant.sort(), ['Fleet', 'Prowl', 'Silent Claws', 'Veil'])
   assert.equal(spells.Rally.cast, 3)
 })
@@ -458,7 +461,7 @@ test('Scan reveals after its cast with the radius and cooldown of the Boots, and
   const { g, r, run } = arena()
   r.items.push({ ...gear.Boots[scans.boots], name: 'Boots', level: 9 })
   r.spells = ['Scan']
-  const scan = { action: 'spell', key: 'Scan', x: 34, y: 34 }
+  const scan: Command = { action: 'spell', key: 'Scan', x: 34, y: 34 }
   g.command(r, scan)
   run(0.5)
   r.unit.stun = g.t + 0.2

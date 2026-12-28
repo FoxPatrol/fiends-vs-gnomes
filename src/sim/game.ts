@@ -1,4 +1,4 @@
-import { boardCart, cartOrder, disembark, drive } from './transport.ts'
+import { boardCart, cartOrder, disembark, drive, isCartOrder } from './transport.ts'
 import {
   acquireRange,
   bootsSight,
@@ -47,7 +47,13 @@ import {
   swords,
   type Tier,
   type Item,
+  isBuilding,
+  isItem,
+  isSpell,
+  type ItemName,
+  type SpellKey,
 } from '../shared/balance.ts'
+import type { Difficulty } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
 import {
   hunter,
@@ -55,6 +61,7 @@ import {
   gap,
   heightAt,
   inside,
+  isRole,
   legalGround,
   mid,
   overlaps,
@@ -67,12 +74,15 @@ import {
   type Command,
   type Drop,
   type Entity,
+  type Kind,
   type Plot,
   type Point,
+  type Role,
   type Rubble,
   type Shot,
   type Sight,
   type Snapshot,
+  type Winner,
   type World,
 } from '../shared/model.ts'
 import { EVENT_SECONDS, HIT_SECONDS, PRACTICE_FUNDS, PRACTICE_RICH, SHOT_LINGER } from './consts.ts'
@@ -91,7 +101,9 @@ import {
 } from './rules.ts'
 
 const dt = 1 / hz
-function entity(id: number, owner: number, kind: string, pos: Point, size: number, max: number): Entity {
+// A player's unit is always one of the four roles.
+const roleOf = (a: Entity): Role => (isRole(a.kind) ? a.kind : 'Gnome')
+function entity(id: number, owner: number, kind: Kind, pos: Point, size: number, max: number): Entity {
   return {
     id,
     owner,
@@ -130,9 +142,9 @@ export class Player {
   plot: Plot
   gold: number
   crystal = 0
-  spells: string[]
+  spells: SpellKey[]
   items: Item[] = []
-  cooldown: Record<string, number> = {}
+  cooldown: Partial<Record<SpellKey, number>> = {}
   claws = 3
   immune = 0
   silent = 0
@@ -171,7 +183,7 @@ export class Player {
   healEventAt = 0
   healEventAmount = 0
   lastSeen?: Point
-  constructor(u: Entity, bot: boolean, plot: Plot, abilities: string[]) {
+  constructor(u: Entity, bot: boolean, plot: Plot, abilities: SpellKey[]) {
     this.unit = u
     this.bot = bot
     this.plot = plot
@@ -181,7 +193,7 @@ export class Player {
   get id() {
     return this.unit.owner
   }
-  bonus(name: string) {
+  bonus(name: ItemName) {
     const values = this.items.filter((i) => i.name === name).map((i) => i.value)
     return ['Claw', 'Pauldron', 'Helmet'].includes(name)
       ? values.reduce((a, b) => a + b, 0)
@@ -227,9 +239,9 @@ export class Game {
   me: number
   multiplayer = false
   tick = 0
-  difficulty = 'Standard'
+  difficulty: Difficulty = 'Standard'
   price = market.price
-  winner = ''
+  winner: Winner = ''
   nextId = 10
   nextEvent = 1
   speed = 1
@@ -258,7 +270,7 @@ export class Game {
     for (let i = 0; i <= c.gnomes; i++) {
       const spawn = i ? w.spawns[(i - 1) % 4] : this.pit()
       const u = entity(i, i, i ? 'Gnome' : 'Fiend', spawn, i ? 1 : 2, i ? gnomeHP : fiendHP)
-      const abilities = i
+      const abilities: SpellKey[] = i
         ? i === this.me
           ? [c.support, c.mobility]
           : ['Snare', 'Fleet']
@@ -314,7 +326,7 @@ export class Game {
   atPit(p: Player) {
     return inside(mid(p.unit), this.w.pit)
   }
-  own(p: Player, kind?: string) {
+  own(p: Player, kind?: Kind) {
     return this.units.filter((u) => u.owner === p.id && (!kind || u.kind === kind))
   }
   byId(id?: number) {
@@ -348,7 +360,7 @@ export class Game {
       }
     }
   }
-  revive(p: Player, role: string, practice = false) {
+  revive(p: Player, role: Role, practice = false) {
     if (role !== 'Spirit' && role !== 'Hound') return
     const first = p.waiting
     if (first) {
@@ -443,7 +455,11 @@ export class Game {
       for (const id of new Set(c.ids)) this.command(p, { ...c, id, ids: undefined })
       return
     }
-    if (c.action === 'revive' && p.waiting) return this.revive(p, c.key ?? '')
+    if (c.action === 'revive' && p.waiting) {
+      const role = c.key ?? ''
+      if (isRole(role)) this.revive(p, role)
+      return
+    }
     if (!p.active || (!p.id && this.t < start)) return
     const { action, key = '', tier = 1 } = c,
       t = this.t,
@@ -459,7 +475,8 @@ export class Game {
     const obj = this.byId(c.id)
     const fail = (msg: string) => p.tell(msg, t)
     if (!Number.isInteger(tier) || tier < 1 || tier > 18) return
-    if (action === 'cart' && obj) return cartOrder(this, p, obj, key, valid ? pos : undefined)
+    if (action === 'cart' && obj)
+      return isCartOrder(key) ? cartOrder(this, p, obj, key, valid ? pos : undefined) : undefined
     if (p.riding) return fail('Leave the cart first')
     if (action === 'give') {
       const friend = this.players[c.id ?? -1]
@@ -487,10 +504,10 @@ export class Game {
       if (u.kind === 'Gnome' && structure(obj)) this.order(p, obj, 'Repairing', obj.id)
       return
     }
-    if (action === 'spell' && p.spells.includes(key)) {
+    if (action === 'spell' && isSpell(key) && p.spells.includes(key)) {
       if ((p.cooldown[key] || 0) > t || u.stun > t || key === 'Fleet' || u.cast) return
       const { cast, range = Infinity, radius } = spells[key]
-      let cd = cooldownOf(u.kind, key)
+      let cd = cooldownOf(roleOf(u), key)
       const reach = (b: Box) => distance(mid(b), mid(u)) <= range
       const begin = (aim: Partial<NonNullable<Entity['cast']>> = {}) => {
         u.cast = { key, start: t, end: t + cast, ...aim }
@@ -554,7 +571,7 @@ export class Game {
     if (p.hunter) {
       if (!this.atPit(p)) return fail(TEXT.game.returnPit)
       if (action === 'crystal' && p.pay(crystalPrice, t)) p.crystal++
-      if (action === 'buy' && Object.hasOwn(gear, key)) {
+      if (action === 'buy' && isItem(key)) {
         const item = gear[key][tier - 1]
         if (!item) return
         if (p.items.length >= itemSlots) return fail('Inventory full')
@@ -578,7 +595,7 @@ export class Game {
       u.hp = action === 'buy' ? u.max : Math.min(u.hp, u.max)
       return
     }
-    const has = (kind: string, n = 1) => this.own(p, kind).some((a) => a.ready <= t && a.level >= n)
+    const has = (kind: Kind, n = 1) => this.own(p, kind).some((a) => a.ready <= t && a.level >= n)
     const allowed = (b: Tier) => {
       if (b.need && !has(...b.need)) {
         fail('Requires ' + b.need.join(' '))
@@ -586,7 +603,7 @@ export class Game {
       }
       return p.pay(b, t)
     }
-    if (action === 'build' && valid && Object.hasOwn(buildings, key)) {
+    if (action === 'build' && valid && isBuilding(key)) {
       const b = buildings[key][key === 'Shaft' ? tier - 1 : 0]
       if (!b) return
       const box = { ...pos, size: b.size }
@@ -615,7 +632,7 @@ export class Game {
       this.sendTo(obj, pos)
       return
     }
-    if (!buildings[obj.kind]) return
+    if (!isBuilding(obj.kind)) return
     const tree = buildings[obj.kind]
     if (obj.demolishAt) return fail('Demolition in progress')
     if (action === 'sell') {
@@ -653,7 +670,7 @@ export class Game {
       const b = (mining ? moles : swords)[tier - 1]
       if (!b) return
       if (
-        this.own(p, key).length >=
+        this.own(p, mining ? 'Mole' : 'Sellsword').length >=
         (mining ? moleCap(this.own(p, 'Granary').filter((a) => a.ready <= t).length) : limits.Sellsword)
       )
         return fail(key + ' limit reached')
@@ -666,13 +683,14 @@ export class Game {
       if (!p.pay(b, t)) return
       // Spawn outside the training building, leaving the hero selectable.
       const spawn = freeTilesAround(this, obj, dest) || u
-      const worker = entity(this.nextId++, p.id, key, spawn, 1, b.hp)
+      const worker = entity(this.nextId++, p.id, mining ? 'Mole' : 'Sellsword', spawn, 1, b.hp)
       worker.level = tier
       this.units.push(worker)
       if (mining) this.mine(worker, dest)
     }
   }
   demolish(obj: Entity) {
+    if (!isBuilding(obj.kind)) return
     const p = this.players[obj.owner],
       tree = buildings[obj.kind]
     let gold = 0,
@@ -702,7 +720,7 @@ export class Game {
       o.path = this.grid.path(a, o.goal, o.adjacent).path
       o.version = this.grid.version
     }
-    if (!this.walk(a, o.path, ownedSpeed[a.kind])) this.patrol.delete(a.id)
+    if (!this.walk(a, o.path, ownedSpeed[a.kind] ?? 0)) this.patrol.delete(a.id)
   }
   remove(a: Entity) {
     if (a.passengers) disembark(this, a)
@@ -864,7 +882,7 @@ export class Game {
     }
     const repairs = new Map<Entity, number>()
     for (const p of this.players) {
-      if (p.respawn && p.respawn <= t) this.revive(p, p.unit.kind)
+      if (p.respawn && p.respawn <= t) this.revive(p, roleOf(p.unit))
       if (p.waiting && p.bot && !this.botsPaused && t >= spirits.unlock)
         this.command(p, {
           action: 'revive',
@@ -1133,7 +1151,7 @@ export class Game {
     return {
       t: this.t,
       me: p.id,
-      role: p.unit.kind,
+      role: roleOf(p.unit),
       hunter: p.hunter,
       respawn: p.respawn,
       hounds: this.hounds,
@@ -1185,7 +1203,7 @@ export class Game {
       refused: p.refused,
       stats: this.players.map((q) => ({
         name: q.id ? q.unit.kind + ' ' + q.id : TEXT.game.fiend,
-        role: q.unit.kind,
+        role: roleOf(q.unit),
         look: q.unit.look,
         waiting: q.waiting || !!q.respawn,
         left: q.left,

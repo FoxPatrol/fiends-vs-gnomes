@@ -46,7 +46,7 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 
 | File | Tests | What it owns |
 |---|---|---|
-| `test/game.test.ts` | 26 | Simulation rules: gates and paths, Fiend speed, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
+| `test/game.test.ts` | 27 | Simulation rules: gates and paths, Fiend speed, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes, orders with odd keys |
 | `test/improvements.test.ts` | 31 | Abilities and purchases on the hand-made arena: Snare, Blink and its fog rule, Recall, cast times, Rally, Scan, failed casts of every kind, what an enemy sees of a cast, Spirit, Mint crowding, height and vision, damage and bounty events, straight-line motion of players, Moles, Sellswords and Carts |
 | `test/roles.test.ts` | 12 | Pre-5:00 death and revival, Spirit, Hound slots and looks, top bar role stats, who sees his items, Burrow, carts, bot economy, mole cap |
 | `test/rooms.test.ts` | 10 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, leave stats, host migration, expiry, rematch, public guests |

@@ -1,5 +1,5 @@
 import { hunter, distance, mid, gap, inside, sees, type Entity, type Point } from '../shared/model.ts'
-import { buildReach, buildings, gear, start } from '../shared/balance.ts'
+import { buildReach, buildings, gear, start, type BuildingKind, type ItemName, type SpellKey } from '../shared/balance.ts'
 import type { Game, Player } from './game.ts'
 
 export function think(g: Game, p: Player) {
@@ -9,7 +9,7 @@ export function think(g: Game, p: Player) {
   const target = (a: Entity) => {
     if (p.order?.target !== a.id) g.command(p, { action: 'target', id: a.id })
   }
-  const spell = (key: string, id?: number) => g.command(p, { action: 'spell', key, id })
+  const spell = (key: SpellKey, id?: number) => g.command(p, { action: 'spell', key, id })
   // Solo allies use Standard. A shared room has one difficulty for all bots.
   const difficulty =
     !g.multiplayer && p.hunter === g.players[g.me].hunter && !g.players[g.me].bot ? 'Standard' : g.difficulty
@@ -45,7 +45,7 @@ export function think(g: Game, p: Player) {
     const victim = enemies.sort((a, b) => score(a) - score(b))[0]
     if (g.atPit(p) && (!victim || gap(victim, u) > 3)) {
       p.retreat = false
-      const plan = ['Claw', 'Pauldron','Bracers', 'Armour', 'Claw', 'Claw']
+      const plan: ItemName[] = ['Claw', 'Pauldron','Bracers', 'Armour', 'Claw', 'Claw']
       const next = plan[p.items.length]
       if (next && p.gold >= 100) {
         const budget = Math.max(100, p.gold * (next === 'Claw' && p.items.length === 0 ? 0.85 : 0.6))
@@ -158,7 +158,7 @@ export function think(g: Game, p: Player) {
     if (!p.order) move(site.stand)
     return
   }
-  const build = (key: string, pt: Point) => {
+  const build = (key: BuildingKind, pt: Point) => {
     const spec = buildings[key][0]
     if (p.gold < spec.g) return
     const box = { ...pt, size: spec.size }

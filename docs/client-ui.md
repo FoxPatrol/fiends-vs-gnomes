@@ -63,7 +63,7 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 - `btn(id, label, hint, key, cls)` builds the markup. Its fourth argument is shown as a `<kbd>` hint.
 - Keys are handled in `window.onkeydown`. It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Arrow keys pan the camera through `board.keys`. In the build panel, the `hotkeys` string picks a building. Otherwise `qwer` picks a spell slot. Space toggles camera follow, Escape cancels or opens the menu, and P, J, X, U and S map to pause, jump, sell, upgrade and stop. B opens the build panel for a Gnome and the shop for a Fiend or Hound. Enter opens team chat in a room. Right-clicks are blocked globally.
 
-Commands sent by the UI, grouped by purpose. The server accepts game actions only from the `allowed` set in `src/server/rooms.ts`. Session actions such as `start`, `speed`, `skip` and `practice` are handled in `src/server/main.ts`.
+Commands sent by the UI, grouped by purpose. The server accepts game actions only from the `actions` list in `src/shared/model.ts`. Session actions such as `start`, `speed`, `skip` and `practice` are handled in `src/server/main.ts`.
 
 | Group | Actions |
 |---|---|
@@ -176,7 +176,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `Board.draw` (the `dr
 
 | To add | Touch |
 |---|---|
-| Command button | `deck()` or `popup()` in `main.ts` to render it, a branch in `act()`, and a `send` if it is a command. For a command, also add the action to the `allowed` set in `src/server/rooms.ts` and handle it in `Game.command` (see [simulation.md](simulation.md)). |
+| Command button | `deck()` or `popup()` in `main.ts` to render it, a branch in `act()`, and a `send` if it is a command. For a command, also add the action to the `actions` list in `src/shared/model.ts` and handle it in `Game.command` (see [simulation.md](simulation.md)). |
 | Hotkey | A key check in `window.onkeydown`, and the key hint as the fourth argument of `btn()`. Check the `hotkeys` string and the `qwer` spell slots for clashes. |
 | Solo menu setting | A field in `config` and a control in `menu()` plus `index.html` `#setup`. `refresh()` saves it to `sessionStorage` `setup`. Read it on the server in the `start` handler (`src/server/main.ts`). |
 | Room setting | The `settings` object in the `Multiplayer` constructor, the control in `index.html` `#match-options`, a branch in `lobby()`, and the server `settings` parser in `src/server/rooms.ts`. |

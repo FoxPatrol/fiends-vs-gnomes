@@ -116,11 +116,11 @@ The Fiend takes slot 0 and gnomes take slots 1 and up. Gnomes get the spells the
 
 ### Command validation
 
-`order(msg)` lets a message through only when `action` is in `allowed`, `key` (if present) is a string of at most 32 characters, and `id`, `tier`, `x` and `y` (if present) are safe integers. It returns the same object, so other fields pass through unchanged. `Game.command` must check range, ownership, cost and cooldown, and must validate any field `order()` does not check. `Command.action` is typed as a plain string, so TypeScript does not catch an action missing from `allowed`.
+`order(msg)` lets a message through only when `action` is in `allowed`, `key` (if present) is a string of at most 32 characters, and `id`, `tier`, `x` and `y` (if present) are safe integers. It returns the same object, so other fields pass through unchanged. `Game.command` must check range, ownership, cost and cooldown, and must validate any field `order()` does not check. `Command.action` is typed as `Action`, built from the same `actions` list as `allowed`, so the two cannot drift apart.
 
 To add a command action:
 
-1. Add its name to `allowed` in `src/server/rooms.ts`. Without it, the server drops the action silently on both socket types.
+1. Add its name to `actions` in `src/shared/model.ts`, which the server's `allowed` set is built from. Without it, the server drops the action silently on both socket types.
 2. Handle it in `Game.command` (`src/sim/game.ts`), including checks for any new fields.
 3. Send it from the client.
 

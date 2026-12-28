@@ -99,7 +99,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 ### Placement preview
 
-- `ghost` takes the footprint size from `buildings[build][tier - 1]` and places it on the cursor tile. A wall snaps to its plot gate when the cursor is within 1.1 tiles.
+- `ghost` takes the footprint size from `tiersOf(build)` and places it on the cursor tile. A wall snaps to its plot gate when the cursor is within 1.1 tiles.
 - `buildGrid` marks each blue cell where some footprint of the selected size is valid. `fitsBuilding` checks reach, `legalGround` and overlap with units and `Snapshot.rubble` (spots of buildings just destroyed). Reach is 8 tiles for buildings and 6 for Barrier. The simulation uses the same numbers: builds fail beyond 8 tiles, and Barrier fails beyond 6.
 - The grid recomputes once per snapshot, when the key (snapshot time, player, reach, size and centre) changes, not once per frame.
 - Both sides use `legalGround` from `shared/model.ts`. `fitsBuilding` skips ghosts, which is harmless: only hunters have remembered structures, and hunters do not build.
