@@ -104,7 +104,8 @@ test('Fiend is absent for 40s and auto-attacks a gate blocking an order', () => 
   run(22)
   assert.equal(wall.hp, 0)
   assert.equal(r.damage, 60)
-  assert.equal(r.gold, 40 + 33 + 40)
+  // Income stops at 60.5 s, when the Fiend kills the Gnome behind the gate.
+  assert.equal(r.gold, 40 + 31 + 40)
 })
 test('Overkill and armour only pay actual damage, killing a Gnome pays nothing', () => {
   const { g, r, p, site, build } = fixture()
@@ -226,6 +227,7 @@ test('Seeded headless matches reach both outcomes', () => {
   for (const [map, gnomes, seed] of [
     [0, 1, 10],
     [0, 3, 10],
+    [0, 3, 12],
     [1, 4, 10],
     [2, 6, 10],
     [0, 2, 4712],
@@ -298,6 +300,17 @@ test('Short Blink rejects a long jump and repeated casts', () => {
   assert.equal(p.unit.x, site.gate.x)
   g.command(p, { action: 'spell', key: 'Blink', ...site.stand })
   assert.equal(p.unit.x, site.gate.x)
+})
+test('The Fiend moves at 5.25 on every map and at 7 in Prowl', () => {
+  for (const w of worlds) {
+    const g = new Game(w, defaults, 49)
+    assert.equal(g.moveSpeed(g.fiend), 5.25)
+    g.fiend.unit.hidden = g.t + 10
+    g.fiend.unit.stealthKind = 'Prowl'
+    assert.equal(g.moveSpeed(g.fiend), 7)
+    g.fiend.unit.hidden = 0
+    assert.equal(g.moveSpeed(g.fiend), 5.25)
+  }
 })
 test('Watch Lantern reveals Prowl to a tower and the Gnome', () => {
   const { p, site, foot, g, r, run, build } = fixture()

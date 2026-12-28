@@ -1,6 +1,7 @@
 import { boardCart, cartOrder, disembark, drive } from './transport.ts'
 import {
   eliminationGold,
+  fiendSpeed,
   spirits,
   carts,
   buildings,
@@ -746,10 +747,11 @@ export class Game {
     const u = p.unit
     let speed = !p.hunter
       ? 3 + (this.t < start ? 2 : 0)
-      : (p.id ? 3.5 : this.w.w > 160 ? 5 : 3.75) + p.bonus('Boots')
+      : (p.id ? 3.5 : fiendSpeed.base) + p.bonus('Boots')
     if (p.hunter && this.players.some((q) => q !== p && q.hunter && q.active && distance(q.unit, u) <= 6))
       speed *= 1.1
-    if (p.spells.includes('Fleet') || u.hidden > this.t || (u.haste ?? 0) > this.t) speed *= p.hunter ? 1.2 : 1.5
+    if (u.hidden > this.t && u.stealthKind === 'Prowl') speed *= fiendSpeed.prowl / fiendSpeed.base
+    else if (p.spells.includes('Fleet') || u.hidden > this.t || (u.haste ?? 0) > this.t) speed *= p.hunter ? 1.2 : 1.5
     return speed
   }
   move(p: Player, repairs: Map<Entity, number>) {

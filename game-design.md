@@ -64,7 +64,7 @@ Three maps at launch, chosen by the lobby host. Details and pictures are in [map
 - **Plots** come in many shapes, each with exactly one entrance, 4 tiles wide.
 - **Crystals** line a wall inside each plot. **Gold crystals**, in the plots near the Pit, give twice as much.
 - **Gold pickups** lie around the map for Gnomes, more when there are more Gnomes.
-- On the largest map the Fiend moves faster and sees further.
+- On the largest map the Fiend sees further.
 - **Rock and water** block movement and building and cannot be destroyed.
 - There are more plots than Gnomes, so moving house is possible.
 
@@ -188,7 +188,7 @@ The Fiend and the Hounds buy the same lines at the same prices. **Claw** is worn
 | Ability | Effect |
 |---|---|
 | **Recall** | Channel a teleport to the Pit for one second. Long cooldown. |
-| **Prowl** | Invisible and a little faster, passes through units. Attacking ends it. |
+| **Prowl** | Invisible and a third faster, passes through units. Attacking ends it. |
 | **Silent Claws** | Attack while invisible. 3 uses per match. |
 | **Scan** | Reveal an area. Comes with the better boots. |
 | **Spell immunity** (passive) | After an enemy spell hits, immune to further spells for a while. |

@@ -85,7 +85,7 @@ Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or 
 
 A unit between two tiles finishes that step before it turns, both on a new order and on a recalculated path. The new path starts at the end of the step, unless the step is now blocked. Resetting `Player.walk` on each order instead would snap the unit back to its tile, so repeated right clicks would hold it in place.
 
-`Game.moveSpeed` sets the speed in tiles per second. A Gnome moves at 3 (plus 2 before `start`). A Hound moves at 3.5. A Fiend moves at 3.75, or 5 on maps wider than 160 tiles. A hunter within 6 tiles of another hunter gets 10% more. Fleet, Veil and Haste give a single multiplier, so they do not stack. Stun and an active cast stop movement.
+`Game.moveSpeed` sets the speed in tiles per second. A Gnome moves at 3 (plus 2 before `start`). A Hound moves at 3.5. A Fiend moves at `fiendSpeed.base` on every map, plus his boots. A hunter within 6 tiles of another hunter gets 10% more. Prowl multiplies the whole speed by `fiendSpeed.prowl / fiendSpeed.base`. Fleet, Veil, Haste and Silent Claws give a single multiplier (1.5 for Gnomes, 1.2 for hunters), so they do not stack. Stun and an active cast stop movement.
 
 ## Combat
 
@@ -151,13 +151,13 @@ A unit between two tiles finishes that step before it turns, both on a new order
 - Build reach is 8 tiles. The limits are Mint 1, Burrow 1, Granary 3, Moles 15 plus 5 per Granary, Sellswords 10, and builders 5 with 5-second training. The item cap is `itemSlots` in `src/shared/balance.ts`.
 - Spell numbers: Snare radius 2, stun 4 s, and projectile speed 10. Hex and Snare immunity 6 s. Every cast takes 1 s. Ward and Barrier last 6 s. Surge lasts 4 s and boosts 1.5 times. Blink reach 8 tiles, Rally 40 tiles, Surge 10 tiles. Spirit Veil cooldown is 45. Haste lasts 10 s. Prowl and Veil last 10 s. Scan radii, cooldowns and its 12-second duration are arrays in `Game.command`.
 - Combat: Fiend base damage 5, base attack delay 1.5, repair 2.5% and 1.25%, and the level thresholds for fast fire (tier 13 for towers, level 10 for Sellswords).
-- Movement: the base speeds, the 1.1 pack bonus within 6 tiles, the 1.5 and 1.2 sprint multipliers.
+- Movement: the Gnome and Hound base speeds (the Fiend's are in `fiendSpeed`), the 1.1 pack bonus within 6 tiles, the 1.5 and 1.2 sprint multipliers.
 - Vision: the 9 and 16 radii, the Pit radius 7, the Lantern radii 20 and 10, and the default 8.
 - Crowding uses 5% and 12 tiles. The Spirit aura is 1.1 and is written in both `step` and `view`. The Pit heals 10%. Drops are 12 per Gnome worth 10 each. A Mint cache is worth 25 times 2 to the power of (level minus 2).
 
 **Duplicated formulas.** The attack delay, the Claw damage and the aura are written in both `Game.move` or `Game.step` and `Game.view`. Changing one copy without the other makes the snapshot report a value the game does not use.
 
-**Map-width switch.** Fiend speed and vision depend on `this.w.w > 160`. In practice this selects Drowned Reach. A future map wider than 160 tiles would silently get those values. Blackbriar Basin is exactly 160 tiles wide and is not affected. This is a limitation, not a planned feature.
+**Map-width switch.** Fiend vision depends on `this.w.w > 160`. In practice this selects Drowned Reach. A future map wider than 160 tiles would silently get those values. Blackbriar Basin is exactly 160 tiles wide and is not affected. This is a limitation, not a planned feature.
 
 **Relative map paths.** `loadMap` reads `maps/<name>` relative to the working directory. The server works because the Dockerfile sets `WORKDIR /app` and `npm start` runs from the project root. Starting from another folder fails. This is a limitation.
 

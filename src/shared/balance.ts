@@ -137,6 +137,8 @@ line(
 line('Ring', [7], ' sight', 1)
 line('Cloak', [3], 's immunity', 1)
 
+// Tiles per second without boots. Prowl scales the whole speed by prowl / base.
+export const fiendSpeed = { base: 5.25, prowl: 7 }
 export const spirits = { unlock: 300, respawn: 60, maxHounds: 3, spiritHP: 25, houndHP: 350, aura: 3 }
 export const carts = [
   { g: 1024, c: 0, hp: 100, seats: 5 },

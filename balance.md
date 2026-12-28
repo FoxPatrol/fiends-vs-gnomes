@@ -174,7 +174,7 @@ Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g
 | Health | 500 |
 | Damage | 5 |
 | Seconds per attack | 1.5 |
-| Move speed | 3.75 (5 on Drowned Reach) |
+| Move speed | 5.25 |
 | Vision* | 9 (16 on Drowned Reach) |
 | Regeneration | none; 10% of max/s in the Pit* |
 | Start | 40 gold, 0 marrow |
@@ -228,7 +228,7 @@ Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200
 | Ability | Cooldown | Effect |
 |---|---|---|
 | Recall | 180 | 1 s channel to the Pit |
-| Prowl | 60 | 10 s invisible |
+| Prowl | 60 | 10 s invisible, speed 7 (x4/3, also applied to boots) |
 | Silent Claws | 30, 3 uses | 15 s attacking while invisible |
 | Spell immunity | passive | 6 s plus boots and cloak |
 
