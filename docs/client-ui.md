@@ -8,6 +8,7 @@ covers:
   - src/client/dom.ts
   - src/client/format.ts
   - src/client/setup.ts
+  - src/client/pick.ts
   - src/client/connection.ts
   - src/client/dialogs.ts
   - src/client/topbar.ts
@@ -43,7 +44,7 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 
 ## Gotchas
 
-- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The "60 seconds" offline text in `rooms.ts` still mirrors `grace` in `src/shared/rooms.ts`, and some texts in `text.ts` repeat ranges and times. Change one and the other can drift.
+- **Hard-coded game numbers in the UI.** `AGENTS.md` says gameplay numbers belong in `src/shared/balance.ts`. The "60 seconds" offline text in `text.ts` still mirrors `grace` in `src/shared/rooms.ts`, and some texts in `text.ts` repeat ranges and times. Change one and the other can drift.
 - **Limitation:** `update()` parses HTML for every HUD region. This is safe only while server messages avoid player text (see [lobby.md](lobby.md#escaping-and-innerhtml)).
 - **`views.ts` must load in node.** Its tests run without a browser, so it must not import `format.ts` or `icons.ts`, which need Vite. That is why the number texts live in `src/client/figures.ts`.
 - **A pending sell swallows the next act.** While `confirmSell` is set, `act()` runs nothing but a second `sell`. Any other button or key only takes the question back.
@@ -54,10 +55,20 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 
 1. `index.html` loads `src/client/main.ts` as a module. That module imports `style.css` and the other client modules.
 2. At module start, `state.ts` restores the last solo setup from `sessionStorage` key `setup` into `config`. `main.ts` then calls `listenInput()`, creates the `Multiplayer` instance `ui.multi`, and calls `menu()`.
-3. The `Multiplayer` constructor reads `?room=` from the URL and the guest flag. It decides whether the setup screen opens in solo or network mode. It also resumes an active room from the `thornhold-active` session entry, or offers a "Reconnect" button from `localStorage`.
-4. Solo: "Start match" calls `connect()`, which opens a WebSocket to `/play` and sends `start` with `config`. The first message with `world` makes `receiveGame` hide `#menu`, show `#game` and create the `Board`.
-5. Room: "Create room" or "Join room" calls `Multiplayer.start()`, which opens `/room` and sends `create`, `join` or `resume`. The server answers with a `ticket`, then `room` messages that drive the lobby. When the match starts, game messages arrive through `Multiplayer.receive` and go to the same `receiveGame` as solo.
-6. When a winner exists, `result()` opens the results dialog. Solo offers Rematch. A room offers Return to lobby to the host, or Leave room.
+3. The `Multiplayer` constructor reads `?room=` from the URL and the guest flag. It decides whether the setup screen opens in solo or network mode. It also resumes an active room from the `thornhold-active` session entry, or offers a "Back to CODE" button from `localStorage`.
+4. Solo: "Play" calls `connect()`, which opens a WebSocket to `/play` and sends `start` with `config`. The first message with `world` makes `receiveGame` hide `#menu`, show `#game` and create the `Board`.
+5. Room: "New room" or "Join" calls `Multiplayer.start()`, which opens `/room` and sends `create`, `join` or `resume`. The server answers with a `ticket`, then `room` messages that drive the lobby. When the match starts, game messages arrive through `Multiplayer.receive` and go to the same `receiveGame` as solo.
+6. When a winner exists, `result()` opens the results dialog. Solo offers Again. A room offers Lobby to the host, or Leave.
+
+### Menu controls
+
+The solo menu is one screen: a card per role with its spells, and the map, the number of Gnomes, the bot difficulty and Play between them. `setup.ts::menu` fills the empty elements of `index.html` and writes every choice to `config`.
+
+- `pick.ts::pick` makes every "one of these" control in the menu and the lobby: a row of `data-value` buttons and a marker that slides to the pressed one. A click only calls back. The caller marks the choice with the function `pick` returned.
+- **Trap:** a hidden group measures 0, so the marker is placed by a `ResizeObserver` when its screen appears, without the slide.
+- `pick.ts::spellOption` holds a spell's tip. It is placed over the whole row, not over its button, so it never leaves the card. **Trap:** a `filter` or `position` on such a button makes it the tip's container and squeezes the tip to its width.
+- The number of Gnomes is a row of hats: a click on hat N sets N. Choosing a map also sets the number that suits it.
+- The pictures of maps and characters are generated, see [art.md](art.md) and [maps.md](maps.md).
 
 ### Solo and room connections
 
@@ -111,7 +122,7 @@ The bottom bar is one centred column with a fixed width. The **dock** is always 
 - `ui.levels` remembers the page of the shop, the Shafts, the Digsite and the Recruiter. `1` and `2` turn it through `level:-1` and `level:1`, and `maxLevel` takes the last page from the balance arrays.
 - **Selling items.** A click on an item in your own bag sells it at once, in the shop or with your hunter selected. An allied Hound's bag only shows. The server refuses a sale away from the Pit. Draw a bag by each item's `slot`, not by its place in the array, because a sold item leaves a gap.
 - **Sell mode.** `3` in the shop lends the keys `Q W E` and `A S D` to the bag. The shop stays in sight without keys, and a click there still buys. Escape or `3` ends it.
-- `glyphs.ts` holds the drawn signs of the actions and stats. Spells, buildings, units and items use the pictures of `icons.ts`. A spell's picture is `icons/spell-<key>.png`, in lower case with `-` for spaces.
+- `glyphs.ts` holds the drawn signs of the actions and stats. Its `line(name)` draws the menu's line icons in the CSS text colour. Spells, buildings, units and items use the pictures of `icons.ts`. A spell's picture is `icons/spell-<key>.png`, in lower case with `-` for spaces.
 - `#deck` shrinks with `zoom` on narrow screens.
 
 ### Follow, shop and names
@@ -196,7 +207,8 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 | `src/client/main.ts::receiveGame` | Single entry for game messages: world setup, listen, HUD refresh |
 | `src/client/state.ts::ui` | The one shared screen state. Read it as `ui.x`, or destructure it inside a function, never at module level, because `main.ts` replaces `board` and `s` |
 | `src/client/connection.ts::send`, `connect` | The solo socket and every outgoing command |
-| `src/client/setup.ts::menu` | The solo setup screen |
+| `src/client/setup.ts::menu` | The solo menu, and the words and icons of the friends screen |
+| `src/client/pick.ts::pick` | The control with the sliding marker, in the menu and the lobby |
 | `src/client/topbar.ts`, `deck.ts` | The top bar and the objective line |
 | `src/client/views.ts::view`, `dockCells`, `keyAct` | What the tray and dock show, and what each key does, as data |
 | `src/client/tray.ts::tray`, `dock` | The HTML of that data |

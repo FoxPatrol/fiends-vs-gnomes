@@ -64,7 +64,7 @@ async function onMini(page: Page, p: Point) {
 // Starts a match from the menu, as a Gnome or as the Fiend, with one Gnome.
 async function play(page: Page, role: 'Gnome' | 'Fiend' = 'Gnome') {
   if (role === 'Fiend') await page.locator('[data-role=fiend]').click()
-  await page.locator('#minus').click()
+  await page.locator('#gnomes button').first().click()
   await page.locator('#play').click()
   await page.locator('#mini').waitFor()
 }
@@ -91,7 +91,7 @@ const flows: Flow[] = [
     'menu and minimap',
     async ({ page, s }) => {
       await shot(page, 'menu')
-      await page.locator('#minus').click()
+      await page.locator('#gnomes button').first().click()
       await page.locator('#play').click()
       await page.locator('#mini').waitFor()
       for (const [kind, label] of [

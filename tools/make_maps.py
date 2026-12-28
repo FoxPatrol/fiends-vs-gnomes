@@ -237,9 +237,9 @@ DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001
           '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111']
 
 
-def png(path, g, spec, z=5):
+def png(path, g, spec, z=5, colors=COLORS):
     height, width = len(g), len(g[0])
-    img = [[COLORS[g[y // z][x // z]] for x in range(width * z)] for y in range(height * z)]
+    img = [[colors[g[y // z][x // z]] for x in range(width * z)] for y in range(height * z)]
     for k, s in enumerate(spec['sites'], 1):
         tiles = s['tiles']
         for x, y in tiles:
@@ -273,11 +273,21 @@ MAPS = {
     'drowned-reach': dict(size=(192, 160), seed=20, border='~', plots=22, gold=6, thickets=12),
 }
 
+# Menu previews in src/client/icons/map-<index>.png: one pixel per tile, the outer two tiles cut off.
+# Ground and solid colour per map, and the same colours for the glyphs of all maps.
+PREVIEW = {'cinder-hollow': ((112, 92, 80), (42, 32, 34)), 'blackbriar-basin': ((98, 122, 84), (20, 48, 38)),
+           'drowned-reach': ((124, 140, 112), (26, 82, 112))}
+PREVIEW_GLYPHS = {'*': (94, 178, 255), '$': (255, 190, 64), 'D': (176, 44, 56), 'S': (230, 90, 70)}
+ICONS = os.path.join(os.path.dirname(__file__), '..', 'src', 'client', 'icons')
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for name, spec in MAPS.items():
+    for index, (name, spec) in enumerate(MAPS.items()):
         g = build(spec)
         png(f'{OUT}/{name}.png', g, spec)  # before the checks, so a failure can be looked at
+        ground, solid = PREVIEW[name]
+        tiles = {**COLORS, **PREVIEW_GLYPHS, '.': ground, 'T': solid, '#': solid, '~': solid}
+        png(f'{ICONS}/map-{index}.png', [row[2:-2] for row in g[2:-2]], dict(sites=[]), z=1, colors=tiles)
         report = check(name, spec, g)
         with open(f'{OUT}/{name}.txt', 'w') as f:
             f.write('\n'.join(''.join(r) for r in g) + '\n')

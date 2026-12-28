@@ -49,7 +49,7 @@ try {
         }),
       ),
     )
-  await page.selectOption('#difficulty', 'Veteran')
+  await page.click('#difficulty [data-value=Veteran]')
   await shot(page, 'newmenu')
   await page.locator('#play').click()
   await page.locator('#deck button[data-act=build]').waitFor()

@@ -59,3 +59,29 @@ export const HEART = F(
 
 // Close arrow. The fill comes from the CSS colour.
 export const ARROW = F('currentColor', 'M1 2h18l-9 11z')
+
+// Line icons for the menu, drawn in the CSS colour (class i). Bodies are svg markup for the viewBox 0 0 24 24.
+const LINES: Record<string, string> = {
+  solo: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',
+  friends:
+    '<circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-4 2.6-7 7-7s7 3 7 7M16 5a3.4 3.4 0 010 6.6M18 14c2.6.8 4 3 4 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+  range: '<circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/>',
+  door: '<path d="M5 21V3h11v18M3 21h18M12 12v.1"/>',
+  again: '<path d="M20 12a8 8 0 11-2.5-5.8M20 3v5h-5"/>',
+  swords: '<path d="M3 3l13 13M21 3L8 16M13 19l6-6M5 13l6 6M17 17l4 4M7 17l-4 4"/>',
+  check: '<path d="M4 12.5l5.5 5.5L20 6.5" stroke-width="3"/>',
+  crown: '<path d="M3 18L2 7l6 4 4-7 4 7 6-4-1 11z" fill="currentColor"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M1.5 12v4M22.5 12v4"/>',
+  dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8v.1M16 16v.1M12 12v.1M16 8v.1M8 16v.1" stroke-width="3"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H4v13h4"/>',
+  link: '<path d="M10 14a4.5 4.5 0 006.5 0l3-3a4.6 4.6 0 00-6.5-6.5l-1.5 1.5M14 10a4.5 4.5 0 00-6.5 0l-3 3a4.6 4.6 0 006.5 6.5l1.5-1.5"/>',
+  exit: '<path d="M10 3H4v18h6M9 12h12M16 7l5 5-5 5"/>',
+  offline: '<path d="M2 9a15 15 0 0120 0M6 13a9 9 0 0112 0M12 18v.1M4 3l16 18"/>',
+  sword: '<path d="M20 4L9 15M6 12l6 6M8 16l-4 4M20 4h-4M20 4v4"/>',
+  claw1: '<path d="M15 3c1 7-2 13-7 18" stroke-width="3"/>',
+  claw2: '<path d="M11 3c1 7-2 13-7 18M19 3c1 7-2 13-7 18" stroke-width="3"/>',
+  claw3: '<path d="M8 3c1 7-1 13-5 18M15 3c1 7-1 13-5 18M22 3c1 7-1 13-5 18" stroke-width="3"/>',
+}
+export const line = (name: string) => '<svg class="i" viewBox="0 0 24 24">' + LINES[name] + '</svg>'

@@ -29,9 +29,11 @@ covers:
 
 ### Lobby, tickets and reconnect
 
-- `Multiplayer.info` holds the last `RoomInfo`. `lobby(room)` renders it with `textContent` only. It fills the seat list, the host settings and the role buttons. It also decides the launch button text and the reason it is disabled.
-- Only the host can change `#battlefield`, `#capacity`, `#fill` and `#skill`. Each change sends `settings`. Role buttons and the support and mobility selects send `profile`.
-- Seat counts run from 2 to 8, built in the `Multiplayer` constructor.
+- `Multiplayer.info` holds the last `RoomInfo`. `lobby(room)` renders it with `textContent` only. It seats everyone around the table (`Multiplayer.seat`) and marks the host settings and your own choices. It also decides the launch button text and the reason it is disabled.
+- Only the host can change `#battlefield`, `#capacity` and `#skill`, where Off means no bots. `Multiplayer.set` sends all `settings` with one changed. `#choices`, `#assist` and `#dash` send `profile` the same way through `Multiplayer.choose`. Before a room exists, the profile comes from the solo menu's `config`, so you choose your role in the lobby.
+- All these controls are made with `pick` ([client-ui.md](client-ui.md#menu-controls)). A click changes `Multiplayer.info` at once, so a second click before the server answers doesn't undo the first. The next `room` message then replaces it.
+- Hat colours follow the order in which the server gives out Gnome seats, so they match the game unless an Either player is drawn as the Fiend.
+- The table and its seats are sized in `vh`, so eight seats never reach the map at any window size. Seat counts run from 2 to `MAX_SEATS`.
 - On a `ticket` message, the client stores `{code, token}` in `sessionStorage` key `thornhold-active` (per tab). It also stores `seat-<code>` = token in `localStorage` (shared by all tabs in the browser), and `thornhold-last` = the code. The URL is rewritten to `/?room=CODE`.
 - If the socket closes while holding a ticket, `disconnected()` schedules `resume()`. The delay starts at 500 ms and doubles to a 5 s cap. A `ticket` message resets it. The `online` event resumes at once.
 - Heartbeats go out every 5 s. If nothing arrives from the server for 15 s, the client closes the socket to start a reconnect.
@@ -56,7 +58,7 @@ Names and chat are untrusted. The rules below keep them safe.
 
 | To add | Touch |
 |---|---|
-| Room setting | The `settings` object in the `Multiplayer` constructor, the control in `index.html` `#match-options`, a branch in `lobby()`, and the server `settings` parser in `src/server/rooms.ts`. |
+| Room setting | The `settings` object in the `Multiplayer` constructor, the element in `index.html` `#host-options`, its `pick` in the same constructor, a branch in `lobby()`, and the server `settings` parser in `src/server/rooms.ts`. |
 
 ## Key files
 

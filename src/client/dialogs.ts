@@ -1,5 +1,7 @@
 import { dialog, el } from './dom.ts'
 import { btn, num, time } from './format.ts'
+import { line } from './glyphs.ts'
+import { goldIcon, img, logo } from './icons.ts'
 import { send } from './connection.ts'
 import { builder, dead, ui } from './state.ts'
 import { musicVolume, play, setMusic, setVolume, volume } from './sound.ts'
@@ -39,24 +41,38 @@ dialog.oncancel = (e) => {
 }
 export function result() {
   const { s, board, multi } = ui
+  const fiendWon = s.winner === 'Fiend'
+  const head = (icon: string, name: string) =>
+    '<th title="' + name + '" aria-label="' + name + '">' + line(icon) + '</th>'
   dialog.innerHTML =
-    '<div class="label">' +
-    (s.winner === (s.hunter ? 'Fiend' : 'Gnomes') ? 'Victory' : 'Defeat') +
-    ' · ' +
+    '<div class="result">' +
+    img('menu-gnome.png', 'gnome' + (fiendWon ? ' lost' : '')) +
+    img('menu-fiend.png', 'fiend' + (fiendWon ? '' : ' lost')) +
+    '<h2>' +
+    (fiendWon === s.hunter ? TEXT.result.victory : TEXT.result.defeat) +
+    '</h2><div class="fact">' +
+    line('clock') +
     time(s.t) +
-    '</div><h2>' +
-    s.winner +
-    ' win' +
-    (s.winner === 'Fiend' ? 's' : '') +
-    '</h2>' +
-    '<table><tr><th>Player</th><th>Survived</th><th>Damage</th><th>Gold earned</th></tr>' +
+    '</div><table><tr><th></th>' +
+    head('clock', TEXT.result.survived) +
+    head('sword', TEXT.result.damage) +
+    '<th title="' +
+    TEXT.result.gold +
+    '" aria-label="' +
+    TEXT.result.gold +
+    '">' +
+    goldIcon +
+    '</th></tr>' +
     s.stats
       .map(
         (r, i) =>
-          '<tr><td>' +
-          (multi.playing ? escapeName(board.names[i]) + ' · ' + r.name : r.name) +
-          (i === s.me ? ' (you)' : '') +
-          '</td><td>' +
+          '<tr' +
+          (i === s.me ? ' class="you"' : '') +
+          '><td><span>' +
+          (i ? logo('Gnome', i) : img('logo-fiend.png', 'logo')) +
+          '<b>' +
+          (multi.playing ? escapeName(board.names[i]) : r.name) +
+          '</b></span></td><td>' +
           time(Math.max(0, (r.death || s.t) - (i ? 0 : start))) +
           '</td><td>' +
           num(r.damage) +
@@ -65,15 +81,14 @@ export function result() {
           '</td></tr>',
       )
       .join('') +
-    '</table>' +
-    '<div class="row">' +
+    '</table><div class="row">' +
     (multi.playing
       ? multi.host
-        ? btn('lobby', 'Return to lobby', '', '', 'gold')
-        : '<span>Waiting for the host to return to the lobby.</span>'
-      : btn('again', 'Rematch', '', '', 'gold')) +
-    btn('leave', multi.playing ? 'Leave room' : 'Back to setup') +
-    '</div>'
+        ? btn('lobby', line('friends') + TEXT.result.toLobby, '', '', 'gold')
+        : '<span>' + TEXT.result.waitHost + '</span>'
+      : btn('again', line('again') + TEXT.result.again, '', '', 'gold')) +
+    btn('leave', line('exit') + TEXT.result.leave) +
+    '</div></div>'
   dialog.showModal()
 }
 function soundSlider() {

@@ -4,14 +4,15 @@ import { player, shot } from './suite.ts'
 const browser = await launchPlain(['--disable-webgl'])
 const errors: string[] = []
 try {
-  const a = await player(browser, errors, 'Aspen', 'Gnome'),
-    b = await player(browser, errors, 'Fang', 'Fiend')
+  const a = await player(browser, errors, 'Aspen'),
+    b = await player(browser, errors, 'Fang')
   await a.click('#create')
-  await a.uncheck('#fill')
-  await a.selectOption('#dash', 'Veil')
+  await a.click('#skill [data-value=Off]')
+  await a.click('#dash [data-value=Veil]')
   await a.waitForSelector('#launch:disabled')
   await b.fill('#code', await a.innerText('#room-code'))
   await b.click('#join')
+  await b.click('#choices [data-value=Fiend]')
   await b.click('#launch')
   await a.click('#launch')
   await a.waitForSelector('#game #top button')
@@ -38,8 +39,8 @@ try {
   await b.waitForSelector('dialog:has-text("Victory")')
   await a.click('[data-act="lobby"]')
   await b.waitForSelector('#lobby')
-  await a.selectOption('#battlefield', { index: 2 })
-  await b.waitForSelector('#battlefield:disabled')
+  await a.click('#battlefield [data-value="2"]')
+  await b.waitForSelector('#battlefield [data-value="2"][aria-pressed=true]:disabled')
   await b.click('#launch')
   await a.click('#launch')
   await a.waitForSelector('#deck [data-act=build]')

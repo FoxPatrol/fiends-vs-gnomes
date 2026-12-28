@@ -1,14 +1,21 @@
 import './rooms.css'
 import { activate } from './sound.ts'
-import { maps, support, mobility } from '../shared/balance.ts'
+import { line } from './glyphs.ts'
+import { img, logo } from './icons.ts'
+import { mapOptions, pick, skillIcon, spellOption } from './pick.ts'
+import { maps, support, mobility, type SpellKey } from '../shared/balance.ts'
 import { TEXT } from '../shared/text.ts'
+import { COPIED_MS, GNOME_COLORS, MAX_SEATS } from './consts.ts'
 import {
   difficulties,
   preferences,
   type RoomInfo,
   type RoomEvent,
   type ChatLine,
+  type Difficulty,
   type Preference,
+  type Profile,
+  type Settings,
 } from '../shared/rooms.ts'
 import type { Config, World, Snapshot } from '../shared/model.ts'
 
@@ -17,14 +24,30 @@ type Ticket = { code: string; token: string }
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 const field = (id: string) => el(id) as HTMLInputElement
-const select = (id: string) => el(id) as HTMLSelectElement
 const url = (code: string, origin = location.origin) => new URL('/?room=' + encodeURIComponent(code), origin).href
 const guestOnly = document.documentElement.hasAttribute('data-guest')
 const activeKey = 'thornhold-active'
 const lastKey = 'thornhold-last'
-function options(id: string, names: readonly string[]) {
-  select(id).replaceChildren(...names.map((name) => new Option(name, name)))
+const NO_BOTS = 'Off'
+// The two copy buttons, before and after a click.
+const COPY = {
+  'copy-code': { idle: line('copy'), done: line('check') },
+  'copy-link': { idle: line('link') + TEXT.lobby.invite, done: line('check') + TEXT.lobby.copied },
 }
+type Status = keyof typeof TEXT.lobby.status
+const BADGES: Record<Status, string> = {
+  host: 'crown',
+  ready: 'check',
+  choosing: 'clock',
+  offline: 'offline',
+  bot: 'bot',
+  open: 'plus',
+}
+// A click on what is already chosen must not be sent: the server would clear everyone's Ready.
+const same = <T extends object>(now: T, change: Partial<T>) =>
+  Object.entries(change).every(([key, value]) => now[key as keyof T] === value)
+const face = (role: Preference, gnome: number) =>
+  role === 'Fiend' ? img('logo-fiend.png', 'logo') : role === 'Either' ? line('dice') : logo('Gnome', gnome)
 function span(text: string, cls = '', tag = 'span') {
   const element = document.createElement(tag)
   element.textContent = text
@@ -47,22 +70,12 @@ export class Multiplayer {
   receiveGame: (msg: GameMessage) => void
   onChange: () => void
   config: Config
+  // Marks the chosen option of each lobby control.
+  marks: Record<string, ReturnType<typeof pick>>
   constructor(config: Config, receive: (msg: GameMessage) => void, change: () => void) {
     this.config = config
     this.receiveGame = receive
     this.onChange = change
-    options('preference', preferences)
-    options('battlefield', maps)
-    options('skill', difficulties)
-    options(
-      'capacity',
-      Array.from({ length: 7 }, (_, i) => String(i + 2)),
-    )
-    options('assist', support)
-    options('dash', mobility)
-    select('assist').value = config.support
-    select('dash').value = config.mobility
-    select('preference').value = config.hunt ? 'Fiend' : 'Gnome'
     field('nickname').value = localStorage.getItem('thornhold-name') ?? ''
     const query = new URLSearchParams(location.search)
     const code = query.get('room')?.toUpperCase() ?? ''
@@ -72,19 +85,22 @@ export class Multiplayer {
       el('invited').hidden = false
       button('create').hidden = true
       button('join').classList.add('gold')
-      el('network').querySelector('p')!.textContent = code
-        ? 'Enter your name to join. You can change your role and abilities in the lobby.'
-        : 'Enter your name and the room code from your host.'
     }
+    const markMode = pick(
+      'modes',
+      [
+        { value: 'solo', label: TEXT.setup.solo, html: line('solo') + TEXT.setup.solo },
+        { value: 'multi', label: TEXT.setup.friends, html: line('friends') + TEXT.setup.friends },
+      ],
+      (value) => mode(value === 'multi'),
+    )
+    for (const b of el('modes').querySelectorAll('button')) b.id = b.dataset.value + '-tab'
     const mode = (multi: boolean) => {
       el('network').hidden = !multi
       el('solo').hidden = multi
-      button('multi-tab').setAttribute('aria-pressed', String(multi))
-      button('solo-tab').setAttribute('aria-pressed', String(!multi))
+      markMode(multi ? 'multi' : 'solo')
       if (!multi) history.replaceState(null, '', '/')
     }
-    button('multi-tab').onclick = () => mode(true)
-    button('solo-tab').onclick = () => mode(false)
     button('join').onclick = () => this.start(false)
     button('create').onclick = () => this.start(true)
     el('network').onkeydown = (e) => {
@@ -93,24 +109,52 @@ export class Multiplayer {
         this.start(!guestOnly && !field('code').value)
       }
     }
-    for (const role of preferences) {
-      const b = document.createElement('button')
-      b.textContent = role
-      b.onclick = () => this.choose(role)
-      el('choices').append(b)
+    this.marks = {
+      choices: pick(
+        'choices',
+        preferences.map((role) => ({ value: role, label: role, html: face(role, 1) + role })),
+        (role) => this.choose({ role: role as Preference }),
+      ),
+      assist: pick('assist', support.map(spellOption), (key) => this.choose({ support: key as SpellKey })),
+      dash: pick('dash', mobility.map(spellOption), (key) => this.choose({ mobility: key as SpellKey })),
+      battlefield: pick('battlefield', mapOptions, (map) => this.set({ map: Number(map) })),
+      capacity: pick(
+        'capacity',
+        Array.from({ length: MAX_SEATS - 1 }, (_, i) => {
+          const seats = String(i + 2)
+          return { value: seats, label: TEXT.lobby.seats(i + 2), html: seats }
+        }),
+        (seats) => this.set({ seats: Number(seats) }),
+      ),
+      skill: pick(
+        'skill',
+        [
+          { value: NO_BOTS, label: TEXT.lobby.noBots, html: TEXT.lobby.botsOff },
+          ...difficulties.map((name) => ({ value: name, label: name, html: skillIcon(name) })),
+        ],
+        (value) => this.set(value === NO_BOTS ? { fill: false } : { fill: true, difficulty: value as Difficulty }),
+      ),
     }
-    for (const id of ['assist', 'dash']) select(id).onchange = () => this.choose(this.me.role)
-    for (const id of ['battlefield', 'capacity', 'fill', 'skill'])
-      el(id).onchange = () => {
-        this.send('settings', {
-          settings: {
-            map: select('battlefield').selectedIndex,
-            seats: Number(select('capacity').value),
-            fill: field('fill').checked,
-            difficulty: select('skill').value,
-          },
-        })
-      }
+    for (const b of el('skill').querySelectorAll('button')) b.title = b.ariaLabel!
+    el('assist-label').textContent = TEXT.setup.support
+    el('dash-label').textContent = TEXT.setup.movement
+    el('capacity-icon').innerHTML = line('friends')
+    el('capacity-icon').title = TEXT.lobby.seatsTip
+    el('skill-icon').innerHTML = line('bot')
+    el('skill-icon').title = TEXT.lobby.botsTip
+    el('table-map').innerHTML = maps.map((name, i) => img('map-' + i + '.png', 'picture', name)).join('')
+    field('invite').ariaLabel = TEXT.lobby.inviteField
+    for (const [id, tip] of [
+      ['copy-code', TEXT.lobby.copyCode],
+      ['copy-link', TEXT.lobby.inviteTip],
+      ['depart', TEXT.lobby.leave],
+    ]) {
+      button(id).title = tip
+      button(id).ariaLabel = tip
+    }
+    button('copy-code').innerHTML = COPY['copy-code'].idle
+    button('copy-link').innerHTML = COPY['copy-link'].idle
+    button('depart').innerHTML = line('exit')
     button('depart').onclick = () => this.leave()
     button('copy-link').onclick = () => this.copy('copy-link', field('invite').value)
     button('copy-code').onclick = () => this.copy('copy-code', this.info!.code)
@@ -144,7 +188,8 @@ export class Multiplayer {
     const token = last && localStorage.getItem('seat-' + last)
     if (last && token) {
       button('rejoin').hidden = false
-      button('rejoin').textContent = 'Reconnect to ' + last
+      button('rejoin').innerHTML = line('again') + '<span></span>'
+      button('rejoin').querySelector('span')!.textContent = TEXT.setup.backTo(last)
       button('rejoin').onclick = () => {
         activate()
         this.ticket = { code: last, token }
@@ -167,9 +212,8 @@ export class Multiplayer {
   get me() {
     return this.info!.players.find((p) => p.id === this.info!.you)!
   }
-  async copy(id: string, text: string) {
+  async copy(id: keyof typeof COPY, text: string) {
     const b = button(id)
-    const label = id === 'copy-link' ? 'Copy invite link' : 'Copy code'
     try {
       await navigator.clipboard.writeText(text)
     } catch {
@@ -188,22 +232,38 @@ export class Multiplayer {
       input.hidden = true
       input.value = value
     }
-    b.textContent = 'Copied ✓'
-    window.setTimeout(() => (b.textContent = label), 1600)
+    b.innerHTML = COPY[id].done
+    window.setTimeout(() => (b.innerHTML = COPY[id].idle), COPIED_MS)
   }
-  profile(role: string) {
-    return {
-      name: this.info ? this.me.name : field('nickname').value.trim(),
-      role,
-      support: select('assist').value,
-      mobility: select('dash').value,
-    }
+  // Before a room exists the menu's choices stand in for the profile.
+  profile(): Profile {
+    const { name, role, support, mobility }: Profile = this.info
+      ? this.me
+      : {
+          name: field('nickname').value.trim(),
+          role: this.config.hunt ? 'Fiend' : 'Gnome',
+          support: this.config.support,
+          mobility: this.config.mobility,
+        }
+    return { name, role, support, mobility }
   }
-  choose(role: Preference) {
-    this.send('profile', { profile: this.profile(role) })
+  // Shown at once, and kept, so a second click before the server answers doesn't undo the first.
+  choose(change: Partial<Profile>) {
+    if (same(this.me, change)) return
+    Object.assign(this.me, change)
+    this.send('profile', { profile: this.profile() })
+    this.lobby(this.info!)
+  }
+  // Only the host's settings count: the server ignores anyone else's.
+  set(change: Partial<Settings>) {
+    const { settings } = this.info!
+    if (same(settings, change)) return
+    Object.assign(settings, change)
+    this.send('settings', { settings })
+    this.lobby(this.info!)
   }
   start(create: boolean) {
-    const profile = this.profile(select('preference').value)
+    const profile = this.profile()
     const code = field('code').value.trim().toUpperCase()
     if (this.socket) return
     if (!profile.name) {
@@ -378,65 +438,78 @@ export class Multiplayer {
     const { players, settings: opts } = room
     el('room-code').textContent = room.code
     const pending = room.invite === ''
-    const link = button('copy-link')
-    link.disabled = pending
+    button('copy-link').disabled = pending
     field('invite').value = pending ? '' : url(room.code, room.invite)
-    const status = el('invite-status')
-    status.hidden = guestOnly || room.invite === undefined
-    if (!status.hidden)
-      status.textContent = pending
-        ? 'Connecting to the public invite service…'
-        : room.invite?.startsWith('https://')
-          ? 'Invite link ready · Anyone with the link can join in a browser. Keep the game server running.'
-          : 'This invite requires access to the host’s private network.'
-    el('seats').textContent = players.length + ' / ' + opts.seats + ' players'
-    el('host-label').textContent = this.host ? 'You host' : 'Host settings'
-    select('battlefield').selectedIndex = opts.map
-    field('fill').checked = opts.fill
-    select('capacity').value = String(opts.seats)
-    for (const o of select('capacity').options) o.disabled = Number(o.value) < players.length
-    select('skill').value = opts.difficulty
-    for (const id of ['battlefield', 'capacity', 'fill', 'skill'])
-      field(id).disabled = !this.host || (id === 'skill' && !opts.fill)
-    for (const b of el('choices').children) b.setAttribute('aria-pressed', String(b.textContent === this.me.role))
-    select('assist').value = this.me.support
-    select('dash').value = this.me.mobility
-    for (const id of ['assist', 'dash']) select(id).title = TEXT.spells[select(id).value]
-    const rows = el('players')
-    rows.replaceChildren()
-    for (const p of players) {
-      const row = document.createElement('div')
-      const status = !p.online ? 'Offline' : p.id === room.host ? 'Host' : p.ready ? 'Ready' : 'Choosing'
-      const name = span(p.name + (p.id === room.you ? ' (you)' : ''), '', 'b')
-      name.title = p.name
-      row.append(name, span(p.role), span(status, p.online && (p.ready || p.id === room.host) ? 'ready' : ''))
-      rows.append(row)
-    }
-    for (let i = players.length; i < opts.seats; i++) {
-      const row = document.createElement('div')
-      row.className = 'empty'
-      row.append('Open seat', span(opts.fill ? 'Bot at start' : 'Invite a friend'))
-      rows.append(row)
-    }
-    const b = button('launch')
-    b.textContent = this.host ? 'Start match' : this.me.ready ? 'Cancel ready' : 'Ready up'
+    // Players on the guest page already came through the link.
+    el('invite-status').textContent =
+      guestOnly || room.invite === undefined || room.invite.startsWith('https://')
+        ? ''
+        : pending
+          ? TEXT.lobby.gettingLink
+          : TEXT.lobby.localOnly
+    const locked = () => !this.host
+    this.marks.battlefield(String(opts.map), locked)
+    this.marks.capacity(String(opts.seats), (seats) => !this.host || Number(seats) < players.length)
+    this.marks.skill(opts.fill ? opts.difficulty : NO_BOTS, locked)
+    this.marks.choices(this.me.role)
+    this.marks.assist(this.me.support)
+    this.marks.dash(this.me.mobility)
+    for (const [i, picture] of [...el('table-map').children].entries()) (picture as HTMLElement).hidden = i !== opts.map
+    el('table-name').textContent = maps[opts.map]
+    // Hats in the order the server gives out Gnome seats.
+    let gnomes = 0
+    const seats = players.map((p) => {
+      if (p.role !== 'Fiend') gnomes++
+      return this.seat(
+        p.role,
+        Math.min(gnomes, GNOME_COLORS.length),
+        p.name,
+        !p.online ? 'offline' : p.id === room.host ? 'host' : p.ready ? 'ready' : 'choosing',
+        p.id === room.you,
+      )
+    })
+    while (seats.length < opts.seats)
+      seats.push(this.seat('Gnome', 1, opts.fill ? TEXT.lobby.bot : TEXT.lobby.open, opts.fill ? 'bot' : 'open', false))
+    // Around the table, clockwise from the top left.
+    seats.forEach((seat, i) => {
+      const angle = ((2 * i - 1) / seats.length - 0.5) * Math.PI
+      seat.style.left = 50 + 50 * Math.cos(angle) + '%'
+      seat.style.top = 50 + 50 * Math.sin(angle) + '%'
+    })
+    el('players').replaceChildren(...seats)
     const bots = opts.fill ? opts.seats - players.length : 0
+    const waiting = players.find((p) => p.id !== room.host && !p.ready)
     const reason = players.some((p) => !p.online)
-      ? 'Offline seats are held for 60 seconds.'
+      ? TEXT.lobby.offline
       : players.length + bots < 2
-        ? 'Invite a friend or enable bot fill.'
+        ? TEXT.lobby.needPlayers
         : !bots && players.every((p) => p.role === 'Gnome')
           ? TEXT.lobby.chooseFiend
-          : players.some((p) => p.id !== room.host && !p.ready)
-            ? 'Waiting for guests to ready up.'
+          : waiting && this.host
+            ? TEXT.lobby.waitFor(waiting.name)
             : ''
+    const b = button('launch')
+    const ready = !this.host && this.me.ready
+    b.className = this.host ? 'gold' : ready ? 'ready' : ''
+    b.innerHTML = this.host
+      ? line('swords') + TEXT.setup.play
+      : line('check') + (ready ? TEXT.lobby.ready : TEXT.lobby.askReady)
+    if (this.host) b.removeAttribute('aria-pressed')
+    else b.setAttribute('aria-pressed', String(ready))
     b.disabled = this.host && !!reason
-    el('launch-status').textContent =
-      reason ||
-      (!this.host
-        ? 'Waiting for the host to start.'
-        : bots
-          ? 'Starting with ' + bots + ' bot' + (bots === 1 ? '' : 's') + '.'
-          : 'All players ready.')
+    el('launch-status').textContent = reason || (ready ? TEXT.lobby.waitHost : '')
+  }
+  seat(role: Preference, gnome: number, name: string, status: Status, you: boolean) {
+    const seat = document.createElement('div')
+    seat.className = 'seat ' + role.toLowerCase() + ' ' + status + (you ? ' you' : '')
+    seat.title = name + ' · ' + (status === 'bot' || status === 'open' ? '' : role + ' · ') + TEXT.lobby.status[status]
+    const picture = span('', 'face')
+    picture.innerHTML = face(role, gnome)
+    const badge = span('', 'badge')
+    badge.innerHTML = line(BADGES[status])
+    seat.append(picture, badge, span(name, '', 'b'))
+    seat.role = 'img'
+    seat.ariaLabel = seat.title
+    return seat
   }
 }

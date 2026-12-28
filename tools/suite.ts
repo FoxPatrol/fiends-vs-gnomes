@@ -50,9 +50,9 @@ export const topBoxes = (page: Page) =>
     ),
   )
 
-// A new player in its own context, with nickname and role filled in on the start page.
+// A new player in its own context, with the nickname filled in on the start page.
 // The WebSocket is wrapped so a test can reach it as window.testSocket.
-export async function player(browser: Browser, errors: string[], name: string, role = 'Gnome', link = origin) {
+export async function player(browser: Browser, errors: string[], name: string, link = origin) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await context.addInitScript(() => {
     const Native = window.WebSocket
@@ -69,6 +69,5 @@ export async function player(browser: Browser, errors: string[], name: string, r
   await p.goto(link)
   if (link === origin) await p.click('#multi-tab')
   await p.fill('#nickname', name)
-  await p.selectOption('#preference', role)
   return p
 }

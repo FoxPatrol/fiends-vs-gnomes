@@ -293,3 +293,7 @@ export const FORK = {
   seedStride: 7919,
   parity: 2,
 }
+// Most players in a room, the Fiend included.
+export const MAX_SEATS = 8
+// How long a copy button says so.
+export const COPIED_MS = 1600

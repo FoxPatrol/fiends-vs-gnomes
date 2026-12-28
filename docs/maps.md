@@ -4,6 +4,7 @@ summary: "How maps are generated, checked and loaded"
 covers:
   - "tools/make_maps.py"
   - "maps/*"
+  - "src/client/icons/map-*.png"
 ---
 
 # Maps
@@ -43,6 +44,7 @@ No map is drawn by hand. `tools/make_maps.py` generates the three maps in `maps/
 4. Each plot gets one door. `doors` lists the places where a 4-tile neck reaches a lane. The plot's inner rim is then covered in crystals. The nearest plots to the Pit become gold plots and get a seam of 12 gold crystals.
 5. `make_maps.py::check` runs asserts on every site: building room, Fiend reachability, a wall stopping the Fiend, a Gnome getting past it, and the walk from the Pit. The rules these asserts enforce are in [maps.md](../maps.md).
 6. The `__main__` block writes the PNG first, then runs `check`, then writes the `.txt` and `.json`. A failing check therefore leaves a new PNG next to old `.txt` and `.json` files.
+7. The same block writes the menu preview `src/client/icons/map-<index>.png`, with `<index>` the map's place in `MAPS`: one pixel per tile, the outer two tiles cut off on every side. `PREVIEW` gives each map's ground and solid colour (`T`, `#`, `~`), and `PREVIEW_GLYPHS` the crystals, the Pit and the Gnome start.
 
 Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#` rock, `~` water, `*` blue crystal, `$` gold crystal, `D` Pit floor, `S` Gnome start. The generator treats only `.`, `D` and `S` as walkable (`WALKABLE`). Each map uses its own border glyph: `#` for Cinder Hollow, `T` for Blackbriar Basin and `~` for Drowned Reach.
 
@@ -74,6 +76,7 @@ Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#`
 | Path / symbol | Role |
 |---|---|
 | `tools/make_maps.py::MAPS` | The three map specs: size, seed, border glyph, counts |
+| `tools/make_maps.py::PREVIEW`, `PREVIEW_GLYPHS` | Colours of the menu previews `src/client/icons/map-<index>.png` |
 | `tools/make_maps.py::build`, `check`, `png` | Generation, the asserts, and the PNG writer |
 | `tools/make_maps.py::SHAPES` | Plot shapes; order matters (see Invariants) |
 | `src/sim/map.ts::loadMap` | Reads `maps/*.txt` and `.json`, derives plots and heights |

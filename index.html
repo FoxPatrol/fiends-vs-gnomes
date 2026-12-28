@@ -15,122 +15,90 @@
       <section id="setup">
         <header>
           <h1>Fiends vs Gnomes</h1>
-          <nav id="modes" class="ornament">
-            <button id="solo-tab" aria-pressed="true">Solo skirmish</button>◆<button
-              id="multi-tab"
-              aria-pressed="false"
-            >
-              Multiplayer
-            </button>
-          </nav>
-          <div class="ornament" id="invited" hidden>Room invitation</div>
+          <nav id="modes"></nav>
+          <div id="invited" hidden>Room invitation</div>
+          <button class="help">?</button>
         </header>
         <div id="solo">
-          <div class="label">Choose your role</div>
-          <div class="roles">
-            <button class="role" data-role="gnome"><b>Gnome</b><span>Build &amp; defend</span></button>
-            <button class="role" data-role="fiend"><b>Fiend</b><span>Hunt &amp; destroy</span></button>
-          </div>
-          <div class="fields">
-            <label>Battlefield<select id="map"></select></label>
-            <div>
-              <div class="label">Gnomes</div>
-              <div class="stepper">
-                <button id="minus" aria-label="Fewer Gnomes">−</button><span id="count"></span
-                ><button id="plus" aria-label="More Gnomes">+</button>
-              </div>
+          <section class="side" id="gnome-side">
+            <button class="role" data-role="gnome" aria-pressed="true"></button>
+            <div class="spells">
+              <div class="label" id="support-label"></div>
+              <div id="support" class="frame"></div>
+              <div class="label" id="movement-label"></div>
+              <div id="mobility" class="frame"></div>
             </div>
-          </div>
-          <div class="fields" id="loadout">
-            <label>Support<select id="support"></select></label>
-            <label>Movement<select id="mobility"></select></label>
-          </div>
-          <div id="powers" hidden>
-            <div class="label">Hunting abilities</div>
-            <p>Recall &nbsp; · &nbsp; Prowl &nbsp; · &nbsp; Silent Claws &nbsp; · &nbsp; Scan</p>
-          </div>
-          <label id="difficulty-label">Enemy bots<select id="difficulty"></select></label>
-          <button id="play" class="gold">
-            <svg viewBox="0 0 32 32" width="23" height="23" fill="currentColor">
-              <path id="blade" d="M2 2l7 2 15 17 4-4 2 2-4 5 5 4-3 3-4-5-5 4-2-2 4-4L4 9Z" />
-              <use href="#blade" transform="translate(32 0) scale(-1 1)" /></svg
-            >Start match
-          </button>
-          <div class="sub"><span id="summary"></span><button class="link help">How to play</button></div>
+          </section>
+          <section id="middle">
+            <div id="stage">
+              <div id="pictures"></div>
+              <div id="map" class="frame"></div>
+            </div>
+            <div id="map-name"></div>
+            <div class="panel" id="gnome-count">
+              <div id="gnomes"></div>
+              <span id="count"></span>
+            </div>
+            <div id="difficulty"></div>
+            <button id="play" class="gold"></button>
+          </section>
+          <section class="side" id="fiend-side">
+            <button class="role" data-role="fiend" aria-pressed="false"></button>
+            <div class="spells" id="abilities"></div>
+          </section>
         </div>
         <section id="network" hidden>
-          <label
-            >Display name<input id="nickname" maxlength="20" placeholder="Your name" autocomplete="nickname"
-          /></label>
-          <div class="fields">
-            <label>Role preference<select id="preference"></select></label>
-            <label
-              >Room code<input
-                id="code"
-                placeholder="6 characters"
-                autocomplete="off"
-                maxlength="6"
-                spellcheck="false"
-            /></label>
+          <div class="figure" id="net-gnome"></div>
+          <div id="entry">
+            <div id="name-row">
+              <span id="face"></span>
+              <input id="nickname" maxlength="20" autocomplete="nickname" />
+            </div>
+            <button id="create" class="gold"></button>
+            <div class="or"><i></i><span id="or"></span><i></i></div>
+            <div class="label" id="code-label"></div>
+            <input id="code" maxlength="6" autocomplete="off" spellcheck="false" />
+            <button id="join"></button>
+            <button id="rejoin" class="link" hidden></button>
+            <div role="status" id="entry-error"></div>
           </div>
-          <div class="fields">
-            <button id="create" class="gold">Create room</button><button id="join">Join room</button>
-          </div>
-          <p>
-            Share a private lobby with up to seven friends. Choose a map and fill open seats with bots before
-            you start.
-          </p>
-          <button id="rejoin" hidden></button>
-          <div role="status" id="entry-error"></div>
+          <div class="figure" id="net-fiend"></div>
         </section>
       </section>
       <section id="lobby" hidden>
-        <div class="row lobby-header">
-          <div>
-            <div class="label">Room code</div>
-            <h2 id="room-code"></h2>
-          </div>
-          <button id="copy-code">Copy code</button><button id="copy-link">Copy invite link</button>
-          <button id="depart">Leave room</button>
-        </div>
-        <div id="invite-status" role="status" hidden></div>
-        <input id="invite" readonly aria-label="Invitation link" hidden />
-        <div class="lobby-body">
-          <section id="party">
-            <div class="row">
-              <h2>War council</h2>
-              <span class="label" id="seats"></span>
-            </div>
+        <header>
+          <h2 id="room-code"></h2>
+          <button id="copy-code"></button><button id="copy-link"></button>
+          <div id="invite-status" role="status"></div>
+          <input id="invite" readonly hidden />
+          <button id="depart"></button>
+        </header>
+        <section id="council">
+          <div id="table">
+            <div id="table-map"></div>
+            <div id="table-name"></div>
             <div id="players"></div>
-            <div id="lobby-chat"></div>
-          </section>
-          <section id="match-options">
-            <div class="row">
-              <h2>Match setup</h2>
-              <span class="label" id="host-label"></span>
-            </div>
-            <div class="fields">
-              <label>Battlefield<select id="battlefield"></select></label>
-              <label>Total seats<select id="capacity"></select></label>
-            </div>
-            <div class="fields">
-              <label class="fill"><input id="fill" type="checkbox" />Fill with bots</label>
-              <label>Bot difficulty<select id="skill"></select></label>
-            </div>
-            <div class="label" id="role-label">Your role preference</div>
-            <div id="choices" aria-labelledby="role-label" role="group"></div>
-            <p>
-              One Fiend hunts the Gnomes. Ties are drawn at random. Either volunteers if no one picks
-              Fiend.
-            </p>
-            <div class="fields">
-              <label>Gnome support<select id="assist"></select></label>
-              <label>Movement<select id="dash"></select></label>
-            </div>
-            <div id="launch-status" role="status"></div>
-            <button id="launch" class="gold">Start match</button>
-          </section>
-        </div>
+          </div>
+        </section>
+        <section class="panel" id="host-options">
+          <div id="battlefield" class="frame"></div>
+          <div id="bars">
+            <span id="capacity-icon"></span>
+            <div id="capacity"></div>
+            <span id="skill-icon"></span>
+            <div id="skill"></div>
+          </div>
+        </section>
+        <section class="panel" id="mine">
+          <div id="choices"></div>
+          <div class="label" id="assist-label"></div>
+          <div id="assist" class="frame"></div>
+          <div class="label" id="dash-label"></div>
+          <div id="dash" class="frame"></div>
+        </section>
+        <section class="panel" id="lobby-chat"></section>
+        <div id="launch-status" role="status"></div>
+        <button id="launch"></button>
       </section>
     </main>
     <main id="game" hidden>

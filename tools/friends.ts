@@ -83,7 +83,7 @@ function connect() {
     if (match) origin = match[0]
     if (origin && line.includes('Registered tunnel connection')) {
       setInvite(origin)
-      console.log('Public invites ready. Select Multiplayer and copy the invite link in your lobby.')
+      console.log('Public invites ready. Select Friends, open a new room and press Invite.')
     }
     if (line.includes(' ERR ')) console.warn(line)
   })
