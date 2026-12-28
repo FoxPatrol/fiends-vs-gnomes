@@ -49,7 +49,7 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 | `test/improvements.test.ts` | 16 | Abilities and purchases on the hand-made arena: Snare, Blink, Recall, Spirit, Mint crowding, height and vision, damage events, motion |
 | `test/roles.test.ts` | 10 | Pre-5:00 death and revival, Spirit, Hound slots and looks, who sees his items, Burrow, carts, bot economy |
 | `test/rooms.test.ts` | 8 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, host migration, expiry, rematch, public guests |
-| `test/terrain.test.ts` | 2 | Client terrain: ramps, and the placement preview agreeing with the server |
+| `test/terrain.test.ts` | 3 | Client terrain: ramps, and the placement preview agreeing with the server, also right after a building is destroyed |
 | `test/models.test.ts` | 10 | Listed unit and building GLBs load, animate and are removed. Every level has a model file and shows its own mark, and a form change keeps the level pulse. Tower recoil, Shaft lift, and each Hound look with his items |
 | `test/fiend.test.ts` | 7 | Fiend rig: walk, swing at a gate, pause, return to idle. Worn items and the spikes and tail they cover, last seen items, stealth fade, which hand swings, cast length and restart |
 

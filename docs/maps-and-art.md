@@ -134,7 +134,8 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 | `tools/refresh-drafts.mjs`, `tools/refresh-models.mjs` | Render the item and level drafts to `art/refresh/`; the second file holds the shapes |
 | `tools/hound-drafts.mjs` | Draws three Hound options to `art/hound-drafts/draft.png`, shapes included. The user chose all three on 2026-12-27: `art/hellhound`, `art/mastiff` and `art/two-heads` are built from it with `tools/build_<name>.py` |
 | `tools/imp-drafts.mjs` | Draws the three clawed Hound options (`draft.png`) and three Claw and Bracers looks for the Demon (`items.png`) to `art/test-imp-4/`, shapes included. The Demon (`art/imp-demon`) stopped being a Hound when the three dogs came in, and is the Fiend's body now |
-| `tools/build_<name>.py` | Blender builder for one asset or a family of forms (33 scripts) |
+| `tools/build_<name>.py` | Blender builder for one asset or a family of forms |
+| `tools/build_nightstalker.py` | Builds the [Nightstalker study](../art/nightstalker/preview.png) with the Fiend's five clips. Open `/art/world.html?asset=nightstalker` to play them. |
 | `tools/asset_pipeline.py::finish` | The five cleanup steps and checks for assets made from an image |
 | `art/world.html`, `tools/shoot-asset.mjs` | Browser viewer for those assets, and its still picture |
 | `tools/blender_mcp.py::run` | Runs Blender in background mode; MCP tools for the reference Demon only |
@@ -179,6 +180,7 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 
 ## Decisions
 
+- 2026-12-28: The user chose draft C, Nightstalker, for the next Fiend study. It stays in `art/nightstalker/` for review. Its longer limbs and swept horns change the fit of worn gear, so check the items against it before replacing the playable Fiend.
 - 2026-12-28: The user wanted the Fiend to look like `art/imp-demon`. He now has that body, at the same height as before, in place of the orange brute with tusks. All his items were refitted, and keep their looks.
 - 2026-12-28: The user had the unused art removed: the `art/` folders of the replaced models, the early tests and the draft GLBs in `art/refresh/`. `art/imp-demon` stays: the user made it the one style reference, in place of `art/ravager`, which was removed too. Its builder, its preview script and its entry in `drafts.mjs` were removed too. `art/test-imp-4` stays for its War Claws sheet. Their 17 builders in `tools/` were removed too; git history has them. Their preview scripts are still there and fail, because the models are gone. `preview-den-pillar.mjs` and `preview-hunter-cache.mjs` show the Fiend for scale (redrawn and checked 2026-12-28). `drafts.mjs` would recreate the other removed drafts, and `refresh-drafts.mjs` fails because it loads the old models.
 - 2026-12-27: The user approved `art/test-chest` as the level of detail for objects. The asset-maker agent reads its `close.png`, so keep that folder. Characters follow their own, simpler rules.

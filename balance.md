@@ -39,6 +39,8 @@ Units: distance in tiles, time in seconds, g = gold, C = crystal, M marrow, "M" 
 
 Gold cache left by selling a Mint, levels 2 to 10: 25, 50, 100, 200, 400, 800, 1,600, 3,200, 6,400 Fiend gold.
 
+Rebuild delay on the spot of a destroyed building: 1 s.
+
 ### Walls (build 5 s, upgrade 4 to 5 s)
 
 | Tier | Upgrade cost | Health | Damage reduction |

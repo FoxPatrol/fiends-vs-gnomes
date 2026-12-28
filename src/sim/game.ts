@@ -8,6 +8,7 @@ import {
   hz,
   itemSlots,
   moles,
+  rebuildDelay,
   spells,
   start,
   swords,
@@ -34,6 +35,7 @@ import {
   type Entity,
   type Plot,
   type Point,
+  type Rubble,
   type Shot,
   type Sight,
   type Snapshot,
@@ -174,6 +176,7 @@ export class Game {
   grid: Grid
   players: Player[] = []
   units: Entity[] = []
+  rubble: Rubble[] = []
   drops: Drop[] = []
   shots: Shot[] = []
   hits: BuildingHit[] = []
@@ -400,7 +403,7 @@ export class Game {
     return areas.some((a) => sees(this.w, a, u))
   }
   free(b: Box) {
-    return legalGround(this.w, b) && !this.units.some((u) => overlaps(u, b))
+    return legalGround(this.w, b) && ![...this.units, ...this.rubble].some((u) => overlaps(u, b))
   }
   order(p: Player, goal: Box, action = 'Moving', target?: number) {
     // Keep the step in progress, or every click would snap the unit back to its tile.
@@ -733,6 +736,7 @@ export class Game {
           lift: b.size * 0.43 + (b.kind === 'Tower' ? 1.72 : 1.04),
         })
       p.credit(loss)
+      if (!b.hp) this.rubble.push({ x: b.x, y: b.y, size: b.size, until: this.t + rebuildDelay })
       const owner = this.players[b.owner]
       owner.tell(b.kind + (b.hp ? ' under attack!' : ' destroyed!'), this.t, true)
     }
@@ -836,6 +840,7 @@ export class Game {
     const t = this.t,
       r = this.fiend
     if (this.tick === start * hz) this.units.push(r.unit)
+    this.rubble = this.rubble.filter((spot) => spot.until > t)
     if (this.hits.length) this.hits = this.hits.filter((hit) => t - hit.t < 0.8)
     this.shots = this.shots.filter((s) => s.impactAt === undefined ? t - s.t < distance(s.a, s.b) / (s.speed || 20) + 0.15 : t - s.impactAt < 0.15)
     for (const shot of this.shots.filter((s) => s.spell === 'Snare' && s.impactAt === undefined && t >= s.t + distance(s.a, s.b) / (s.speed || 10))) {
@@ -1115,6 +1120,8 @@ export class Game {
       remaining: this.players.slice(1).filter((q) => !q.death).length,
       units,
       sight,
+      // Gnomes always see each other's buildings, so this tells them nothing new. Hunters never build.
+      rubble: p.hunter ? [] : this.rubble,
       drops: this.drops.filter((d) => seen(d)),
       hits: this.hits.filter((hit) => !p.hunter || seenOn(hit, hit.id)),
       events: this.events.filter((e) => {

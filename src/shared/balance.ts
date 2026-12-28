@@ -1,6 +1,8 @@
 export const maps = ['Cinder Hollow', 'Blackbriar Basin', 'Drowned Reach']
 export const start = 40,
   hz = 20
+// Seconds before anything can be built where a building was destroyed.
+export const rebuildDelay = 1
 export const support = ['Snare', 'Surge', 'Barrier', 'Ward']
 export const mobility = ['Blink', 'Long Blink', 'Fleet', 'Veil', 'Rally']
 export const spells: Record<string, [number, string]> = {

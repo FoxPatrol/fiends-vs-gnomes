@@ -72,6 +72,7 @@ export type Entity = Box & {
   motion?: Point
 }
 export type Drop = Point & { value: number; cache: boolean }
+export type Rubble = Box & { until: number }
 export type Sight = Point & { radius: number; height: number }
 export type CombatEvent = Point & {
   id: number
@@ -97,6 +98,7 @@ export type Snapshot = {
   speed: number
   remaining: number
   units: Entity[]
+  rubble: Rubble[]
   drops: Drop[]
   shots: Shot[]
   hits: BuildingHit[]

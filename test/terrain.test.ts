@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Terrain, rampPoint, buildGrid, fitsBuilding } from '../src/client/terrain.ts'
+import { hz, rebuildDelay } from '../src/shared/balance.ts'
 import { mid } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
@@ -45,4 +46,33 @@ test('The placement preview agrees with the server and excludes occupied cells',
         )
       }
   }
+})
+test('A destroyed building blocks its spot for one second, in the preview and on the server', () => {
+  const w = loadMap(0)
+  const game = new Game(w, { map: 0, gnomes: 1, hunt: false, support: 'Ward', mobility: 'Blink' })
+  for (const player of game.players) player.bot = false
+  const p = game.players[1]
+  Object.assign(p.unit, p.plot.stand)
+  p.gold = 100
+  const box = { ...p.plot.gate, size: 2 }
+  const build = () => game.command(p, { action: 'build', key: 'Wall', ...p.plot.gate })
+  const fits = () => {
+    const s = game.view(1)
+    return fitsBuilding(w, [...s.units, ...s.rubble], mid(p.unit), 8, box)
+  }
+  build()
+  game.hurt(game.fiend, game.own(p, 'Wall')[0], Infinity)
+  for (let i = 0; i < rebuildDelay * hz - 1; i++) game.step()
+  build()
+  assert.equal(game.own(p, 'Wall').length, 0)
+  assert.equal(fits(), false)
+  assert.deepEqual(game.view(0).rubble, [])
+  game.step()
+  assert.equal(fits(), true)
+  build()
+  assert.equal(game.own(p, 'Wall').length, 1)
+  // Selling leaves the spot free at once.
+  game.command(p, { action: 'sell', id: game.own(p, 'Wall')[0].id })
+  while (game.own(p, 'Wall').length) game.step()
+  assert.equal(fits(), true)
 })

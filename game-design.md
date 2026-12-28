@@ -111,6 +111,7 @@ Gnomes may give each other gold or crystal from 10 seconds into the match.
 - **Defence gates income:** higher Mint levels need a wall of a certain tier or a certain market.
 - **Markets gate firepower:** tower tiers 3+ need a Market, 5+ the second tier, 7+ the third, 10+ the Library.
 - Upgrades happen in place and take a few seconds.
+- **Destroyed buildings** block their spot for a moment: nothing can be built there for 1 second. Selling does not block the spot.
 - **Selling** refunds everything spent, and the refund floats up from the building. Selling a Mint leaves a **gold cache** on the ground, larger for higher levels, that the Fiend or a Hound can walk over to collect.
 
 ### 4.4 Crowding

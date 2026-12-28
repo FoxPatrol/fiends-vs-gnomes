@@ -87,16 +87,18 @@ export function paintRamp(c: CanvasRenderingContext2D, p: Plot, scale: number) {
   c.restore()
 }
 
-export function fitsBuilding(w: World, units: Entity[], center: Point, reach: number, b: Box) {
+// Units, buildings and the spots of buildings destroyed a moment ago.
+type Obstacle = Box & Pick<Entity, 'ghost'>
+export function fitsBuilding(w: World, obstacles: Obstacle[], center: Point, reach: number, b: Box) {
   return (
-    distance(center, mid(b)) <= reach && legalGround(w, b) && !units.some((a) => !a.ghost && overlaps(a, b))
+    distance(center, mid(b)) <= reach && legalGround(w, b) && !obstacles.some((a) => !a.ghost && overlaps(a, b))
   )
 }
 // Blue cells belong to at least one valid footprint of the selected size.
 // The cursor highlights the exact footprint, including any blocked cells.
-export function buildGrid(w: World, units: Entity[], center: Point, reach: number, size: number) {
+export function buildGrid(w: World, obstacles: Obstacle[], center: Point, reach: number, size: number) {
   const cells = new Set<number>()
-  const near = units.filter((a) => distance(mid(a), center) <= reach + (a.size + size) * Math.SQRT1_2)
+  const near = obstacles.filter((a) => distance(mid(a), center) <= reach + (a.size + size) * Math.SQRT1_2)
   for (let y = Math.ceil(center.y - reach - size / 2); y <= center.y + reach - size / 2; y++)
     for (let x = Math.ceil(center.x - reach - size / 2); x <= center.x + reach - size / 2; x++) {
       if (!fitsBuilding(w, near, center, reach, { x, y, size })) continue

@@ -743,11 +743,12 @@ export class Board {
     if (mine && (this.build || this.skill === 'Barrier')) {
       const b = this.ghost(),
         center = mid(mine),
-        reach = this.build ? 8 : 6
+        reach = this.build ? 8 : 6,
+        obstacles = [...s.units, ...s.rubble]
       const key = [s.t, s.me, reach, b.size, center.x, center.y].join(',')
       if (key !== this.gridKey) {
         this.gridKey = key
-        this.cells = buildGrid(this.w, s.units, center, reach, b.size)
+        this.cells = buildGrid(this.w, obstacles, center, reach, b.size)
       }
       const radius = reach + b.size * 0.5
       for (const allowed of [false, true]) {
@@ -773,7 +774,7 @@ export class Board {
         ctx.fill()
         ctx.stroke()
       }
-      const ok = fitsBuilding(this.w, s.units, center, reach, b)
+      const ok = fitsBuilding(this.w, obstacles, center, reach, b)
       outline(b)
       ctx.lineWidth = 4
       ctx.strokeStyle = ok ? '#bceaff' : '#ff9b94'
