@@ -19,7 +19,7 @@ covers:
 
 ## Purpose
 
-Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulation and the client helpers without a browser, in about four seconds. `tools/match.ts` plays and traces one seeded bot match. Four browser scripts in `tools/` drive Chromium against a server that is already running. The exact commands and the rule for which check a change needs are in [AGENTS.md](../AGENTS.md#commands). This doc explains how the checks work and where they mislead.
+Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulation and the client helpers without a browser, in a few seconds. `tools/match.ts` plays and traces one seeded bot match. Four browser scripts in `tools/` drive Chromium against a server that is already running. The exact commands and the rule for which check a change needs are in [AGENTS.md](../AGENTS.md#commands). This doc explains how the checks work and where they mislead.
 
 ## How it works
 
@@ -54,8 +54,6 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 | `test/fiend.test.ts` | 8 | Fiend rig: walk, walk rate at his speed, swing at a gate, pause, return to idle. Worn items and the spikes and tail they cover, last seen items, stealth fade, which hand swings, cast length and restart |
 | `test/selection.test.ts` | 6 | Selection: units before buildings, cycling through what overlaps, double-click by type, box contents and order, spell targets behind other things |
 | `test/turn.test.ts` | 2 | Body turns: gradual, finished without a new direction, the short way round, still while paused |
-
-The total is 59 tests, all passing on 2026-12-27.
 
 ### Example: a new simulation test
 

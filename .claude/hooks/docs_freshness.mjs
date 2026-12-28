@@ -12,7 +12,7 @@
 // instructions. If the docs are still stale on the follow-up stop, it only warns
 // the user, so it can never loop.
 //
-// By hand (and for Codex, which has no hooks):
+// By hand:
 //   node .claude/hooks/docs_freshness.mjs --check
 // prints the issues for every uncommitted change, whoever made it.
 import fs from "node:fs";

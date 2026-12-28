@@ -5,7 +5,7 @@ description: Write or update the project docs in docs/ and INDEX.md. Use after c
 
 # Updating the docs
 
-The docs are the project's shared memory, for people, Claude Code and Codex. `INDEX.md` (repo root) maps every doc. Each doc in `docs/` explains one domain: what it does, how its pieces fit, and what the code alone doesn't tell you.
+The docs are the project's shared memory, for people and agents. `INDEX.md` (repo root) maps every doc. Each doc in `docs/` explains one domain: what it does, how its pieces fit, and what the code alone doesn't tell you.
 
 ## Procedure
 

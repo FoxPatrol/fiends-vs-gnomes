@@ -24,5 +24,6 @@ Design documents (what the game should be):
 - `art/refresh-plan.md`: which models to build or change so items and levels show, and in what order
 
 Other files:
-- `AGENTS.md`: project rules, agent workflow, commands (`CLAUDE.md` imports it)
+- `AGENTS.md`: project rules and commands
+- `CLAUDE.md`: imports `AGENTS.md` and adds the subagent workflow and hooks for Claude Code
 - `README.md`: what the project is, how to run, host and play it

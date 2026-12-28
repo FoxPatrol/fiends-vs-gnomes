@@ -6,71 +6,13 @@ When trading off: correct and fair simulation first (no fog or stealth leaks), t
 
 ## Docs (the project's knowledge base)
 
-- **Read `INDEX.md` first** when you need to know how something works. Then open the one doc in `docs/` that owns it, before searching the code. If you use a scout, give it that doc's path too, so it can start there.
-- Each doc's `covers:` frontmatter lists the code it describes. **When you change covered code, update that doc in the same task, before committing.** Follow `.claude/skills/update-docs/SKILL.md`, which holds the template and the writing rules. Codex: read that file directly.
+- **Read `INDEX.md` first** when you need to know how something works. Then open the one doc in `docs/` that owns it, before searching the code.
+- Each doc's `covers:` frontmatter lists the code it describes. **When you change covered code, update that doc in the same task, before committing.** Follow `.claude/skills/update-docs/SKILL.md`, which holds the template and the writing rules.
 - The design files at the root are the source of truth for what the game should be: `game-design.md` (rules), `balance.md` (numbers), `maps.md` (map rules), `art/BLENDER.md` (asset workflow). When you change a rule or a number, update them in the same task, because `docs/` links to them and doesn't repeat them.
 - Never build anything from `suggestions.md` unless the user first moves it into `game-design.md` or `balance.md`. Those ideas are not adopted.
 - This file holds rules and commands. The docs hold knowledge: how things work, why, and the traps. Each fact lives in one place.
 - Whenever you change a doc, end your final message with one line per doc, each summary at most 10 words:
   `Docs updated: docs/<file>.md - <summary>` (or `Docs checked: docs/<file>.md - no change needed`).
-
-## Agent workflow
-
-**On an OpenAI model (Codex, any GPT), never spawn subagents.** Do all the work in the main session, on the session's model: search, plan, build, write tests, run checks and review. The rest of this section is for Claude models, except these rules, which you follow yourself:
-
-- Plan big work in slices, and finish each one before the next: build it, write its tests, run the checks, review it with the `ponytail-review` skill (or by hand if it isn't installed), then fix what you find. Skip the review in the same cases as below.
-- For a 3D asset, follow `art/BLENDER.md`. If the user gave no image, ask for one first, and never pick or draw one yourself.
-- Talk and think tersely, as below.
-
-### Subagents (Claude models only)
-
-The main session is the orchestrator. It runs on the model the user chose, and it plans, makes design decisions, writes the test case lists and reviews results. Work that needs no heavy reasoning goes to the subagents in `.claude/agents/`. Do small work inline (a few lines in one known file, or git status, add, commit and push), because delegating it costs more than it saves.
-
-- **scout**: find files, functions and call sites before planning. Use it instead of reading many files yourself.
-- **implementer**: carry out one planned slice. Give it the target files, the exact change, the new names and text, and the check to run.
-- **test-writer**: implement test cases you have already planned. You decide which files need tests and list the happy path, the important failures and the branch values for each. Give test-writer the source files and that case list.
-- **test-runner**: run tests, builds and type checks. It returns only `passed/total` and minimal details for each failure. Don't run test suites yourself.
-- **asset-maker**: make one 3D asset in Blender from an image draft, still or with a skeleton and clips. Give it a slug, the image's path (and which picture, on a sheet of several) and the size in tiles. When they apply, add a triangle limit, the clips with their lengths, the named nodes and material slots the game needs, and the place or reference model for a part that is worn or attached. If the user gave no image, ask them for one first. It returns `NEEDS IMAGE` when the image is missing: pass that question on, and never pick or draw an image yourself. Skip the implementer, tests and ponytail review for its builders; the user judges the result in the asset world.
-- **ponytail-reviewer**: review one finished slice with the `/ponytail:ponytail-review` skill. Give it the slice's files and what the slice was meant to do.
-
-**Never run a subagent on the main session's model**, except asset-maker. Subagents run on Haiku 5.5 at high effort (asset-maker: Opus at medium effort, because shaping a model needs a better eye). Use the specific agent above whenever one fits: implementation always goes to **implementer**. Only when none fits, spawn a general-purpose agent on the same small model (`model: "haiku"`, `effort: "high"`).
-
-### Planning in slices (Claude models only)
-
-Subagents work best, and cost least, under about 100k tokens of context. Above that, usage costs about 5x. So the plan is a list of slices, and each slice is sized to fit one subagent run in about 100k tokens.
-
-- **Estimate each slice.** Count roughly 15 to 20 files read in part, the edits, and one check run. A slice that needs more is too big: split it. Split by layer or by the part a reviewer can judge on its own (for example shared types and balance, then simulation, then server, then client, then tests), never by line count.
-- **Write each slice for the agent, not for yourself.** Give the goal in one sentence, the exact files and symbols to change, the new names and text, what to leave alone, the check to run, and how the slice is known to be done. The subagent must not need to rediscover what you already know.
-- **Order the slices** so each one builds on finished, reviewed work. A small feature is one slice.
-
-Run each slice in this order, and finish it before starting the next:
-
-1. **implementer** builds it.
-2. **test-writer** writes the cases you listed for it, if it adds logic that needs tests.
-3. **test-runner** runs the tests that reach the slice.
-4. **ponytail-reviewer** runs `/ponytail:ponytail-review` on the slice, applies the trivial fixes and reports the rest.
-5. Send the findings you accept to a **fresh** implementer, then rerun the test-runner. Then move to the next slice, or report done.
-
-After each slice, and after every code change, even one built in one pass, have **ponytail-reviewer** review it, and fix what it finds before starting the next slice or reporting done.
-
-Skip the ponytail review when the request is only a git action ("commit and push", "ship it"), a summary, or a change that touches no code (docs, AGENTS.md, agent rules, memory). Do not ask first, just skip it.
-
-If a subagent returns a report that starts with `PARTIAL`, start a **fresh** agent for the remaining work. Pass it only what it needs (the files, line numbers and what is left). Don't resume the old agent with SendMessage, which would carry its full context forward. A `PARTIAL` means the slice was too big: size the next ones smaller.
-
-In a shared checkout, run one agent at a time on the same files. Start the test-runner only after the implementer has finished, and the reviewer only after the test-runner has reported.
-
-Talk and think tersely (caveman style): short words, short sentences, no filler. Code, paths, commands and error text stay exact. This saves tokens on every turn.
-
-## Hooks and checks
-
-Claude Code runs the hooks in `.claude/settings.json` (Node scripts in `.claude/hooks/`, settings in `.claude/hooks/config.json`):
-
-- `protect_files.mjs` (PreToolUse) denies edits to `package-lock.json`, `.env*`, generated maps, exported models and Blender files, `dist*/` and the source `.SC2Map`. Its reason says how to change the file instead.
-- `session_edits.mjs` (PostToolUse) records the files this session edits with Edit or Write. The Stop hooks check only those files, so **edit code with the edit tools, not with Bash** (sed or heredocs), or the docs check won't see it.
-- At Stop, `format_edits.mjs` formats the edited files (no formatter is configured, so this does nothing today). Then `docs_freshness.mjs` blocks stopping if a doc is older than uncommitted changes to the code it covers, or if `INDEX.md` is out of sync.
-- `session_cost.mjs` (Stop) shows the user the session's cost for each agent, and what it would have cost on the main model alone.
-
-**Codex runs none of these hooks.** Before finishing a task that changed code, run `node .claude/hooks/docs_freshness.mjs --check` and fix what it reports. Don't edit the files listed under "protected" in `.claude/hooks/config.json`.
 
 ## Commands
 
@@ -128,7 +70,7 @@ Never force-push, `reset --hard`, rewrite published history or skip hooks (`--no
 - **Bots play by the same rules as people.** They act through commands and get no extra information, costs or cooldowns.
 - **Node runs the server's TypeScript directly.** Import with the `.ts` extension, and use no enums, namespaces or constructor parameter properties, because type stripping can't handle them.
 - **The Docker image holds only what `.dockerignore` and `Dockerfile` list.** Runtime code there is `src/shared`, `src/sim`, `src/server`, `maps` and `tools/friends.mjs`, so the server must not import from `src/client/`. Add any new runtime path to both files.
-- **Generated files change through their generator.** Maps come from `tools/make_maps.py`, models from `tools/build_<name>.py`. See `docs/maps-and-art.md`.
+- **Generated files change through their generator.** Maps come from `tools/make_maps.py`, models from `tools/build_<name>.py`. See `docs/maps-and-art.md`. For a 3D asset, follow `art/BLENDER.md`, and ask the user for an image if they gave none.
 - **Ask before adding any package.** Runtime dependencies are `three` and `ws` only.
 
 ## Gameplay feedback and animations
