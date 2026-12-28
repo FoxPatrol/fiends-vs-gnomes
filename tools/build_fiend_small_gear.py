@@ -2,7 +2,7 @@
 
 blender -b ... --python tools/build_fiend_small_gear.py -- fiend-boots | fiend-salve | fiend-ring
 
-Fitted to the rest pose of tools/build_imp_demon.py. Axes: x right, d to the viewer (its z), z up (its y).
+Fitted to the rest pose of tools/build_nightstalker.py. Axes: x right, d forward, z up.
 """
 
 import sys
@@ -85,52 +85,55 @@ def gem(form, color, x, d, z, w, t, h):
     return solid(form, [[(x, d, z - h)], [(x - w, d, z), (x, d - t, z), (x + w, d, z), (x, d + t, z)], [(x, d, z + h)]], color)
 
 
-# ---- Boots. The leg turns up to 37 degrees inside the shaft, so that is deeper than the leg and ends low.
-X = 0.33
+# ---- Boots. Cover the digitigrade feet with low cuffs around the hocks.
+X = .40
+DROP = .00849
 
 
 def boots(form, skin, toe, trim, sole):
-    out = 0.025 if sole == ORANGE else 0
-    loft(form, sole, X, 0.15, [(-0.02, 0.27 + out, 0.47 + out), (0.075, 0.285 + out, 0.49 + out)])
+    out = .012 if sole == ORANGE else 0
+    loft(form, sole, X, .10, [(.017, .17 + out, .295 + out), (.064, .18 + out, .305 + out)])
     loft(form, skin, X, 0, [
-        (0.05, 0.27, 0.46, 0.15), (0.19, 0.275, 0.45, 0.14), (0.31, 0.245, 0.35, 0.02), (0.42, 0.25, 0.31, -0.05)])
+        (.048, .17, .30, .10), (.14, .17, .30, .065), (.23, .125, .17, -.085), (.35, .117, .132, -.155)])
     if toe == STEEL:  # a cap on the tip only, so the leather shows
-        loft(form, toe, X, 0.46, [(0.05, 0.28, 0.2), (0.15, 0.288, 0.215), (0.23, 0.24, 0.16), (0.275, 0.15, 0.085, -0.02)])
+        loft(form, toe, X, .265, [(.018, .176, .152), (.105, .179, .155), (.17, .150, .105), (.19, .092, .066, -.02)])
     else:
-        loft(form, toe, X, 0.37, [(0.05, 0.288, 0.285), (0.15, 0.294, 0.3), (0.255, 0.24, 0.24, -0.01), (0.315, 0.135, 0.13, -0.03)])
+        loft(form, toe, X, .24, [(.018, .178, .18), (.11, .185, .19), (.18, .163, .145, -.01), (.215, .09, .08, -.03)])
     # The cuff is a bowl, so there is a dark opening around the leg.
-    loft(form, [trim, trim, COAL], X, -0.06, [(0.385, 0.262, 0.32), (0.515, 0.295, 0.35), (0.5, 0.24, 0.29), (0.43, 0.22, 0.27)])
+    loft(form, [trim, trim, COAL], .37, -.155, [(.29, .13, .15), (.41, .15, .16), (.40, .112, .124), (.34, .104, .12)])
 
 
 def wings(form, color):
-    for y, z, length, lift in ((-0.14, 0.17, 0.36, 0.3), (-0.13, 0.27, 0.42, 0.42), (-0.1, 0.38, 0.45, 0.52)):
+    for y, z, length, lift in ((-.10, .15, .18, .16), (-.14, .22, .21, .22), (-.15, .29, .24, .26)):
         along(form, color, [
-            (X + 0.24, y + 0.04, z, 0.03, 0.045), (X + 0.38, y - length * 0.3, z + lift * 0.35, 0.05, 0.1),
-            (X + 0.59, y - length * 0.8, z + lift, 0, 0)], 4, turn=0)
+            (X + .10, y + .02, z, .025, .04), (X + .18, y - length * .3, z + lift * .35, .036, .07),
+            (X + .30, y - length * .8, z + lift, 0, 0)], 4, turn=0)
 
 
 def fiend_boots():
     boots("Boots1.L", BROWN, STEEL, BRASS, COAL)
-    loft("Boots1.L", COAL, X, 0, [(0.29, 0.268, 0.39, 0.03), (0.345, 0.266, 0.36)])
-    box("Boots1.L", BRASS, (X + 0.258, 0.06, 0.25), (X + 0.258, 0.06, 0.38), 0.16, 0.08, up=(1, 0, 0))
+    loft("Boots1.L", COAL, X, -.07, [(.19, .14, .19), (.235, .133, .18)])
+    box("Boots1.L", BRASS, (X + .123, -.055, .185), (X + .123, -.055, .245), .095, .05, up=(1, 0, 0))
     boots("Boots2.L", COAL, COAL, VIOLET, COAL)
     wings("Boots2.L", VIOLET)
-    along("Boots2.L", VIOLET, [(X, 0.26, 0.33, 0.06, 0.05), (X, 0.52, 0.32, 0.1, 0.06), (X, 0.72, 0.13, 0, 0)], 4, turn=0)
+    along("Boots2.L", VIOLET, [(X, .12, .225, .04, .035), (X, .25, .21, .06, .04), (X, .39, .07, 0, 0)], 4, turn=0)
     boots("Boots3.L", COAL, COAL, ORANGE, ORANGE)
     wings("Boots3.L", ORANGE)
-    for x in (-0.14, 0, 0.14):
-        y = 0.6 - 1.2 * abs(x) ** 1.5
-        along("Boots3.L", ORANGE, [(X + x, y, 0.2, 0.07, 0.085), (X + x * 1.1, y + 0.21, 0.08, 0, 0)], 4, turn=0)
-    at = (0.33, 0.02, 0.12)
+    for x in (-.10, 0, .10):
+        y = .30 - .5 * abs(x)
+        along("Boots3.L", ORANGE, [(X + x, y - .045, .215, .046, .035),
+                                  (X + x, y + .095, .175, .037, .025),
+                                  (X + x * 1.1, y + .24, .085, 0, 0)], 4, turn=0)
+    at = (.37, .16, .315)
     return [BROWN, STEEL, BRASS, COAL, VIOLET, ORANGE], 2000, {f"Boots{n}.L": (None, at) for n in (1, 2, 3)}
 
 
-HEAD = (0, -0.32, 2.02)
+HEAD = (0, -.27, 2.11)
 
 # ---- Helms. The rim runs over the brows and below the horns, and the horns come out through the dome.
 # Modeled at an older, wider head, then SKULL fits them to his.
-SKULL = Matrix.Translation((0, -0.53, 2.27)) @ Matrix.Diagonal((0.6, 0.69, 0.62, 1)) @ Matrix.Translation((0, 0.44, -2.5))
-HORN = Vector((0.2, 0.52, 2.3)), Vector((0.5, 0.45, 2.44))  # the first stretch of his horn
+SKULL = Matrix.Translation((0, -.35, 2.25)) @ Matrix.Diagonal((.46, .52, .47, 1)) @ Matrix.Translation((0, .44, -2.5))
+HORN = Vector((.253, .40, 2.36)), Vector((.325, .31, 2.46))  # the first stretch of his horn
 MID = 0.44
 EDGE = [2.585, 2.655, 2.55, 2.49, 2.49, 2.49]  # lower edge of the rim, every 36 degrees from the front
 
@@ -156,40 +159,40 @@ def helm(form, shell, trim, crest):
 
 def fiend_salve():
     helm("Salve1", IRON, BRASS, 0.02)
-    gem("Salve1", GREEN, 0, 1.06, 2.71, 0.12, 0.09, 0.17)
+    gem("Salve1", GREEN, 0, 1.06, 2.71, .18, .11, .19)
     helm("Salve2", COAL, VIOLET, 0)
-    gem("Salve2", GREEN, 0, 1.06, 2.72, 0.165, 0.12, 0.23)
+    gem("Salve2", GREEN, 0, 1.06, 2.72, .22, .13, .25)
     for d, z, h in ((0.82, 2.96, 0.24), (0.6, 3.04, 0.3), (0.36, 3.05, 0.3), (0.12, 2.98, 0.24)):
         along("Salve2", GREEN, [(0, d, z - 0.03, 0.05, 0.06), (0, d - 0.02, z + h * 0.4, 0.075, 0.085), (0, d - 0.09, z + h, 0, 0)], 4, up=(0, 1, 0), turn=0)
     # Cheek guards: a dark plate on a violet one, narrow at the jaw.
     for color, out, slim, low in ((VIOLET, 0, 0, 0), (COAL, 0.022, 0.05, 0.06)):
         along("Salve2", color, [
-            (0.67 + out, 0.63, 2.6, 0.22 - slim, 0.045), (0.625 + out, 0.69, 2.28, 0.2 - slim, 0.045),
-            (0.565 + out, 0.78, 2.04 + low, 0.1 - slim, 0.035)], 4, up=(1, 0.3, 0))
+            (.82 + out, .63, 2.6, .18 - slim, .045), (.83 + out, .58, 2.28, .15 - slim, .045),
+            (.74 + out, .66, 2.04 + low, .10 - slim, .035)], 4, up=(1, .3, 0))
     for part in bpy.data.objects:
         part.data.transform(SKULL)
     # Collar where the horn comes out.
     for form, trim in (("Salve1", BRASS), ("Salve2", VIOLET)):
         ends = [HORN[0].lerp(HORN[1], k) for k in (0.55, 0.85)]
-        along(form, trim, [(*ends[0], 0.19, 0.19), (*ends[1], 0.175, 0.175)], 8, up=(0, 1, 0))
+        along(form, trim, [(*ends[0], .17, .145), (*ends[1], .163, .135)], 8, up=(0, 1, 0))
     return [IRON, BRASS, GREEN, COAL, VIOLET], 1300, {f"Salve{n}": (None, HEAD) for n in (1, 2)}
 
 
 # ---- Ring of Sight: around the upright part of his left horn, with the eye to the front
 def fiend_ring():
-    base, tip = Vector((0.685, 0.365, 2.6)), Vector((0.71, 0.35, 2.9))
+    base, tip = Vector((.48, -.035, 2.65)), Vector((.535, -.265, 2.75))
     way = (tip - base).normalized()
     mid = base + (tip - base) * 0.6
     side = way.cross(Vector((0, 1, 0))).normalized()
     front = side.cross(way)
     front = front if front.y > 0 else -front
     n, rows = 10, []
-    for r, h in ((0.105, -0.045), (0.18, -0.07), (0.225, 0), (0.18, 0.07), (0.105, 0.045)):
+    for r, h in ((.079, -.033), (.143, -.045), (.175, 0), (.143, .045), (.079, .033)):
         rows.append([mid + (side * cos(a) + front * sin(a)) * r + way * h for a in (j * 2 * pi / n for j in range(n))])
     # The last row lies on the first, and the pipeline merges them.
     solid("Ring1", rows + rows[:1], GOLD, caps=False)
-    eye = mid + front * 0.25 + way * 0.02
-    k = 0.165
+    eye = mid + front * .18 + way * .02
+    k = .135
     out = lambda r, f: [eye + (side * cos(a) + way * sin(a)) * r * k + front * f * k for a in ((j + 0.5) * 2 * pi / 8 for j in range(8))]
     solid("Ring1", [out(0.6, -0.8), out(1.12, -0.3), out(1.12, 0.02), out(0.93, 0.12), out(0.86, 0.5), out(0.5, 0.88)],
           [GOLD, GOLD, GOLD, BONE])
@@ -204,4 +207,8 @@ def fiend_ring():
 slug = sys.argv[-1]
 start()
 palette, limit, nodes = {"fiend-boots": fiend_boots, "fiend-salve": fiend_salve, "fiend-ring": fiend_ring}[slug]()
-finish(slug, palette, max_triangles=limit, ground=False, nodes=nodes)
+drop = Matrix.Translation((0, 0, -DROP))
+for part in bpy.data.objects:
+    part.data.transform(drop)
+finish(slug, palette, max_triangles=limit, ground=False,
+       nodes={name: (parent, drop @ Vector(at)) for name, (parent, at) in nodes.items()})

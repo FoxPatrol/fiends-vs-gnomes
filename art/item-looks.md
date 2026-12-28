@@ -22,7 +22,7 @@ What every Fiend item and every upgrade looks like, so a player can read an enem
 
 ![The Fiend wearing each item](refresh/fiend-gear.png)
 
-**With no items he is bare:** no hammer, no claw sheaths, no shoulder plates, no bracers, no boots. He keeps his horns, belt, loincloth, back spikes and tail. An armour or cloak covers the spikes, and a cloak covers the tail too. Since 2026-12-28 his body is the Demon (`art/imp-demon`); the pictures here still show the older one.
+**With no items he is bare:** no hammer, no claw sheaths, no shoulder plates, no bracers, no boots. He keeps his horns, belt, loincloth, back spikes and tail. An armour or cloak covers the spikes, and a cloak covers the tail too. Since 2026-12-28 his body is Nightstalker (`art/nightstalker`). The picture above still shows an older one; [this sheet](fiend/gear.png) shows the items on him now.
 
 | Item | What it gives | On the Fiend | How many show |
 |---|---|---|---|

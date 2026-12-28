@@ -10,7 +10,7 @@ What to build so that items and levels show in the game. The looks are in [item-
 - **The Fiend loses his hammer** (user, 2026-12-27). He fights with his claws, which matches his claw sounds and the Silent Claws ability.
 - **Heart is layered warrior shoulder armour,** with no heart symbol.
 - **Each Mole level has its own helmet.**
-- **The Hound (called Imp until 2026-12-27) is one of three dogs, at random** (user, 2026-12-27): `hellhound`, `mastiff` or `two-heads`. At most three play in a match, all different. **He wears War Claws:** metal over his claws and finned bracers. The Demon (`art/imp-demon`) is the Fiend's body since 2026-12-28. See [item-looks.md](item-looks.md).
+- **The Hound (called Imp until 2026-12-27) is one of three dogs, at random** (user, 2026-12-27): `hellhound`, `mastiff` or `two-heads`. At most three play in a match, all different. **He wears War Claws:** metal over his claws and finned bracers. The Demon (`art/imp-demon`) was the Fiend's body for a while on 2026-12-28, until Nightstalker (`art/nightstalker`) replaced it. See [item-looks.md](item-looks.md).
 
 ## Still open
 

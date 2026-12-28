@@ -1,7 +1,7 @@
 """Armour (3 forms), Heart shoulder armour (2 forms) and Cloak of Immunity for the Fiend, in his rest pose.
 
 Run with the slug after `--`: fiend-armour, fiend-heart or fiend-cloak.
-Fitted to the torso and upper arm in tools/build_imp_demon.py. TORSO is its rings with room for the chest and the back.
+Fitted to the torso and upper arm in tools/build_nightstalker.py. TORSO is its rings with room for the chest and the back.
 """
 
 import sys
@@ -17,11 +17,12 @@ TAN, BROWN, GOLD = "#e8ba6c", "#7d4632", "#eeb04a"
 BLACK, VIOLET, FIRE = "#2b2836", "#a65cff", "#ff8426"
 STEEL, IRON, LIGHT = "#94a6b2", "#4b5f74", "#cdd8d4"
 PLUM, LINING = "#64203c", "#96365a"
-SPINE, SHOULDER = (0, 0, 1.02), (0.62, -0.09, 1.8)
+DROP = .00849
+SPINE, SHOULDER = (0, 0, 1.37), (.395, -.13, 1.925)
 
 # height, half width, half depth, shift to the back
-TORSO = [(1.08, 0.32, 0.25, 0), (1.25, 0.42, 0.3, -0.05), (1.37, 0.51, 0.35, -0.09), (1.57, 0.65, 0.42, -0.11),
-         (1.77, 0.7, 0.4, -0.12), (1.97, 0.53, 0.34, -0.1), (2.09, 0.28, 0.23, -0.12)]
+TORSO = [(1.29, .18, .16, 0), (1.43, .19, .19, -.015), (1.57, .28, .23, -.045),
+         (1.72, .40, .26, -.09), (1.88, .48, .28, -.13), (2.01, .42, .20, -.13), (2.08, .20, .14, -.15)]
 
 
 def solid(name, owner, rings, colors):
@@ -67,15 +68,15 @@ def between(table, z):
 
 # ---- Armour. Columns c lie every 30 degrees like the torso's: 0 is 15 degrees from the front, -0.5 the front middle, 5.5 the back middle.
 ROWS = [1.33, 1.55, 1.76, 2.0, 2.2, 2.32]
-LEVEL = [1.08, 1.3, 1.55, 1.78, 1.95, 2.04]  # where each row lies on the body
-CHEST = {1.55: 0.3, 1.76: 0.5, 2.0: 0.35}  # how much each row makes room for the chest
+LEVEL = [1.43, 1.57, 1.72, 1.88, 2.01, 2.08]  # where each row lies on the body
+CHEST = {1.55: .12, 1.76: .22, 2.0: .26}  # room for the raised chest facets
 
 
 def corner(c, z):
     level = LEVEL[ROWS.index(z)]
     w, t, back = between(TORSO, level)
     a = radians(15 + 30 * c)
-    p = Vector((sin(a) * (w + 0.05), back - cos(a) * (t + 0.05), level))
+    p = Vector((sin(a) * (w + .045), back - cos(a) * (t + .045), level))
     room = {0: (0, -0.1), 1: (0.15, -0.14), 10: (-0.15, -0.14), 11: (0, -0.1)}.get(c % 12, (0, 0))
     return p + Vector((*room, 0)) * CHEST.get(z, 0)
 
@@ -132,7 +133,7 @@ def plate(owner, trim, spike, embers=False):
 
 # ---- Heart: rings of the plates, from the arm up. Centre x, height, half width, half depth, tilt outward.
 # Modeled around (1.1, 0, 2.03), then FIT puts it on his shoulder.
-FIT = Matrix.Translation((0.74, -0.09, 1.86)) @ Matrix.Scale(0.75, 4) @ Matrix.Translation((-1.1, 0, -2.03))
+FIT = Matrix.Translation((.52, -.115, 1.91)) @ Matrix.Diagonal((.46, .40, .50, 1)) @ Matrix.Translation((-1.1, 0, -2.03))
 
 
 def shoulder(owner, metal, low, trim, spike):
@@ -184,9 +185,9 @@ def cloak(owner):
     # height, half width, depth of the folds
     n = 12
     hem = [0.1, -0.06, 0.12, 0.0, 0.2, 0.02, -0.08, 0.13, 0.03, 0.26, 0.02, -0.05, 0.12]
-    rows = [(1.99, 0.38, 0), (1.88, 0.43, 0.01), (1.7, 0.49, 0.025), (1.3, 0.6, 0.05), (0.9, 0.71, 0.07), (0.56, 0.8, 0.085), (0.42, 0.83, 0.09)]
+    rows = [(2.01, .29, 0), (1.88, .38, .01), (1.72, .42, .025), (1.40, .48, .05), (.98, .55, .07), (.68, .59, .085), (.51, .62, .09)]
     deep = [1, 0.6, 1.3, 1, 0.5, 1.2, 1.4, 0.7, 1, 1.4, 0.6, 1.2, 1]
-    hang = {1.7: 0.46, 1.3: 0.52, 0.9: 0.61, 0.56: 0.7, 0.42: 0.73}
+    hang = {1.72: .38, 1.40: .49, .98: .66, .68: .76, .51: .79}
     inner, outer = [], []
     for k, (z, wide, fold) in enumerate(rows):
         a, b = [], []
@@ -231,13 +232,21 @@ def cloak(owner):
     uneven(solid("Patch", owner, [[on(j, s) + lift for j in js] + [on(j, s) - lift for j in reversed(js)] for s, js in ((0.35, (2.5, 3, 4, 4.6)), (0.95, (2.6, 3, 4, 4.4)))], LINING))
     # Rolled collar from clasp to clasp.
     roll = []
-    for x in (-0.4, -0.26, -0.13, 0.13, 0.26, 0.4):
-        at = Vector((x, back(x, 1.98) + 0.05, 1.98))
+    for x in (-.30, -.20, -.10, .10, .20, .30):
+        at = Vector((x, back(x, 2.01) + .05, 2.01))
         out = Vector((x * 0.7, 0.5, 0)).normalized()
         roll.append([at + out * cos(a) * 0.085 + Vector((0, 0, sin(a) * 0.065)) for a in (j * pi / 3 for j in range(6))])
     solid("Collar", owner, roll, LINING)
-    p = Vector((0.41, back(0.41, 1.98) + 0.03, 1.98))
-    shard("Clasp", owner, GOLD, p - Vector((0.05, 0.05, 0.02)), p + Vector((0.1, 0.11, 0.1)), 0.12, n=6, belly=0.55)
+    p = Vector((.30, back(.30, 2.01) + .03, 2.01))
+    shard("Clasp", owner, GOLD, p - Vector((.04, .04, .02)), p + Vector((.07, .08, .08)), .09, n=6, belly=.55)
+
+
+def export(slug, palette, limit, origins):
+    drop = Matrix.Translation((0, 0, -DROP))
+    for part in bpy.data.objects:
+        part.data.transform(drop)
+    finish(slug, palette, max_triangles=limit, ground=False,
+           nodes={name: (None, drop @ Vector(at)) for name, at in origins.items()})
 
 
 SLUG = sys.argv[sys.argv.index("--") + 1]
@@ -246,17 +255,15 @@ if SLUG == "fiend-armour":
     vest("Armour1")
     plate("Armour2", VIOLET, 0.85)
     plate("Armour3", FIRE, 1.05, True)
-    finish(SLUG, [TAN, BROWN, GOLD, BLACK, VIOLET, FIRE], max_triangles=2000, ground=False,
-           nodes={f"Armour{i}": (None, SPINE) for i in (1, 2, 3)})
+    export(SLUG, [TAN, BROWN, GOLD, BLACK, VIOLET, FIRE], 2000, {f"Armour{i}": SPINE for i in (1, 2, 3)})
 elif SLUG == "fiend-heart":
     shoulder("Heart1.L", STEEL, IRON, GOLD, LIGHT)
     shoulder("Heart2.L", BLACK, BLACK, VIOLET, VIOLET)
     for part in bpy.data.objects:
         part.data.transform(FIT)
-    finish(SLUG, [STEEL, IRON, GOLD, LIGHT, BLACK, VIOLET], max_triangles=1300, ground=False,
-           nodes={f"Heart{i}.L": (None, SHOULDER) for i in (1, 2)})
+    export(SLUG, [STEEL, IRON, GOLD, LIGHT, BLACK, VIOLET], 1300, {f"Heart{i}.L": SHOULDER for i in (1, 2)})
 elif SLUG == "fiend-cloak":
     cloak("Cloak1")
-    finish(SLUG, [PLUM, LINING, GOLD], max_triangles=600, ground=False, nodes={"Cloak1": (None, SPINE)})
+    export(SLUG, [PLUM, LINING, GOLD], 600, {"Cloak1": SPINE})
 else:
     raise SystemExit(f"Error: unknown slug {SLUG}")
