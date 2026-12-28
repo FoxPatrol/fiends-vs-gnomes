@@ -132,7 +132,7 @@ line('Bracers', [20, 40, 80, 100, 150, 200, 300, 400], '% attack speed')
 line('Helmet', [6, 12, 24, 48, 96, 192, 384, 768, 3840, 7680, 20480], ' HP/s')
 line(
   'Boots',
-  Array.from({ length: 14 }, (_, i) => (i + 10) / 10),
+  Array.from({ length: 14 }, (_, i) => Math.round((i + 10) * 1.4) / 10),
   ' speed',
   1,
 )

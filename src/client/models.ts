@@ -6,6 +6,7 @@ import { buildings, carts, swords } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
 import { HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, RECOIL_LIFTS, RECOIL_TIMES, SHAFT_LIFT } from './consts.ts'
 import { equip, wear } from './gear.ts'
+import { turn, turnEase } from './turn.ts'
 
 export type Place = { x: number; y: number; z: number; turn: number }
 type Actor = {
@@ -166,8 +167,7 @@ export class Models {
     } else if (buildings[a.kind]) {
       // Other buildings stay still.
     } else {
-      if (a.facing) root.rotation.y = Math.atan2(a.facing.x, a.facing.y)
-      else if (turnTo) root.rotation.y = Math.atan2(turnTo.x, turnTo.y)
+      if (a.facing) turnTo = a.facing
       let clip = a.repairing && actor.clips.has('Build') ? 'Build' : walking ? (actor.clips.has('Walk') ? 'Walk' : 'Glide') : 'Idle'
       if (a.cast && a.cast.end > s.t) {
         const castClip = [...actor.clips.keys()].find((key) => /cast|spell|channel/i.test(key))
@@ -188,9 +188,10 @@ export class Models {
         )
         if (seam) {
           clip = 'Mine'
-          root.rotation.y = Math.atan2(seam[0], seam[1])
+          turnTo = { x: seam[0], y: seam[1] }
         }
       }
+      turn(root, turnTo, old ? turnEase(dt * s.speed) : 1)
       if (a.kind === 'Cart') {
         // One Roll loop is one turn of a wheel with radius 0.21.
         clip = jumping ? 'Jump' : walking ? 'Roll' : 'Idle'

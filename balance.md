@@ -206,20 +206,20 @@ The top Pauldron (32 crystal) instead gives +471,000 health and the same again a
 
 | Boots | Price | Speed | Extra spell immunity | Sight | Scan (radius, cooldown) |
 |---|---|---|---|---|---|
-| 1 | 200 g | +1.0 | 0 s | | |
-| 2 | 400 g | +1.1 | 0.5 s | | |
-| 3 | 800 g | +1.2 | 1 s | | |
-| 4 | 1,600 g | +1.3 | 1.5 s | | |
-| 5 | 3,200 g | +1.4 | 2 s | | |
-| 6 | 6,400 g | +1.5 | 2.5 s | | |
-| 7 | 12,800 g | +1.6 | 3 s | | |
-| 8 | 1 crystal | +1.7 | 3.5 s | +3.5 | 13, 30 |
-| 9 | 2 crystal | +1.8 | 4 s | +7 | 14, 30 |
-| 10 | 8 crystal | +1.9 | 4.5 s | +7 | 15, 30 |
-| 11 | 32 crystal | +2.0 | 5 s | +7 | 16, 30 |
-| 12 | 128 crystal | +2.1 | 5.5 s | +7 | 19, 25 |
-| 13 | 256 crystal | +2.2 | 6 s | +7 | 22, 20 |
-| 14 | 512 crystal | +2.3 | 6.5 s | +7 | 25, 15 |
+| 1 | 200 g | +1.4 | 0 s | | |
+| 2 | 400 g | +1.5 | 0.5 s | | |
+| 3 | 800 g | +1.7 | 1 s | | |
+| 4 | 1,600 g | +1.8 | 1.5 s | | |
+| 5 | 3,200 g | +2.0 | 2 s | | |
+| 6 | 6,400 g | +2.1 | 2.5 s | | |
+| 7 | 12,800 g | +2.2 | 3 s | | |
+| 8 | 1 crystal | +2.4 | 3.5 s | +3.5 | 13, 30 |
+| 9 | 2 crystal | +2.5 | 4 s | +7 | 14, 30 |
+| 10 | 8 crystal | +2.7 | 4.5 s | +7 | 15, 30 |
+| 11 | 32 crystal | +2.8 | 5 s | +7 | 16, 30 |
+| 12 | 128 crystal | +2.9 | 5.5 s | +7 | 19, 25 |
+| 13 | 256 crystal | +3.1 | 6 s | +7 | 22, 20 |
+| 14 | 512 crystal | +3.2 | 6.5 s | +7 | 25, 15 |
 
 Scans last 12 s. Trinkets: Ring of Sight 200 g (+7 sight), Cloak of Immunity 200 g (+3 s spell immunity).
 

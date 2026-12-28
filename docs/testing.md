@@ -51,7 +51,8 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 | `test/rooms.test.ts` | 8 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, host migration, expiry, rematch, public guests |
 | `test/terrain.test.ts` | 3 | Client terrain: ramps, and the placement preview agreeing with the server, also right after a building is destroyed |
 | `test/models.test.ts` | 10 | Listed unit and building GLBs load, animate and are removed. Every level has a model file and shows its own mark, and a form change keeps the level pulse. Tower recoil, Shaft lift, and each Hound look with his items |
-| `test/fiend.test.ts` | 7 | Fiend rig: walk, swing at a gate, pause, return to idle. Worn items and the spikes and tail they cover, last seen items, stealth fade, which hand swings, cast length and restart |
+| `test/fiend.test.ts` | 8 | Fiend rig: walk, walk rate at his speed, swing at a gate, pause, return to idle. Worn items and the spikes and tail they cover, last seen items, stealth fade, which hand swings, cast length and restart |
+| `test/turn.test.ts` | 2 | Body turns: gradual, finished without a new direction, the short way round, still while paused |
 
 The total is 59 tests, all passing on 2026-12-27.
 
@@ -119,7 +120,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 | Path / symbol | Role |
 |---|---|
-| `test/*.test.ts` | The seven unit test files above |
+| `test/*.test.ts` | The eight unit test files above |
 | `tools/match.ts` | One traced bot match, printed every 20 game seconds |
 | `tools/browser.mjs`, `tools/roles.mjs` | Solo and role browser flows |
 | `tools/multi.mjs`, `tools/duel.mjs` | Multiplayer lobby and two-human duel |

@@ -6,6 +6,7 @@ covers:
   - src/client/models.ts
   - src/client/fiend.ts
   - src/client/gear.ts
+  - src/client/turn.ts
   - src/client/terrain.ts
 ---
 
@@ -53,8 +54,8 @@ The browser draws each match from the latest snapshot the server sends. `Board` 
 
 | Feedback | Snapshot field | Where it is drawn |
 |---|---|---|
-| Facing | `Entity.facing`, else last move direction, else shot direction | `Models.update` and `Fiend.update`. Idle keeps the last facing. |
-| Walking | Position change over 0.006 tiles with `Snapshot.speed > 0`; Walk holds for 0.14 s | `Models.update`, `Fiend.update` |
+| Facing | `Entity.facing`, else last move direction, else shot direction | `Models.update` and `Fiend.update`. `turn.ts::turn` eases the body there the short way round, at `TURN_RATE` in game time. A unit just come into view snaps. Idle finishes the last turn and keeps it. |
+| Walking | Position change over 0.006 tiles with `Snapshot.speed > 0`; Walk holds for 0.14 s. The Fiend's clip rate is `Entity.moveSpeed / FIEND_STRIDE` | `Models.update`, `Fiend.update` |
 | Attacking | `Snapshot.shots` (`fiend` flag for the Fiend, unit centre as origin for others) | `Hit` or `Fire` clip. The Fiend uses `HitRight` with one Claw and switches hands otherwise. A Tower has no clip: code moves its crystal (`RECOIL`), 2.1x faster at level 13. |
 | Repairing | `Entity.repairing` | `Build` clip |
 | Casting | `Entity.cast` | Any clip named like cast, spell or channel. `Cast` is stretched to last exactly as long as the cast. |

@@ -22,10 +22,12 @@ export const LEVELS_PER_MODEL: Record<string, number> = { Wall: LEVELS_PER_FORM,
 // The Fiend's gear files, one per body part group.
 export const FIEND_GEAR = ['claws', 'boots', 'heart', 'armour', 'cloak', 'salve', 'ring']
 export const FIEND_SCALE = 0.9
-// Playback rate of his Walk clip. Its stride covers 2.4 tiles, so this keeps his feet planted at about 5.25 tiles per second.
-export const FIEND_WALK_RATE = 2.2
+// Tiles one loop of his one-second Walk clip covers. His speed divided by this keeps his feet planted.
+export const FIEND_STRIDE = 2.4
 // Tiles his health bar sits above him on screen, clear of his helm when he faces away.
 export const FIEND_BAR_LIFT = 1.9
+// How fast bodies turn, per second. At 8 a turn is about 90% done after 0.3 s.
+export const TURN_RATE = 8
 // A size 4 shaft is drawn at true size, so its bucket lifts this many times the authored distance.
 export const SHAFT_LIFT = 2.5
 // The tower's crystal after a shot: seconds, and tiles from rest at each.

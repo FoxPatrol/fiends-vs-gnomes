@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
-import type { Item } from '../shared/balance.ts'
+import { fiendSpeed, type Item } from '../shared/balance.ts'
 import type { Entity, Point, Snapshot } from '../shared/model.ts'
-import { FIEND_GEAR, FIEND_SCALE, FIEND_WALK_RATE } from './consts.ts'
+import { FIEND_GEAR, FIEND_SCALE, FIEND_STRIDE } from './consts.ts'
 import { equip, wear } from './gear.ts'
+import { turn, turnEase } from './turn.ts'
 
 export class Fiend {
   readonly model: T.Group
@@ -35,7 +36,7 @@ export class Fiend {
       return this.mixer.clipAction(animation)
     }
     this.idle = clip('Idle')
-    this.walk = clip('Walk').setEffectiveTimeScale(FIEND_WALK_RATE)
+    this.walk = clip('Walk')
     this.hit = clip('Hit').setLoop(T.LoopOnce, 1)
     this.hit.clampWhenFinished = true
     this.hit.timeScale = 1.55
@@ -74,7 +75,7 @@ export class Fiend {
       this.swings = 0
       this.castAt = -1
       this.strike = this.hit
-      model.rotation.y = 0
+      model.rotation.y = model.userData.yaw = 0
     }
     if (items) {
       this.items = items
@@ -95,7 +96,6 @@ export class Fiend {
     const swing = s.shots.findLast((shot) => shot.fiend && shot.t > this.lastHit)
     if (swing) {
       this.lastHit = swing.t
-      model.rotation.y = Math.atan2(swing.b.x - swing.a.x, swing.b.y - swing.a.y)
       // One Claw is worn on the right hand only, so every swing uses that hand.
       const claws = this.items.filter((item) => item.name === 'Claw').length
       this.strike = claws === 1 || this.swings++ % 2 ? this.hitRight : this.hit
@@ -104,10 +104,10 @@ export class Fiend {
     const striking = swing || (this.current === this.strike && this.strike.isRunning())
     const moving = !reset && Math.hypot(dx, dz) > 0.006 && !!s.speed
     if (moving) this.movingUntil = s.t + 0.14
-    if (entity?.facing) model.rotation.y = Math.atan2(entity.facing.x, entity.facing.y)
-    else if (moving) {
-      model.rotation.y = Math.atan2(dx, dz)
-    }
+    let turnTo: Point | undefined
+    if (swing) turnTo = { x: swing.b.x - swing.a.x, y: swing.b.y - swing.a.y }
+    if (moving) turnTo = { x: dx, y: dz }
+    turn(model, entity?.facing ?? turnTo, reset ? 1 : turnEase(dt * s.speed))
     const cast = entity?.cast && entity.cast.end > s.t ? entity.cast : undefined
     if (cast) {
       // A second cast right after the first has no other clip in between to restart it.
@@ -116,6 +116,7 @@ export class Fiend {
       // The cast clip plays out over the whole cast.
       this.cast.setEffectiveTimeScale(this.cast.getClip().duration / (cast.end - cast.start))
     }
+    this.walk.setEffectiveTimeScale((entity?.moveSpeed ?? fiendSpeed.base) / FIEND_STRIDE)
     const action = striking ? this.strike : cast ? this.cast : s.t < this.movingUntil ? this.walk : this.idle
     if (action !== this.current) {
       this.current?.fadeOut(0.07)

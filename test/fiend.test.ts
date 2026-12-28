@@ -185,6 +185,24 @@ test('A cast clip is stretched over the whole cast, so the pose at half the cast
   assert.ok(short.angleTo(long) < POSE_TOLERANCE)
 })
 
+test('The walk clip plays in step with his speed', async () => {
+  const actor = await build()
+  const thigh = actor.model.getObjectByName('ThighL')!
+  // Thigh pose after the same distance walked at this speed.
+  const pose = (speed: number, frames: number) => {
+    actor.model.visible = false
+    for (let i = 0; i <= frames; i++) {
+      const at = { x: pos.x + (i * speed) / hz, y: pos.y }
+      actor.update({ ...view, t: view.t + i * FRAME }, at, 0, FRAME, { ...sample.fiend.unit, moveSpeed: speed }, undefined)
+    }
+    return thigh.quaternion.clone()
+  }
+  const slow = pose(5, 20)
+  assert.ok(slow.angleTo(pose(10, 10)) < POSE_TOLERANCE)
+  assert.ok(slow.angleTo(pose(5, 10)) > POSE_TOLERANCE)
+  actor.dispose()
+})
+
 test('A cast right after another starts the clip again', async () => {
   const actor = await build()
   const shoulder = actor.model.getObjectByName('ShoulderL')!
