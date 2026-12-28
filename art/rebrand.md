@@ -82,7 +82,7 @@ Do this last, in one change, when the models above are approved.
 1. New models are built under their new names from the start: `tools/build_gnome.py`, `art/gnome/`, `src/client/models/gnome.glb`, and the same for `mole`.
 2. Rename the kept and changed ones: `ravager` to `fiend`, `shade` to `spirit`, `hearth` to `mint`, `depot` to `burrow`, `den-pillar` to `pit-pillar`. Each has a builder, a preview script, an `art/` folder and a model.
 3. Update the output paths and titles inside those scripts, then rerun them. Do not edit exported models by hand. Preview sheets still say "Thornhold", so rerunning also fixes their titles.
-4. Update `tools/drafts.mjs`, `tools/blender_mcp.py`, [README.md](README.md), [BLENDER.md](BLENDER.md), [index.html](index.html), the `BUILD.md` briefs and [maps-and-art.md](../docs/maps-and-art.md).
+4. Update `tools/drafts.mjs`, `tools/blender_mcp.py`, [README.md](README.md), [BLENDER.md](BLENDER.md), [index.html](index.html), the `BUILD.md` briefs and [art.md](../docs/art.md).
 5. Remove the old-name mapping from the client, and delete the unused `warden` and `mote` files.
 
 When a new model lands before this step, point its entry in the mapping at the new file.

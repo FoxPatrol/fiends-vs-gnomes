@@ -72,7 +72,7 @@ Never force-push, `reset --hard`, rewrite published history or skip hooks (`--no
 - **Bots play by the same rules as people.** They act through commands and get no extra information, costs or cooldowns.
 - **Node runs the server's TypeScript directly.** Import with the `.ts` extension, and use no enums, namespaces or constructor parameter properties, because type stripping can't handle them.
 - **The Docker image holds only what `.dockerignore` and `Dockerfile` list.** Runtime code there is `src/shared`, `src/sim`, `src/server`, `maps` and `tools/friends.ts`, so the server must not import from `src/client/`. Add any new runtime path to both files.
-- **Generated files change through their generator.** Maps come from `tools/make_maps.py`, models from `tools/build_<name>.py`. See `docs/maps-and-art.md`. For a 3D asset, follow `art/BLENDER.md`, and ask the user for an image if they gave none.
+- **Generated files change through their generator.** Maps come from `tools/make_maps.py`, models from `tools/build_<name>.py`. See `docs/maps.md` and `docs/art.md`. For a 3D asset, follow `art/BLENDER.md`, and ask the user for an image if they gave none.
 - **Ask before adding any package.** Runtime dependencies are `three` and `ws` only.
 
 ## Gameplay feedback and animations

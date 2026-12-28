@@ -3,6 +3,15 @@ title: Rendering
 summary: "How the 3D board draws snapshots: models, animation, terrain, fog, effects and placement previews"
 covers:
   - src/client/board.ts
+  - src/client/paint.ts
+  - src/client/shapes.ts
+  - src/client/scenery.ts
+  - src/client/fog.ts
+  - src/client/aim.ts
+  - src/client/status.ts
+  - src/client/shots.ts
+  - src/client/numbers.ts
+  - src/client/minimap.ts
   - src/client/models.ts
   - src/client/fiend.ts
   - src/client/gear.ts
@@ -16,7 +25,7 @@ covers:
 
 ## Purpose
 
-The browser draws each match from the latest snapshot the server sends. `Board` in `board.ts` owns the Three.js scene and a 2D overlay canvas on top of it. `models.ts` loads the Blender GLB models and animates them for every unit and building except the Fiend. `fiend.ts` handles the Fiend on its own. `terrain.ts` builds the height field, the ramp geometry and the placement grid. The client only draws. It never decides results, and it never draws units the server did not send. See [simulation.md](simulation.md) for how snapshots are made.
+The browser draws each match from the latest snapshot the server sends. `Board` in `board.ts` owns the Three.js scene, the camera and picking. What is painted on the 2D overlay canvas above it has one file per job (see [Key files](#key-files)). `models.ts` loads the Blender GLB models and animates them for every unit and building except the Fiend. `fiend.ts` handles the Fiend on its own. `terrain.ts` builds the height field, the ramp geometry and the placement grid. The client only draws. It never decides results, and it never draws units the server did not send. See [simulation.md](simulation.md) for how snapshots are made.
 
 ## How it works
 
@@ -73,7 +82,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 - Each unit has a health bar and a label. Labels show countdowns, `Stunned`, `Hexed`, `Haste`, `Warded`, `Surge`, stealth names, `Removing` and `Upgrading`. The Gnome's cap and Spirit's hat use the seat color from `GNOME_COLORS` on their `Team` material. The living Gnome's label also uses that color. The health bar keeps its own color.
 - Timed effects get a bar for each key in the `bars` list: stun, hidden, ward, surge, hex, haste, cast, build and ready. A bar shrinks from its start time to its end time and shows the seconds left. The start is `stealthStart` when the sim sets it. Otherwise it is a fixed guess (for example `stun - 4`), see Gotchas.
 - A Mint with `incomePenalty` shows a `-N% income` line under its bar.
-- `damageText` draws building damage from `Snapshot.hits`, stacked upward. It also draws `Snapshot.events` with kinds `damage`, `heal`, `buy`, `sell` and `bounty`. Both last 1.8 s. Their age uses the wall clock (`performance.now()`), so they keep moving while the game is paused.
+- `Numbers.draw` draws building damage from `Snapshot.hits`, stacked upward. It also draws `Snapshot.events` with kinds `damage`, `heal`, `buy`, `sell` and `bounty`. Both last 1.8 s. Their age uses the wall clock (`performance.now()`), so they keep moving while the game is paused.
 
 ### Spells, projectiles and previews
 
@@ -95,7 +104,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 - `under` tests a screen box around each unit and returns every hit, the footprint furthest toward the camera first. Which one a click selects is in [client-ui.md](client-ui.md). The box top uses `models.top(id)`, the model's height in tiles, with a minimum per kind.
 - `point` returns the ground point under a screen position.
-- Zoom changes multiplicatively on the wheel. `main.ts` clamps it from 10 to 65, and it starts between 21 and 34, based on window width.
+- Zoom changes multiplicatively on the wheel. `input.ts` clamps it from 10 to 65, and it starts between 21 and 34, based on window width.
 
 ### Placement preview
 
@@ -115,12 +124,12 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 | To show | Snapshot field | Rendering place |
 |---|---|---|
 | A new unit animation | `Entity` state field, or a new `Snapshot` field (filter it in `Game.view`) | `Models.update` clip choice, or `Fiend.update` for the Fiend |
-| A new timed effect | `Entity` timer field | `bars` list and label in `Board.draw`; tint slot in `Models.paint` |
-| A new spell cue | `Entity.cast` or `Snapshot.shots` (`spell`, `speed`) | Cast block and shot loop in `Board.draw`, and `impactFxs` |
-| Combat or trade text | `Snapshot.hits` or `Snapshot.events` (`kind`) | `Board.impacts` and `Board.damageText` |
+| A new timed effect | `Entity` timer field | `bars` list and label in `drawUnits` (`status.ts`); tint slot in `Models.paint` |
+| A new spell cue | `Entity.cast` or `Snapshot.shots` (`spell`, `speed`) | The cast block in `drawUnits`, and `drawShots` (`shots.ts`) |
+| Combat or trade text | `Snapshot.hits` or `Snapshot.events` (`kind`) | `Numbers` (`numbers.ts`) |
 | Build or upgrade progress | `Entity.ready` or `Entity.finish` | `Models.update` squash or pulse, and the `build` and `ready` bars |
-| A new placement rule | Same as the simulation's rule | `fitsBuilding` and `buildGrid` in `terrain.ts`, and the reach in `Board.draw` |
-| New fog behaviour | `Snapshot.sight` | Fog section of `Board.draw` |
+| A new placement rule | Same as the simulation's rule | `fitsBuilding` and `buildGrid` in `terrain.ts`, and the reach in `drawAim` (`aim.ts`) |
+| New fog behaviour | `Snapshot.sight` | `drawFog` (`fog.ts`) |
 
 ## Key files
 
@@ -128,8 +137,15 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 |---|---|
 | `src/client/board.ts::Board` | Owns the scene, overlay, state and frame loop |
 | `src/client/board.ts::Board.draw` | Per-frame order: positions, camera, 3D, overlay |
-| `src/client/board.ts::Board.impacts` | Queues floating numbers from each snapshot |
-| `src/client/board.ts::Batch`, `parts` | Primitive fallback shapes, instanced by shape |
+| `src/client/scenery.ts::buildLand` | Floor and minimap pictures, terrain mesh, static scenery |
+| `src/client/fog.ts::drawFog` | Darkness over what the player's side can't see |
+| `src/client/aim.ts::drawAim` | Previews: jump, aimed spell, build grid |
+| `src/client/status.ts::drawUnits` | Selection rings, health bars, labels, timed bars, casts |
+| `src/client/shots.ts::drawShots` | Projectiles, Snare ground and impact rings |
+| `src/client/numbers.ts::Numbers` | Floating damage, healing and trade text |
+| `src/client/minimap.ts::drawMinimap` | The minimap |
+| `src/client/paint.ts::Paint` | Shared overlay strokes: ring, area, text, outline, box. Also the colors and the camera tilt |
+| `src/client/shapes.ts::Batch`, `parts` | Primitive fallback shapes, instanced by shape |
 | `src/client/models.ts::Models` | GLB loading, per-unit clones, animation, paint, fade, scenery |
 | `src/client/fiend.ts::Fiend` | Single Fiend model with its own clips and stealth fade |
 | `src/client/fiend.ts::loadFiend` | Loads `fiend.glb` and the `fiend-*.glb` gear files outside `Models` |
@@ -148,45 +164,25 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 Suspected bugs (found by reading the code, not reproduced):
 
-- **Fiend click box is too short.** `under` uses `models.top(id)`, which returns 0 for the Fiend because `Models` never holds it. The overhead bar uses a fixed 1.42 for the Fiend instead (`board.ts`, `draw`). The clickable area and the drawn model do not match.
+- **Fiend click box is too short.** `under` uses `models.top(id)`, which returns 0 for the Fiend because `Models` never holds it. The overhead bar uses `FIEND_BAR_LIFT` for the Fiend instead (`status.ts`). The clickable area and the drawn model do not match.
 - **Fiend swing can replay.** `Fiend.update` resets `lastHit` to -1 on reset, so a Fiend shot still in the snapshot plays `Hit` again. `Models` avoids this by setting `lastShot` at spawn. Possibly a bug; needs a playtest.
-- **Sight clip cache uses the floored position as its key** (`board.ts`, `draw`). A second observer in the same tile reuses the first observer's clip list, so the clip can be off by up to one tile.
+- **Sight clip cache uses the floored position as its key** (`fog.ts`). A second observer in the same tile reuses the first observer's clip list, so the clip can be off by up to one tile.
 
 Gaps against AGENTS.md feedback rules:
 
-- **Interrupted casts have no cue.** The sim clears a cast when the unit is stunned (`game.ts`, `step`), and it clears a finished cast in the same block. Neither path sends a generic completion or interruption event. Spell-specific text such as `Hexed` is the only signal. The Board shows the cast bar until `cast.end` or until the cast is gone, so it cannot tell an interrupted cast from a completed one.
+- **Interrupted casts have no cue.** The sim clears a cast when the unit is stunned (`src/sim/game.ts`, `step`), and it clears a finished cast in the same block. Neither path sends a generic completion or interruption event. Spell-specific text such as `Hexed` is the only signal. The Board shows the cast bar until `cast.end` or until the cast is gone, so it cannot tell an interrupted cast from a completed one.
 - **Fiend has no team tint.** Its team colour appears only in the 2D overlay.
-- **Floating income numbers are missing.** plan.md describes them, and no event kind carries income.
-
-Mismatches with plan.md:
-
-- plan.md says a tilted perspective camera. The code uses `OrthographicCamera` (`board.ts`, field `camera`).
-- plan.md says snapshots play about 100 ms behind. The code has no buffer and eases toward the latest snapshot.
-- plan.md says clicks are raycast. The code inverts the projection in `point`.
-
-Limitations and traps:
-
-- `Models.finish` clones every drop asset and removes the old drop meshes on every frame.
-- Building hits (`Snapshot.hits`) reach Gnomes even outside their sight. That is intended: only Gnomes own buildings, and no attacker position is sent. `buy` and `sell` text goes to Gnomes only, because hunters do not use the market or own buildings.
-- Status bar start times come from `durations` in `src/shared/balance.ts`: stun uses `durations.Snare` (4 s), hidden uses the key in `stealthKind`, ward uses `Ward`, a Barrier wall uses `Barrier`, surge, hex and haste use their own keys. They are only used as a fallback when the sim sets no start.
-- The Fiend and other GLBs use two loading paths (`Models.load` and `loadFiend`), so a cache or retry change must cover both.
-- The 2D fallback has no models, no tints and no Fiend. Its ground comes from the floor canvas.
-- Shown numbers and rings use wall-clock time, while unit animation uses sim time, so the two drift apart when paused.
+- **Not built: floating income numbers.** No event kind carries income.
 
 ## Decisions
 
-- 2026-12-27: No new magic numbers in rendering code. Named constants go in `src/client/consts.ts`, which does not exist yet and is created when first needed. Existing inline numbers stay until that code changes. Chosen by the user for readability. Rejected: keeping inline numbers in rendering code.
-- from plan.md, date unknown: Art is low-poly 3D, with placeholders until the game is fun. Still true: every unit and building has a GLB, and primitive fallbacks remain.
-- from plan.md, date unknown: The server is authoritative, and fog is applied on the server. The client only draws. Still true.
-- from plan.md, date unknown: No client-side prediction in version 1. Still true: positions ease toward the latest snapshot.
-- from plan.md, date unknown: Scenery uses instancing. Still true for scenery (`Models.place`). Units are cloned, not instanced.
-- from plan.md, date unknown: Players are 2 to 8, with one Fiend. Still true.
-- from plan.md, date unknown: Fog is a darkness texture over the ground. Still true.
-- from plan.md, date unknown: The Fiend remembers last-seen buildings. Still true: ghosts.
+- 2026-12-27: No new magic numbers in rendering code. Named constants go in `src/client/consts.ts`. Existing inline numbers stay until that code changes. Chosen by the user for readability. Rejected: keeping inline numbers in rendering code.
+- Date unknown: no client-side prediction. Positions ease toward the latest snapshot. Add prediction only if real matches feel slow.
 
 ## Related
 
 - [Simulation](simulation.md): how snapshots, fog and shots are produced
 - [Client UI](client-ui.md): the HUD, input, and the code that sets `board.preview`, `board.build` and `board.skill`
-- [Maps and art](maps-and-art.md): how the GLB models and map rows are made
+- [Art](art.md): how the GLB models are made
+- [Maps](maps.md): how the map rows are made
 - [Testing](testing.md): how to check visual changes in the normal client

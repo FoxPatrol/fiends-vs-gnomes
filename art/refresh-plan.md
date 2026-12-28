@@ -2,7 +2,7 @@
 
 What to build so that items and levels show in the game. The looks are in [item-looks.md](item-looks.md), the drafts in [refresh/](refresh/). Production follows [BLENDER.md](BLENDER.md). The Gnome, Mole, Mint, Burrow and Spirit briefs, and the file renames, stay in [rebrand.md](rebrand.md).
 
-**Status: done (2026-12-28).** Every model here is built and in the game, and the old ones are out of `src/client/models/`. The final file names differ from the tables below: `fiend`, `fiend-<item>`, `wall-1` to `wall-3` and so on, see [docs/maps-and-art.md](../docs/maps-and-art.md). The rest of this file is the plan as it was. Not built: studs that show the exact level of the Fiend's items, and Hound looks for items other than Claw and Bracers.
+**Status: done (2026-12-28).** Every model here is built and in the game, and the old ones are out of `src/client/models/`. The final file names differ from the tables below: `fiend`, `fiend-<item>`, `wall-1` to `wall-3` and so on, see [docs/art.md](../docs/art.md). The rest of this file is the plan as it was. Not built: studs that show the exact level of the Fiend's items, and Hound looks for items other than Claw and Bracers.
 
 ## Decided
 
@@ -76,7 +76,7 @@ Each step can be played and judged alone.
 
 **Building and unit forms.** One file per form, with the footprint of the old model. Put each level's studs and extra parts in nodes `Rank1` to `Rank6`, each one merged mesh holding everything that level shows. The game shows one of them, so a level costs one extra draw call. Carts and Markets need no rank nodes. The Mole is one file with the helmets as nodes `Helmet1` to `Helmet8` on its head bone.
 
-Every form must keep what the game looks up by name: the material slots `Team` and `Tier`, the node that is squashed during construction (`Upper`, `WallBody` or `Frame`), `SpinSocket` on towers, `Bucket`, `Rope` and `Spool` on shafts, and all clips on units. The names are listed in [maps-and-art.md](../docs/maps-and-art.md). A missing `SpinSocket` or hoist node crashes the client.
+Every form must keep what the game looks up by name: the material slots `Team` and `Tier`, the node that is squashed during construction (`Upper`, `WallBody` or `Frame`), `SpinSocket` on towers, `Bucket`, `Rope` and `Spool` on shafts, and all clips on units. The names are listed in [art.md](../docs/art.md). A missing `SpinSocket` or hoist node crashes the client.
 
 **Triangle limits:** 600 per item form, 2,000 per wall or tower form, 2,500 per 4x4 building form. Today's wall has 1,936 and the Fiend 4,548. A big base can hold dozens of walls.
 

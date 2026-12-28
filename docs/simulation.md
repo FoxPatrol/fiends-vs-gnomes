@@ -192,8 +192,6 @@ Names are union types: `SpellKey`, `BuildingKind`, `ItemName` in `balance.ts`, a
 
 Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft, Sellsword, item, boots, cart, Spirit and Hound rows.
 
-**Stale plan claims** in [plan.md](../plan.md): towers "pick the focus target" (the code picks the nearest hunter), the Fiend "retreats below 35% health" (the code uses 32% on Standard), the grid is "up to 176x128" (Drowned Reach is 192x160), and pathing "repaths only when buildings change on the route" (the code uses a global version counter).
-
 **Sell before the construction check.** A building can be sold while it is being built or upgraded. The refund is still correct, because it covers what was paid, but a reader may not expect it.
 
 **Barrier is untouchable.** `hurt` ignores a unit while `ward` is in the future, and a Barrier's `ward` lasts for its whole life.
@@ -203,13 +201,9 @@ Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft,
 - 2026-12-27: Correct and fair simulation comes before polish, and polish comes before speed and code size. Chosen by the user. Rejected: polish first.
 - 2026-12-27: Gameplay numbers live only in `src/shared/balance.ts`, mirrored in `balance.md`, so tuning happens in one place. Rejected: numbers inline in the simulation or the client.
 - 2026-12-27: Types used by both client and server live in `src/shared/`. Rejected: duplicate types on each side.
-- From plan.md, date unknown: no line-of-sight blocking. Vision uses only radius and elevation. Still true.
-- From plan.md, date unknown: no time limit. Still true, since no timer ends a match.
-- From plan.md, date unknown: bots emit the same commands as players. Still true.
-- From plan.md, date unknown: pathing uses A* with clearance, so the one-tile gap rule follows from the path search. Still true.
-- From plan.md, date unknown: gold comes only from damage actually dealt. Still true.
-- From plan.md, date unknown: the Fiend remembers last-seen buildings. Still true (hunter memory).
-- From plan.md, date unknown: 2 to 8 players, with one Fiend. Not checked in this doc. `balance.md` says at most seven Gnomes.
+- Date unknown: nothing blocks line of sight. Vision uses only radius and elevation.
+- Date unknown: a match has no time limit.
+- Date unknown: pathing uses A* with clearance, so the one-tile gap rule follows from the path search.
 
 ## Related
 
@@ -217,6 +211,5 @@ Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft,
 - [Balance numbers](../balance.md): every gameplay number, mirrored in `balance.ts`.
 - [Rendering](rendering.md): how snapshots become the 3D board.
 - [Server and rooms](server-and-rooms.md): how commands arrive and which actions are allowed.
-- [Maps and art](maps-and-art.md): how map rows and models are generated.
+- [Maps](maps.md): how the map files are generated.
 - [Testing](testing.md): unit tests, seeded bot matches and browser suites.
-- [Plan](../plan.md): the original technical plan and its rejected options.

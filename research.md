@@ -71,18 +71,6 @@ No web source gave a full table of costs or stats. The map file does, but [balan
 - Spirit kit: slow attacks 50% for 6 s, cloak, building boost, speed, auras (+10% tower damage, +10% harvest).
 - Vote-kick (with a "turn into spirit" option for noobs), resource gifting, a scripted AI probe with a fixed build order, ranks, achievements and skins.
 
-### Early ideas (superseded: the mechanics now follow this map, see [game-design.md](game-design.md))
-| Idea | Why |
-|---|---|
-| Selling a Hearth drops loot for the Ravager | Discourages sell-to-deny without blocking the sale |
-| Crowding tax instead of the 2-Warden hard limit | Softer rule, players choose |
-| Choose 2 of 6 Warden spells | More variety than the fixed three |
-| Spell immunity after being hit | Simpler to read than diminishing returns |
-| Market between gold and crystal | Gives surplus a use |
-| Map pickups for Wardens | Reason to leave the base |
-| Ravager teleport home on a long cooldown | Less walking to heal |
-| Scripted build order for Warden bots | Cheap, predictable bots |
-
 ## Map layout
 
 A Probes vs Zealot screenshot (supplied by hand) shows walled plots in an uneven grid with open lanes between them, crystals along the inside walls, richer gold crystals near the centre, and workers arriving later in the game. Our maps follow that style. Other principles: the hunter starts at the centre, central bases are riskier, and a wall in the middle of an entrance should leave 1-tile gaps beside it. The maps in [maps.md](maps.md) are our own.

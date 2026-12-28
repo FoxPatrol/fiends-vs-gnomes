@@ -118,11 +118,7 @@ The Fiend takes slot 0 and gnomes take slots 1 and up. Gnomes get the spells the
 
 `order(msg)` lets a message through only when `action` is in `allowed`, `key` (if present) is a string of at most 32 characters, and `id`, `tier`, `x` and `y` (if present) are safe integers. It returns the same object, so other fields pass through unchanged. `Game.command` must check range, ownership, cost and cooldown, and must validate any field `order()` does not check. `Command.action` is typed as `Action`, built from the same `actions` list as `allowed`, so the two cannot drift apart.
 
-To add a command action:
-
-1. Add its name to `actions` in `src/shared/model.ts`, which the server's `allowed` set is built from. Without it, the server drops the action silently on both socket types.
-2. Handle it in `Game.command` (`src/sim/game.ts`), including checks for any new fields.
-3. Send it from the client.
+[AGENTS.md](../AGENTS.md#rules-that-cut-across-domains) lists the three places a new command action touches. Handle any new field in `Game.command`, because `order()` does not check it.
 
 `practice`, `speed` and `skip` are not commands. `main.ts` handles them.
 
@@ -184,13 +180,13 @@ Compose and Make read `FVG_MODE` and `FVG_PORT`, not the server. Flags: `--dev` 
 - **Limitation: `skip` blocks the event loop.** It runs the whole pre-start simulation in one call, so other sockets wait.
 - **Trap: with nobody connected, `Rooms.migrate` picks an offline host.** It falls back to `room.seats[0]`.
 - **Trap: Docker health depends on mode.** In `friends` mode the check fails until the tunnel registers. `local` has no tunnel, so its check only shows that the server listens.
-- **Mismatch with plan.md section 6.** The plan says `restart: unless-stopped` (the code uses `restart: "no"`) and a tunnel service with a token in `.env` (the code starts a tokenless quick tunnel inside `friends`).
 
 ## Decisions
 
 - 2026-12-27: Runtime dependencies stay `three` and `ws`. The agent asks the user before adding any package, because the user chose this rule. Rejected: adding packages on the agent's own judgment.
 - 2026-12-27: Work is committed straight to `main` and pushed to a public GitHub repository, both only when the user asks. The reference `.SC2Map` stays local and out of git. Rejected: automatic commits and feature branches.
-- From plan.md, date unknown: Rooms live in memory, with exactly one server instance and no database, because nothing has to outlive a match. Reconnects use a browser token. A restart drops running matches. All still true. Rejected: a database (the plan names SQLite if ranks come later).
+- Date unknown: Rooms live in memory, with exactly one server instance and no database, because nothing has to outlive a match. A restart drops running matches. Rejected: a database. If ranks come later, start with SQLite.
+- Date unknown: A small snapshot protocol over `ws` sends full JSON of what a player may see. Rejected: Colyseus, because fog needs a view per player and rooms are simple. Rejected: WebRTC or a player-hosted game, because the host could see the whole map.
 
 ## Related
 
@@ -198,4 +194,3 @@ Compose and Make read `FVG_MODE` and `FVG_PORT`, not the server. Flags: `--dev` 
 - [Client UI](client-ui.md): the lobby, reconnect and chat screens.
 - [Testing](testing.md): the multiplayer and duel checks, which need a running server.
 - [README.md](../README.md): the user-facing hosting steps.
-- [plan.md](../plan.md): the original deployment plan. Section 6 is partly out of date.

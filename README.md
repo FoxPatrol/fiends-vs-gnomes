@@ -112,14 +112,8 @@ To see everything quickly in solo, start as a Gnome with at least two Gnomes tot
 
 Cycle the **1×** button up to **8×**. In the match menu, **Idle bots** stops their orders while construction, income, and tower fire continue. Use **Activate bots** to resume their decisions. Resource grants let you test later tiers immediately. These tools mark the match as practice. A rematch resets everything.
 
-- `npm test` runs the simulation suite, including every entrance on all three maps. `npm run test:bots` plays whole bot matches.
 - `node tools/match.ts 0 2 4712 900` traces one bot game. Arguments are map index, Gnome count, seed, and duration.
-- `npm run test:browser` checks both starting roles, carts, Spirits, Hounds, and sound playback in Chromium against a running server. Install the browser once with `npx playwright install chromium`. Override the address with the URL environment variable.
-
-- `npm run test:multiplayer` opens three isolated browsers and exercises lobby settings, chat isolation, mixed human and bot play, interrupted connections, tab recovery and leaving. Run against a server reachable at both the test URL and the advertised invite address.
-- `npm run test:duel` runs a real-time human-only round, checks live equipment inspection and starts a rematch on a different map. Allow about two minutes. Both multiplayer tests use the same URL override as the solo browser suite.
-
-With timed spells, elevation-aware sight, full-HP Pauldron purchases and idle Fiend pursuit, Standard bots finished all 30 seeded matches across the three maps. The Fiend won 28 and Gnomes won 2. These results cover bot play only.
+- The test commands are in [AGENTS.md](AGENTS.md#commands), and how the suites work is in [docs/testing.md](docs/testing.md).
 
 The hunter earns a bounty when a Gnome dies and at least one more remains. This helps the hunter afford equipment before the next fortified base. See [balance.md](balance.md) for the amounts.
 

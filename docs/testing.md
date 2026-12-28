@@ -115,7 +115,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests. So does a movement or balance change: `Seeded headless matches reach both outcomes` needs one seed that Gnomes win, which is about 1 in 250 on map 0 with two to four Gnomes (6 of 1518, 2026-12-28).
 - Prefer a constant from `src/shared/balance.ts` to a literal number. Many older assertions still hold literal costs, income and damage, so a tuning change can break a test that is logically right: update the expected number, not the rule.
 - The rooms tests use explicit millisecond clocks. Within one test, keep every `receive`, `disconnect` and `tick` on one clock. A call without `now` uses the real wall clock, and that makes every timer in the test look expired.
-- The model test and the Fiend test depend on names in the GLB files: the clips, the bones, and the `Rank`, `Helmet` and gear nodes listed in [maps-and-art.md](maps-and-art.md). Renaming them in Blender breaks the tests on purpose.
+- The model test and the Fiend test depend on names in the GLB files: the clips, the bones, and the `Rank`, `Helmet` and gear nodes listed in [art.md](art.md). Renaming them in Blender breaks the tests on purpose.
 - The browser suites check the text the client shows (`#objective`, `#inspect`, `#deck`, `#top`, `#popup`) and collect every `pageerror`. Each suite ends by asserting that the error list is empty.
 
 ## Gotchas
@@ -146,12 +146,8 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - 2026-12-27: Checks are scaled to the change. Every change runs `npm run check` and `npm test`. Visible changes add the browser suite. Rooms and server changes add the multiplayer and duel suites. Because running everything every time is slow. Rejected: running all suites on every change (chosen by the user).
 - 2026-12-27: Browser suites run headless, muted and on the graphics card. Chosen by the user, because windows and sound interrupt their work. Rejected: a visible window, which was the first way found to reach the card.
 - 2026-12-27: No formatter or linter is configured, so `.claude/hooks/format_edits.mjs` does nothing. The project had none when the hooks were set up.
-- From plan.md, date unknown: Unit tests use `node:test` and `tsc --noEmit`, built into Node and TypeScript (plan.md, section 1 and section 5). Still true.
-- From plan.md, date unknown: Headless bot matches run at full speed to find crashes and stalls and to get first win-rate numbers. They do not replace human playtests (plan.md, section 5). Still true.
-- From plan.md, date unknown: Bots emit the same commands as people, and the simulation is pure with a seeded random generator, so it can be tested headless (plan.md, sections 2 and 3). Still true.
-- From plan.md, date unknown: Several humans are hard to test, so bots are used for testing (plan.md, section 7). Still true.
-- From plan.md, date unknown: A browser check was planned at each milestone, played by hand (plan.md, section 5). Partly true: the browser scripts automate some of this, and they are run by hand.
-- Date unknown: Playwright drives the browser suites (`package.json` devDependency `playwright`). `plan.md` does not record this choice.
+- Date unknown: Unit tests use `node:test`, which is built into Node. Playwright drives the browser suites.
+- Date unknown: Bots stand in for people, because several players are hard to gather. Bot matches find crashes and stalls. They do not replace playtests.
 
 ## Related
 

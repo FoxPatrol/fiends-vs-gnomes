@@ -1,0 +1,53 @@
+---
+title: Sound
+summary: "How sound cues and music are loaded, triggered and mixed"
+covers:
+  - src/client/sound.ts
+  - src/client/sounds/*
+  - audio-source/*
+---
+
+# Sound
+
+> How sound cues and music are loaded, triggered and mixed
+
+## Purpose
+
+`src/client/sound.ts` plays every cue by comparing the last two snapshots, so a sound never reveals more than the player may see.
+
+## How it works
+
+- Cues are the `gains` keys: build, bolt, spirit, magic, gold, cart, and the pack cues hunt_start, win, lose, claw_hit, building_break, tower_shot, upgrade_done, stun and error. Files are loaded by `import.meta.glob` from `src/client/sounds/`, as mp3 or wav. A file's cue is its name without extension and without a trailing `_NN`, so `claw_hit_03.wav` is a variant of `claw_hit`. `activate()` loads every variant and `play()` picks one at random. `audio-source/sfx/build.py` still makes an `alarm` sound, the removed attack warning: don't copy it in. `glade.mp3` is the looping music bed, not a cue.
+- The ten pack WAVs are generated from `audio-source/sfx/build.py`. Change the script, not the WAV files.
+- `AudioContext` is created only inside `activate()`. It runs on a user gesture: Start match, Create or Join, Reconnect, or the first pointerdown when resuming. Until then no sound plays.
+- The graph is: cue gain, master gain (effects volume), a `DynamicsCompressor`, then the output. Music has its own gain and is muted when `document.hidden` becomes true.
+- `play(name, delay, pitch)` returns early when muted, when the tab is hidden, or when the same cue played less than `delay` seconds ago. Each play gets a small random pitch change.
+- Volume is stored in `localStorage` as `thornhold-volume` (default 55) and music as `thornhold-music` (default 18). The sliders live in `soundSlider()`. Moving the effects slider previews a gold cue on release.
+- `listen(s, last, cam)` runs once per snapshot. It compares the two snapshots. It plays win or lose at the end of the match (same winner rule as `result()` in `dialogs.ts`), hunt_start when the hunt begins, and a spirit cue on role changes. Building hits within `HEARING_RANGE` of the camera play claw_hit. A hit building that vanishes plays building_break; demolition makes no hit, so it stays silent. There is no warning cue or text when the player is attacked. Shots in range play claw_hit (Fiend), bolt (spells or Sellsword shots) or tower_shot. A new stun plays stun when near or own, a higher `refused` plays error, and a cart cue marks boarding. A build cue marks a new own building and upgrade_done a rising level. Gold and magic cues stay as before. A snapshot whose `t` is lower than the last one is ignored, which covers a new match. Gaps and gains for these cues are in `src/client/consts.ts`.
+
+
+To add a cue: a file in `src/client/sounds/` named `cue.mp3` or `cue_NN.wav` (the variants share the cue), a name and gain in `gains`, and a `play()` call in `listen()` or the code that owns the event.
+
+## Key files
+
+| Path / symbol | Role |
+|---|---|
+| `src/client/sound.ts::activate`, `play`, `listen` | Audio context, cue playback and snapshot-driven cues |
+
+## Invariants and contracts
+
+- `thornhold-volume` and `thornhold-music` in `localStorage` hold the volumes. Renaming them drops saved settings.
+
+## Gotchas
+
+- **Trap:** `tools/roles.ts` asserts the exact number of sound files, see [testing.md](testing.md).
+
+## Decisions
+
+None yet.
+
+
+## Related
+
+- [Client UI](client-ui.md): where the sliders live
+- [Rendering](rendering.md): the visual side of the same events

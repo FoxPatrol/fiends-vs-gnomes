@@ -82,7 +82,7 @@ Rebuild delay on the spot of a destroyed building: 1 s.
 | 12 | 20,480 C | 160,000 | 10 | 1 | Library |
 | 13 | 1 M g, 750,000 C | 262,135 | 11 | 0.2 | Library |
 
-Crowding: -5% Mint rate per nearby allied Mint, -5% tower damage per nearby ally (both stack up to 15).
+Crowding: -5% Mint rate per nearby allied Mint, -5% tower damage per nearby ally.
 
 ### Other buildings
 

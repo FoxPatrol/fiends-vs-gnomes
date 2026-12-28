@@ -8,7 +8,7 @@ Give an agent the link to one brief and repository access. Each brief links to t
 
 ## Build queue
 
-These 13 models are in the game and still come from their brief. The other models are built from an image, see [maps-and-art.md](../docs/maps-and-art.md#models-from-an-image-draft).
+These 13 models are in the game and still come from their brief. The other models are built from an image, see [art.md](../docs/art.md#models-from-an-image-draft).
 
 ### Structures
 
