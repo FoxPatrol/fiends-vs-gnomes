@@ -155,16 +155,18 @@ function crystal(c?: Cell) {
 const itemName = (item: Item) => nameOf(item.name) + ' ' + item.level
 const itemBody = (item: Item) => itemIcon(item) + '<em>' + item.level + '</em>'
 
-// Six bag slots under Q W E / A S D. Filled ones are sell buttons while selling.
+// Six bag slots. A click sells an item of your own bag, not of an allied Hound's. While selling, Q W E / A S D do too.
 function bag(v: View) {
+  const own = v.bag === ui.s.items
   const slots = BAG_KEYS.split('').map((key, i) => {
     const item = v.bag![i]
     const kbd = v.selling ? '<kbd>' + key + '</kbd>' : ''
     if (!item) return '<span class="it no">' + kbd + '</span>'
     const name = itemName(item)
-    if (!v.selling)
+    if (!own)
       return '<span class="sw"><span class="it">' + itemBody(item) + '</span>' + tip(name, item.label) + '</span>'
-    const act = 'data-act="sellItem:' + (i + 1) + '" aria-label="' + TEXT.tray.sellItem(name) + ' (' + key + ')"'
+    const label = TEXT.tray.sellItem(name) + (v.selling ? ' (' + key + ')' : '')
+    const act = 'data-act="sellItem:' + (i + 1) + '" aria-label="' + label + '"'
     return (
       '<span class="sw"><button class="it" ' +
       act +
@@ -172,7 +174,7 @@ function bag(v: View) {
       kbd +
       itemBody(item) +
       '</button>' +
-      tip(TEXT.tray.sellItem(name), coins(item)) +
+      tip(name, item.label + ' · ' + TEXT.tray.sell + ' ' + coins(item)) +
       '</span>'
     )
   })

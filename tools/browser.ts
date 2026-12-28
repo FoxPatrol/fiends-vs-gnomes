@@ -311,6 +311,11 @@ const flows: Flow[] = [
       await key(page, 'q')
       await page.locator('#deck .bg3 .tip:has-text("Quills 1")').waitFor({ state: 'attached' })
       await eventually(async () => assert.equal(await trayBoxes(page), size, 'Shop size changed after a purchase'))
+      // A click on a bag item sells it, also without sell mode.
+      await page.locator('#deck .bg3 [data-act="sellItem:1"]').click()
+      await page.locator('#deck .bg3 em').waitFor({ state: 'detached' })
+      await key(page, 'q')
+      await page.locator('#deck .bg3 em').waitFor()
       // 3 lends Q to the bag, so the same key now sells.
       await key(page, '3')
       await page.locator('#deck .bg3.red').waitFor()

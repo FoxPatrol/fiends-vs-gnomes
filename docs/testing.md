@@ -120,7 +120,7 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 
 | Script | npm script | What it covers |
 |---|---|---|
-| `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Quills purchase and sale, Recall) |
+| `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Quills purchase and sale by click and by key, Recall) |
 | `tools/roles.ts` | `test:browser` | The top bar keeping its size when a Gnome becomes a Spirit, Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
 | `tools/multi.ts` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
 | `tools/duel.ts` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Quills purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |

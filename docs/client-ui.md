@@ -108,6 +108,7 @@ The bottom bar is one centred column with a fixed width. The **dock** is always 
 - The tray never opens while you place a building or aim a spell, so it does not cover the ground.
 - `ui.shift` follows the Shift key and turns the market, the gifts and the crystal purchase into bulk orders (`bulk` in `src/shared/balance.ts`). The tier `BULK_TIER` tells the server.
 - `ui.levels` remembers the page of the shop, the Shafts, the Digsite and the Recruiter. `1` and `2` turn it through `level:-1` and `level:1`, and `maxLevel` takes the last page from the balance arrays.
+- **Selling items.** A click on an item in your own bag sells it at once, in the shop or with your hunter selected. An allied Hound's bag only shows. The server refuses a sale away from the Pit.
 - **Sell mode.** `3` in the shop lends the keys `Q W E` and `A S D` to the bag. The shop stays in sight without keys, and a click there still buys. Escape or `3` ends it.
 - `glyphs.ts` holds the drawn signs of the actions, spells and stats. Buildings, units and items use the pictures of `icons.ts`.
 - `#deck` shrinks with `zoom` on narrow screens.
