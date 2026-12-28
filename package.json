@@ -17,6 +17,7 @@
     "play": "npm run build && npm start",
     "test:multiplayer": "node tools/multi.ts",
     "test:duel": "node tools/duel.ts",
+    "verify": "node tools/verify.ts",
     "assets": "vite --port 5390 --strictPort",
     "friends": "node tools/friends.ts"
   },

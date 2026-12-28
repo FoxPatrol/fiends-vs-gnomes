@@ -13,7 +13,7 @@ Talk and think in caveman style: short words, short sentences, no filler. You ha
 
 ## How to run
 
-- The orchestrator names the tests or suites to run. The commands are:
+- The orchestrator names the tests or suites to run. If it asks for what a change needs, run `npm run verify`: it picks the checks, starts its own server and prints one line per check. The single commands are:
   - `npm test`: all fast unit tests. `npm run test:bots`: whole bot matches. Both print a dot for each pass and an `X` for each failure, then the failures. One file, with names and counts: `node --test test/<file>.test.ts`.
   - Browser suites: `npm run test:browser`, `npm run test:multiplayer`, `npm run test:duel` (about two minutes). They need a server: run `npm run build`, start `PORT=5322 npm start` in the background, wait for `http://127.0.0.1:5322/health`, and prefix each suite with `URL=http://127.0.0.1:5322/`. Stop that server by its own PID afterwards. Never stop another process or use ports 5173, 5180 or 5181.
   - `npm run check`: type check. `npm run build`: type check and client build.
