@@ -1,6 +1,6 @@
 # Build the Gold Pickup
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=gold-pickup`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Ravager](../ravager/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=gold-pickup`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
 **Pickups** · Ordinary drop, cache=false. Aim for 0.6 wide and 0.5 high.
 

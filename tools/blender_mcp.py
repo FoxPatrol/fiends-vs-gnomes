@@ -39,12 +39,12 @@ def run(*args):
 
 
 @server.tool()
-def inspect_ravager(source: bool = False) -> str:
-    """Inspect the draft GLB or finished Blender scene, including actions and mesh counts."""
+def inspect_imp_demon(source: bool = False) -> str:
+    """Inspect the reference Demon's GLB or Blender scene, including actions and mesh counts."""
     load = (
-        "bpy.ops.wm.open_mainfile(filepath=os.path.abspath('art/ravager/source.blend'))"
+        "bpy.ops.wm.open_mainfile(filepath=os.path.abspath('art/imp-demon/source.blend'))"
         if source
-        else "bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.abspath('art/ravager/draft.glb'))"
+        else "bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.abspath('art/imp-demon/model.glb'))"
     )
     return run(
         "--python-expr",
@@ -59,9 +59,9 @@ print('objects', list(bpy.data.objects.keys()))""",
 
 
 @server.tool()
-def build_ravager() -> str:
-    """Rebuild the Ravager .blend and game GLB from the project's Blender script."""
-    return run("--python", "tools/build_ravager.py")
+def build_imp_demon() -> str:
+    """Rebuild the reference Demon's .blend and GLB from the project's Blender script."""
+    return run("--python", "tools/build_imp_demon.py")
 
 
 async def call(tool):
@@ -74,7 +74,7 @@ async def call(tool):
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         await client.initialize()
         result = await client.call_tool(
-            "inspect_ravager" if tool == "source" else tool,
+            "inspect_imp_demon" if tool == "source" else tool,
             {"source": True} if tool == "source" else {},
         )
         print(result.content[0].text)

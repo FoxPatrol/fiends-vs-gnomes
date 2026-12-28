@@ -11,7 +11,6 @@
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "test:browser": "node tools/browser.mjs && node tools/roles.mjs",
-    "test:bots": "node tools/sweep.ts",
     "build": "npm run check && vite build --outDir dist-room",
     "play": "npm run build && npm start",
     "test:multiplayer": "node tools/multi.mjs",

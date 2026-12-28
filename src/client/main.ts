@@ -535,7 +535,7 @@ function deck() {
     info +
     '</small></div>'
   html += btn('center', portrait(s.hunter), 'Select and follow your hero', 'Space', 'avatar', board.follow)
-  if (s.role !== 'Gnome' && a.kind === 'Fiend' && s.fiendItems) {
+  if (s.role === 'Spirit' && a.kind === 'Fiend' && s.fiendItems) {
     const items = s.fiendItems
     return (
       html +

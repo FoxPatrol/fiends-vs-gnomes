@@ -1,6 +1,6 @@
 # Build the Gold Seam
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=gold-seam`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Ravager](../ravager/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=gold-seam`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
 **Terrain** · $ cell. Aim for 1 wide and 1.75–2.2 high.
 

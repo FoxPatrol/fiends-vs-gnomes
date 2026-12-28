@@ -76,7 +76,7 @@ Commands sent by the UI, grouped by purpose. The server accepts game actions onl
 
 - The avatar button shows `board.follow` through `aria-pressed`. Panning, dragging or a minimap click turns follow off, and the next snapshot redraws the button. Pressing it while following only turns follow off. Pressing it otherwise reselects the hero and follows.
 - `cancel()` keeps the shop open, so moving, selecting and casting do not close it. Escape, the × button, B and a role change close it, through `cancel(true)` or the panel toggle.
-- The Fiend and the Hounds see the same item names, taken from `gear` in `balance.ts`. The inspection panel lists a Hound's equipment for every viewer.
+- The Fiend and the Hounds see the same item names, taken from `gear` in `balance.ts`. The inspection panel lists the Fiend's and a Hound's equipment for every viewer who can see him.
 - The shop keeps one size on every tier and with any inventory. A gear line with no item at a tier leaves an empty cell, the inventory always shows `itemSlots` cells, and `.shop-grid` has fixed column widths. The equipment list in the inspection panel is padded the same way.
 - There is no "Go to plot" button. The minimap marks your suggested plot in white, and a right-click there walks to it.
 

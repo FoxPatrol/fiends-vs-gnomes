@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 
-const neighbors = ['crystal-seam', 'gold-pickup', 'mote']
+const neighbors = ['crystal-seam', 'gold-pickup', 'mole']
 const models = { 'gold-seam': 'src/client/models/gold-seam.glb' }
 for (const name of neighbors) {
   const built = 'src/client/models/' + name + '.glb'
@@ -128,7 +128,7 @@ try {
     const acceptance = [
       ['crystal-seam', -1.05, 0, [.95, 2.25]],
       ['gold-pickup', 2, 0, [.6, .5]],
-      ['mote', 1.05, .95, [.85, 1.5]],
+      ['mole', 1.05, .95, [.85, 1.5]],
     ]
     for (const [name, x, z, dimensions] of acceptance) {
       const { scene: neighbor } = await loader.loadAsync('/' + name + '.glb')
@@ -150,7 +150,7 @@ try {
     view(32, 810, 790, 222, new T.Vector3(.35, .9, .3), 0, 55.5, 88)
     view(866, 825, 338, 192, new T.Vector3(.35, .75, .3), 0, 55.5, 32)
     ctx.fillStyle = '#28524b'
-    ctx.fillText('ACCEPTANCE  /  CRYSTAL, GOLD SEAM, PICKUP, MOTE', 427, 1054)
+    ctx.fillText('ACCEPTANCE  /  CRYSTAL, GOLD SEAM, PICKUP, MOLE', 427, 1054)
     ctx.fillText('BOARD SCALE', 1035, 1054)
     return {
       png: sheet.toDataURL(),

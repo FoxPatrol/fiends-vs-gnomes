@@ -2,7 +2,7 @@
 
 What to build so that items and levels show in the game. The looks are in [item-looks.md](item-looks.md), the drafts in [refresh/](refresh/). Production follows [BLENDER.md](BLENDER.md). The Gnome, Mole, Mint, Burrow and Spirit briefs, and the file renames, stay in [rebrand.md](rebrand.md).
 
-**Status: ready to build, one asset at a time, by another agent. No game model or game code has changed.**
+**Status: done (2026-12-28).** Every model here is built and in the game, and the old ones are out of `src/client/models/`. The final file names differ from the tables below: `fiend`, `fiend-<item>`, `wall-1` to `wall-3` and so on, see [docs/maps-and-art.md](../docs/maps-and-art.md). The rest of this file is the plan as it was. Not built: studs that show the exact level of the Fiend's items, and Hound looks for items other than Claw and Bracers.
 
 ## Decided
 
@@ -10,7 +10,7 @@ What to build so that items and levels show in the game. The looks are in [item-
 - **The Fiend loses his hammer** (user, 2026-12-27). He fights with his claws, which matches his claw sounds and the Silent Claws ability.
 - **Heart is layered warrior shoulder armour,** with no heart symbol.
 - **Each Mole level has its own helmet.**
-- **The Hound (called Imp until 2026-12-27) is one of three dogs, at random** (user, 2026-12-27): `hellhound`, `mastiff` or `two-heads`. At most three play in a match, all different. **He wears War Claws:** metal over his claws and finned bracers. The Demon (`art/imp-demon`) is no longer in the game. See [item-looks.md](item-looks.md).
+- **The Hound (called Imp until 2026-12-27) is one of three dogs, at random** (user, 2026-12-27): `hellhound`, `mastiff` or `two-heads`. At most three play in a match, all different. **He wears War Claws:** metal over his claws and finned bracers. The Demon (`art/imp-demon`) is the Fiend's body since 2026-12-28. See [item-looks.md](item-looks.md).
 
 ## Still open
 
@@ -24,7 +24,7 @@ What to build so that items and levels show in the game. The looks are in [item-
 | # | Asset | Work | New files | Draft |
 |---|---|---|---|---|
 | 1 | Fiend | **Change:** take off hammer and armour, give him claws, new attack clips | `ravager` | [gear](refresh/fiend-gear.png) |
-| 2 | Fiend's Claw and Bracers | **Refit** the Hound's: 3 and 2 forms, left and right | `fiend-claws` | [War Claws](imp-claws/draft.png) |
+| 2 | Fiend's Claw and Bracers | **Refit** the Hound's: 3 and 2 forms, left and right | `fiend-claws` | [War Claws](test-imp-4/items.png) |
 | 3 | Salve helm | **New,** 2 forms | `gear-salve` | [items](refresh/items.png) |
 | 4 | Heart shoulder armour | **New,** 2 forms, left and right | `gear-heart` | [shoulders](refresh/shoulder-levels.png) |
 | 6 | Armour vest | **New,** 3 forms | `gear-armour` | [items](refresh/items.png) |
@@ -41,7 +41,7 @@ What to build so that items and levels show in the game. The looks are in [item-
 | 17 | Cart | **Add** for sizes 2 and 3 | `cart-1`, `cart-2`, `cart-3` | [cart](refresh/cart-levels.png) |
 | 18 | Spirit, Burrow | **Add** | `spirit`, `burrow` | [rebrand](refresh/rebrand.png) |
 | 19 | Hound | **Done:** three dogs in the game | `hellhound`, `mastiff`, `two-heads` | [dogs](hound-drafts/draft.png) |
-| 20 | Hound's Claw and Bracers | **Done:** 3 and 2 forms, left and right, in the game, fitted to each dog | `hellhound-claws`, `mastiff-claws`, `two-heads-claws` | [War Claws](imp-claws/draft.png) |
+| 20 | Hound's Claw and Bracers | **Done:** 3 and 2 forms, left and right, in the game, fitted to each dog | `hellhound-claws`, `mastiff-claws`, `two-heads-claws` | [War Claws](test-imp-4/items.png) |
 
 **No change:** Library, Lantern, Hall, Granary, Barrier, terrain and pickups.
 
@@ -58,7 +58,7 @@ Each step can be played and judged alone.
 
 ## How to build them
 
-**Items.** One file per item. Inside it, one node per form (`Form1` to `Form3`). Pairs have one node per side (`Form1.L`, `Form1.R`). The claw file keeps the names of `imp-claws`: `Claw1.L` to `Claw3.R` and `Bracer1.L` to `Bracer2.R`. Model each piece in the Fiend's rest pose at his own scale, so it lines up when attached. No skeleton of its own.
+**Items.** One file per item. Inside it, one node per form (`Form1` to `Form3`). Pairs have one node per side (`Form1.L`, `Form1.R`). The claw file uses the names `Claw1.L` to `Claw3.R` and `Bracer1.L` to `Bracer2.R`. Model each piece in the Fiend's rest pose at his own scale, so it lines up when attached. No skeleton of its own.
 
 | Piece | Fiend bone |
 |---|---|
@@ -86,7 +86,7 @@ Put these in each task:
 
 - **The picture:** the sheet and the exact cell, for example "`art/refresh/items.png`, ARMOUR 12".
 - **The triangle limit** from above.
-- **For worn items, the reference model** `art/refresh/item-<name>.glb`, which is already in place on the Fiend's body. For the Claw and Bracers it is `art/imp-claws/model.glb`, which fits the old Demon and must be refitted.
+- **For worn items, a reference model** already in place on the body: the finished `art/fiend-<item>/model.glb`, or `art/<hound>-claws/model.glb`. The draft GLBs used for the first build were deleted once the models were done.
 - **For units, the clips** with names and lengths. The Gnome and Mole clips are in [rebrand.md](rebrand.md).
 - **The named nodes and material slots** from "How to build them", with exact names.
 - **Which parts are uneven:** the level studs (lit from one side), the Ring, a chimney, coin piles and nuggets, and anything held in one hand.

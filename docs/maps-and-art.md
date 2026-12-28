@@ -52,7 +52,7 @@ Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#`
 
 `loadMap` derives the following on its own, from the door and outward direction:
 
-- **Heights.** Crystal tiles and plot interiors are `H` (height 2). The 3 by 4 ramp in front of each door is `R` (height 1). `R` is written after `H`, so it wins. `heightAt` in `src/shared/model.ts` turns these into 2, 1 or 0. The simulation uses it for vision (`game.ts`) and the client uses the same grid for terrain.
+- **Heights.** Crystal tiles and plot interiors are `H`. The 3 by 4 ramp in front of each door is `R`. `R` is written after `H`, so it wins. `heightAt` in `src/shared/model.ts` turns both into 1 and everything else into 0, so a ramp counts as high ground for vision. The simulation uses it for vision (`game.ts`) and the client uses the same grid for terrain.
 - **Plot points.** `gate` is a corner tile in the door's wall, `stand` is a tile two steps inside the plot from the door, and `towers` (two 2 by 2 spots), `home` (4 by 4) and `market` (4 by 4) are found by `spot`. `spot` only accepts ground that passes `legalGround` and sits inside the room flooded from `stand`. If no spot fits, `loadMap` throws `Missing build spot`.
 
 ### Map index to file
@@ -62,11 +62,11 @@ Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#`
 ### Models
 
 1. `tools/drafts.mjs` opens headless Chromium through Playwright, renders each study with three.js and saves `art/<slug>/draft.png` and `draft.glb` (`saveDraft`).
-2. `art/<slug>/BUILD.md` is the brief for one asset. Twenty-five folders have one. `art/ravager/` has none, because the Fiend was built first and is the reference.
-3. `tools/build_<name>.py` is a Blender 4.5 script. It writes `art/<slug>/source.blend` and `src/client/models/<slug>.glb`. `tools/build_ravager.py` shows the pattern: it saves the `.blend` and exports the GLB with the settings in [art/BLENDER.md](../art/BLENDER.md).
-4. `tools/blender_mcp.py` runs Blender in background mode through `run()`. It finds Blender from the `BLENDER` environment variable, or from `~/.local/opt/blender-4.5.3-linux-x64/blender` if that is not set. Its MCP server exposes only `inspect_ravager` and `build_ravager`. For other assets, [art/BLENDER.md](../art/BLENDER.md) calls `run` directly.
+2. `art/<slug>/BUILD.md` is the brief for one asset. Thirteen folders have one, for the models in the game that still come from a brief. The style reference is `art/imp-demon/`, which was built from a sheet drawn by `tools/imp-drafts.mjs` and has none.
+3. `tools/build_<name>.py` is a Blender 4.5 script. It writes `art/<slug>/source.blend` and `src/client/models/<slug>.glb`. `tools/build_barrier.py` shows the pattern: it saves the `.blend` and exports the GLB with the settings in [art/BLENDER.md](../art/BLENDER.md).
+4. `tools/blender_mcp.py` runs Blender in background mode through `run()`. It finds Blender from the `BLENDER` environment variable, or from `~/.local/opt/blender-4.5.3-linux-x64/blender` if that is not set. Its MCP server exposes only `inspect_imp_demon` and `build_imp_demon`. For other assets, [art/BLENDER.md](../art/BLENDER.md) calls `run` directly.
 5. Reopen the `.blend` and the GLB to check mesh, triangle, bone and action counts. The snippet is in [art/BLENDER.md](../art/BLENDER.md).
-6. `tools/preview-<name>.mjs` loads the exported GLB with GLTFLoader and saves a preview image. `preview-ravager.mjs` writes `art/ravager/preview.png` and has its paths hard-coded, so a new preview is a copy with the names changed. Animated assets also get a silent `motion.mp4` (present in `art/ravager/` and `art/thrall/`). The other 24 preview scripts were not read, so their output paths are unverified.
+6. `tools/preview-<name>.mjs` loads the exported GLB with GLTFLoader and saves a preview image. `preview-barrier.mjs` writes `art/barrier/preview.png` and has its paths hard-coded, so a new preview is a copy with the names changed. Animated assets also get a silent `motion.mp4` (present in `art/barrier/` and `art/lantern/`). The other 24 preview scripts were not read, so their output paths are unverified.
 7. Integration into the client is a separate change, covered in the next section.
 
 ### Models from an image draft
@@ -83,8 +83,8 @@ The `asset-maker` agent (`.claude/agents/asset-maker.md`) is a second, newer way
 ### Client integration
 
 - `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. The name list in `board.ts` decides which GLBs are actually loaded. It holds the 19 unit, structure and pickup names. Terrain (`boulder`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `pit-pillar`) is placed by the `stand` helper in `board.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. Every one of the 26 GLBs is referenced somewhere in `src/client`.
-- The Fiend has its own path. `src/client/fiend.ts::loadFiend` loads `models/ravager.glb`, and `board.ts` calls it.
-- The lookup key for units is `a.kind.toLowerCase()` in `Models.update`, so the kind name must match a file name. Until the art rebrand is done, `src/client/consts.ts::MODEL_FILES` maps the renamed ones (such as `gnome`) to their old files (such as `warden.glb`). A Hound is the exception: `consts.ts::HOUND_MODELS[look]` names his file. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are (`models.ts`, `hunter-cache` and `gold-pickup` lookups).
+- The Fiend has its own path. `src/client/fiend.ts::loadFiend` loads `models/fiend.glb` and one `models/fiend-<part>.glb` for each entry in `consts.ts::FIEND_GEAR`, and `board.ts` calls it.
+- `models.ts::modelName` gives the file for a unit: the kind in lower case, plus a form number for kinds in `consts.ts::LEVELS_PER_MODEL` (`tower-2`), or `HOUND_MODELS[look]` for a Hound. A new level past the last form needs a new file. `consts.ts::MODEL_FILES` maps `pit-pillar` to `den-pillar.glb`, the only file with an old name. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are.
 - When an asset is missing, `Models.update` returns false and the caller draws a placeholder. A failed load logs `Using fallback`.
 
 #### Clips and node names the client expects
@@ -96,11 +96,11 @@ Clip names are looked up by exact name, except for the casting regex.
 | `Idle`, `Walk` | `models.ts` (state choice), `fiend.ts` | Base loops. `Walk` plays at 1.7 times speed. |
 | `Glide`, `Roll`, `Jump` | `models.ts` | Fallbacks for movement and jumps. `Jump` clamps at its last frame. |
 | `Build` | `models.ts` | Plays while repairing. |
-| `Fire`, `Hit` | `models.ts` (one-shots) | Tower shots and strikes. Both play once. |
+| `Fire`, `Hit` | `models.ts` (one-shots) | Sellsword shots and Hound strikes. Both play once. |
 | any clip matching `/cast\|spell\|channel/i` | `models.ts` | Casting pose. |
-| `Cast` | `models.ts` | Gnome only. If missing, a procedural cast is built from joints `ShoulderR`, `ElbowR`, `ShoulderL`, `ElbowL`, `Spine` and `Head`. |
+| `Cast` | `models.ts`, `fiend.ts` | Plays once, stretched to the length of the cast. |
 
-The Fiend needs `Idle`, `Walk` and `Hit`. `fiend.ts` throws `Missing Fiend animation` if one is missing. `build_ravager.py` creates these three actions.
+The Fiend needs `Idle`, `Walk`, `Hit` (left hand), `HitRight` and `Cast`. `fiend.ts` throws `Missing Fiend animation` if one is missing. `tools/build_fiend.py` creates them. It imports the body, joints and base clips from `tools/build_imp_demon.py`, and adds a mirrored strike and the cast.
 
 Node names:
 
@@ -109,8 +109,12 @@ Node names:
 | `Upper`, `Granary_Upper`, `WallBody`, `Frame` | `models.ts` | Scaled while under construction |
 | `SpinSocket` | `models.ts` (`tower`) | Turns with the tower |
 | `Lens` | `models.ts` (`lantern`) | Turns with the lantern |
-| `Claw1L` to `Claw3R`, `Bracer1L` to `Bracer2R` | `models.ts::wear`, `Models.equip` | The Hound's items, from `<body>-claws.glb`, one file for each of the three bodies, all made by `tools/build_hound_claws.py`. `wear` hangs them on his bones, `equip` shows one form |
-| `GripL`, `GripR`, `ElbowL`, `ElbowR` | `models.ts::wear` | Hound bones that carry the Claw and Bracers |
+| `Claw1L` to `Claw3R`, `Bracer1L` to `Bracer2R` | `gear.ts::wear`, `gear.ts::equip` | Hound and Fiend items. A Hound's come from `<body>-claws.glb`, all made by `tools/build_hound_claws.py`, the Fiend's from `fiend-claws.glb` |
+| `Boots1L` to `Boots3R`, `Heart1L` to `Heart2R`, `Armour1` to `Armour3`, `Cloak1`, `Salve1`, `Salve2`, `Ring1` | same | The Fiend's other items, one file per item line |
+| `Spikes`, `Tail` | `gear.ts::equip` | The Fiend's back spikes, hidden under an armour or cloak, and his tail, hidden under a cloak |
+| `Rank1` to `Rank6` | `models.ts::badges` | Level marks in wall, tower, mint, shaft and sellsword files. One shows at a time |
+| `Helmet1` to `Helmet8` | `gear.ts::wear`, `models.ts::badges` | Mole levels, from `mole-helmets.glb` |
+| `GripL/R`, `ElbowL/R`, `BootL/R`, `ShoulderL/R`, `Spine`, `Head` | `gear.ts::wear` | Bones that carry worn parts. `BONES` in `gear.ts` says which part goes where |
 | `Bucket`, `Rope`, `Spool` | `models.ts::hoist` (`shaft`) | Hoist animation |
 
 If a node is missing, the code uses `!` on the lookup, so a rename breaks at runtime and not at build time.
@@ -129,12 +133,12 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 | `tools/drafts.mjs` | Renders draft studies to `art/<slug>/` |
 | `tools/refresh-drafts.mjs`, `tools/refresh-models.mjs` | Render the item and level drafts to `art/refresh/`; the second file holds the shapes |
 | `tools/hound-drafts.mjs` | Draws three Hound options to `art/hound-drafts/draft.png`, shapes included. The user chose all three on 2026-12-27: `art/hellhound`, `art/mastiff` and `art/two-heads` are built from it with `tools/build_<name>.py` |
-| `tools/imp-drafts.mjs` | Draws the three clawed Hound options (`draft.png`) and three Claw and Bracers looks for the Demon (`items.png`) to `art/test-imp-4/`, shapes included. The Demon (`art/imp-demon`, `art/imp-claws`) left the game when the three dogs came in |
-| `tools/build_<name>.py` | Blender builder for one asset (26 scripts) |
+| `tools/imp-drafts.mjs` | Draws the three clawed Hound options (`draft.png`) and three Claw and Bracers looks for the Demon (`items.png`) to `art/test-imp-4/`, shapes included. The Demon (`art/imp-demon`) stopped being a Hound when the three dogs came in, and is the Fiend's body now |
+| `tools/build_<name>.py` | Blender builder for one asset or a family of forms (33 scripts) |
 | `tools/asset_pipeline.py::finish` | The five cleanup steps and checks for assets made from an image |
 | `art/world.html`, `tools/shoot-asset.mjs` | Browser viewer for those assets, and its still picture |
-| `tools/blender_mcp.py::run` | Runs Blender in background mode; MCP tools for Fiend only |
-| `tools/preview-<name>.mjs` | Renders the exported GLB to a preview image (26 scripts) |
+| `tools/blender_mcp.py::run` | Runs Blender in background mode; MCP tools for the reference Demon only |
+| `tools/preview-<name>.mjs` | Renders the exported GLB to a preview image (25 scripts) |
 | `src/client/models.ts::Models` | Loads, places, animates and fades the GLB assets |
 | `src/client/fiend.ts::loadFiend`, `Fiend` | The Fiend's own loader and animation |
 | `src/client/board.ts` (model name list) | Which GLBs are loaded |
@@ -146,7 +150,7 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 
 - **Generation is deterministic per map.** `build` gives each map its own `random.Random(seed)`, and all maps run the same code and `SHAPES`. Adding a shape, reordering `SHAPES`, or making an extra random call changes every map, not just the one being edited.
 - **The three files for a map must agree.** `loadMap` reads `.txt` and `.json` together. The `.txt` grid and the site doors in the `.json` must come from the same run.
-- **Walkable ground is `.`, `D` and `S` .** `make_maps.py::WALKABLE` and `src/sim/map.ts::Grid` both use this set, so forest, rock, water and crystals block movement. Building is stricter: `legalGround` accepts only `.`. Plots and lanes are `.`, and the Pit is `D`. Crystals (`*`, `$`) sit on the plot rim and are mines, and `loadMap` raises them to height 2.
+- **Walkable ground is `.`, `D` and `S` .** `make_maps.py::WALKABLE` and `src/sim/map.ts::Grid` both use this set, so forest, rock, water and crystals block movement. Building is stricter: `legalGround` accepts only `.`. Plots and lanes are `.`, and the Pit is `D`. Crystals (`*`, `$`) sit on the plot rim and are mines, and `loadMap` raises them to height 1.
 - **Each plot has one opening.** Only the chosen door's neck is carved to `.`. The other door candidates stay as border.
 - **Gold plots are the nearest plots to the Pit.** `build` takes the first `gold` sites after sorting by walk distance, and `check` asserts that a gold site is no farther than the median walk.
 - **Index order is shared state.** Map index selects a map in the lobby, the server, the tests and `tools/duel.mjs`. Reordering `maps` in `balance.ts` moves the meaning of every index.
@@ -154,6 +158,7 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 
 ## Gotchas
 
+- **Changing the Demon changes the Fiend (trap).** `tools/build_fiend.py` imports `tools/build_imp_demon.py`, and all worn items are fitted to that body by hand-copied numbers. After moving a shape or a joint there, refit and rebuild the items too: `build_fiend_claws.py`, `build_fiend_body_gear.py` and `build_fiend_small_gear.py`.
 - **Plot counts in the spec are not the counts in the files (limitation).** `MAPS` asks for 11, 18 and 22 plots. The generated files hold 10, 16 and 21 (`maps/*.json`), because `check` accepts up to two fewer. [maps.md](../maps.md) shows the file counts.
 - **Gnome counts are hard-coded per map index (bug risk).** `src/client/main.ts` sets `config.gnomes = [2, 4, 6][config.map]` when the map changes. A new map without a new entry gets `undefined` Gnomes.
 - **Tests and the duel script depend on map 0 and on names.** Several test files use `[0, 1, 2].map(loadMap)` or `map: 0`. `tools/duel.mjs` has Cinder Hollow coordinates and waits for the dialog text `Drowned Reach`.
@@ -162,25 +167,26 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 - **Whole maps change on any generator edit.** Review the `.txt` diff for all three maps after running the script, not only the map you meant to change.
 - **Most of the `.json` fields are unused.** `loadMap` ignores `walk_from_den`, `building_slots` and `crystals`. Do not treat them as inputs.
 - **Names do not match exactly across the pipeline.** Builders are `build_crystal_seam.py` and previews are `preview-crystal-seam.mjs`, while folders and GLBs use `crystal-seam`. The mapping is by hand.
-- **The MCP bridge covers only the Fiend (limitation).** `blender_mcp.py` exposes `inspect_ravager` and `build_ravager`. [art/BLENDER.md](../art/BLENDER.md) uses `run` for other assets. The bridge imports the `mcp` Python package at module load. That package was not installed in the default `python3` checked here, so the project's Python environment is not confirmed.
+- **The MCP bridge covers only the reference Demon (limitation).** `blender_mcp.py` exposes `inspect_imp_demon` and `build_imp_demon`. [art/BLENDER.md](../art/BLENDER.md) uses `run` for other assets. The bridge imports the `mcp` Python package at module load. That package was not installed in the default `python3` checked here, so the project's Python environment is not confirmed.
 - **A slot's paint is white on purpose.** The game multiplies a slot's color with the vertex paint, so `finish` paints `Team` and `Tier` parts white and keeps their color in the material.
 - **three.js drops the dot in node names.** A `Form1.L` node from `finish` is `Form1L` in the client.
 - **Two workflows disagree on style.** [art/BLENDER.md](../art/BLENDER.md) asks for flat face shading and many shades. The image pipeline uses at most 6 colors and smooths edges under 30 degrees. Models from both will look slightly different side by side.
 - **The protect hook only stops Edit and Write tools.** `.claude/hooks/protect_files.mjs` runs on Edit, Write, MultiEdit and NotebookEdit. Scripts such as `make_maps.py`, the Blender builders and `drafts.mjs` write files directly and are not stopped.
-- **Possible leftovers: `tools/check-ravager-tmp.sh` and `tools/rav-motion-tmp.mjs` (not deleted).** Nothing in the repo refers to either file (checked with grep). `check-ravager-tmp.sh` writes `/tmp/rav-build.log`, starts a server on port 5322 and runs the browser and multiplayer tests. `rav-motion-tmp.mjs` writes frames into `/tmp/thorn-ravager-motion/` and never creates that directory. `tools/preview-warden.mjs` uses `mkdtemp` instead. Whether these are still used is unknown.
 - **`plan.md` is out of date on map size and location.** Its grid note says up to 176 by 128 tiles and lists the map under `shared/`. Drowned Reach is 192 by 160, and `loadMap` lives in `src/sim/map.ts`. [plan.md](../plan.md) is a historical design document, so it is not edited.
-- **`art/index.html` has no generator in `tools/` (unverified).** `art/README.md` links to it as the index of 26 studies. No script in `tools/` writes that file.
+- **`art/index.html` has no generator in `tools/` (unverified).** `art/README.md` links to it as the index of 13 studies. No script in `tools/` writes that file.
 
 - **`bmesh.ops.bevel` cuts stairs by default (trap).** Its `profile` is 0, unlike the Bevel modifier's 0.5. Pass `profile=0.5` for round edges.
 
 ## Decisions
 
+- 2026-12-28: The user wanted the Fiend to look like `art/imp-demon`. He now has that body, at the same height as before, in place of the orange brute with tusks. All his items were refitted, and keep their looks.
+- 2026-12-28: The user had the unused art removed: the `art/` folders of the replaced models, the early tests and the draft GLBs in `art/refresh/`. `art/imp-demon` stays: the user made it the one style reference, in place of `art/ravager`, which was removed too. Its builder, its preview script and its entry in `drafts.mjs` were removed too. `art/test-imp-4` stays for its War Claws sheet. Their 17 builders in `tools/` were removed too; git history has them. Their preview scripts are still there and fail, because the models are gone. `preview-den-pillar.mjs` and `preview-hunter-cache.mjs` show the Fiend for scale (redrawn and checked 2026-12-28). `drafts.mjs` would recreate the other removed drafts, and `refresh-drafts.mjs` fails because it loads the old models.
 - 2026-12-27: The user approved `art/test-chest` as the level of detail for objects. The asset-maker agent reads its `close.png`, so keep that folder. Characters follow their own, simpler rules.
 - 2026-12-27: About 5000 triangles is the recommended size for image-based assets, not a hard limit. The user found the first tests (130 to 1136 triangles) too plain, so the agent adds a detail pass beyond the draft.
 - 2026-12-27: New assets start from an image the user gives, and go through five fixed cleanup steps in shared code, so the agent can't skip or reorder them. The steps were chosen by the user.
-- 2026-12-27: The user wants bought items visible on the Fiend, and a new look every six levels for items and buildings. The Fiend loses his hammer and fights with his claws. Claw and Bracers replaced Blade and Gloves for him too, so he gets the Hound's War Claws look, fitted to his hands (not built yet). Looks are in [art/item-looks.md](../art/item-looks.md), the work in [art/refresh-plan.md](../art/refresh-plan.md). Only drafts exist (not built yet): the game still draws one model per kind.
+- 2026-12-27: The user wants bought items visible on the Fiend, and a new look every six levels for items and buildings. The Fiend loses his hammer and fights with his claws. Claw and Bracers replaced Blade and Gloves for him too, so he gets the Hound's War Claws look, fitted to his hands. Looks are in [art/item-looks.md](../art/item-looks.md), the work in [art/refresh-plan.md](../art/refresh-plan.md). Built and in the game since 2026-12-28.
 - 2026-12-27: Generated maps (`maps/*.txt`, `maps/*.json`, `maps/*.png`), exported GLBs (`src/client/models/*.glb`), `.blend` files (`art/*.blend`), build output (`dist*/`) and the reference `.SC2Map` are blocked from hand edits. Change the generator instead: `tools/make_maps.py`, `tools/build_<name>.py`, or `npm run build`. Chosen by the user, because the next run overwrites a hand edit.
-- 2026-12-27: The user rebranded the game to Fiends vs Gnomes and postponed the art, so art keeps its old names and looks for now. What to build, keep and rename is in [art/rebrand.md](../art/rebrand.md).
+- 2026-12-27: The user rebranded the game to Fiends vs Gnomes. The new art followed on 2026-12-28, and the old models left the game. The brief is in [art/rebrand.md](../art/rebrand.md).
 - Date unknown (from [plan.md](../plan.md), still true): models use glTF (`.glb`), with free CC0 packs or our own models.
 - Date unknown (from [plan.md](../plan.md), still true): maps are text rows plus a JSON list of base sites, checked by a script.
 - Date unknown (from [plan.md](../plan.md), section 8, still true for the studies): models are low-poly 3D, with placeholders until the game is fun. The client still draws placeholders when an asset is missing.

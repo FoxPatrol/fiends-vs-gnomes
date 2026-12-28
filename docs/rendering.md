@@ -5,6 +5,7 @@ covers:
   - src/client/board.ts
   - src/client/models.ts
   - src/client/fiend.ts
+  - src/client/gear.ts
   - src/client/terrain.ts
 ---
 
@@ -36,8 +37,12 @@ The browser draws each match from the latest snapshot the server sends. `Board` 
 
 ### Models, loading and fallbacks
 
-- `Models.load(name, ready?)` fetches `./models/<name>.glb` (or the old file name that `consts.ts::MODEL_FILES` gives, until the rebranded art exists) through `import.meta.glob` and stores the result in `assets`. It has no cache check, so a second call for the same name fetches again. Current callers do not repeat a name, so this is latent.
-- A Hound is drawn with one of three models, `consts.ts::HOUND_MODELS[a.look]`. Each loads together with its own `<name>-claws.glb`. `models.ts::wear` hangs its parts on his `Grip` and `Elbow` bones once, on the shared asset, with `attach`, because his bones are turned in the file and a plain `add` would turn the parts too. `Models.equip` then shows the parts that match `a.items` each frame: the best Claw on the right hand, the second on the left, the best Bracers on both arms. A form lasts `LEVELS_PER_FORM` levels.
+- `Models.load(name, ready?)` fetches `./models/<name>.glb` (or the old file name that `consts.ts::MODEL_FILES` gives; only `pit-pillar` still has one) through `import.meta.glob` and stores the result in `assets`. It has no cache check, so a second call for the same name fetches again. Current callers do not repeat a name, so this is latent.
+- `models.ts::modelName` picks the file from kind and level. Kinds in `consts.ts::LEVELS_PER_MODEL` have one file per run of levels: `wall-1` for levels 1 to 6, `wall-2` for 7 to 12, and so on. Markets and Carts have one per level. When a level-up crosses into a new file, `Models.update` swaps the actor, and keeps its facing and the level-up pulse. `UNIT_MODELS` derives the load list from the level counts in `balance.ts`.
+- Within a file, `models.ts::badges` shows the one `Rank1` to `Rank6` node for the level. The Mole has one body, and its `Helmet1` to `Helmet8` nodes come from `mole-helmets.glb`.
+- A Hound is drawn with one of three models, `consts.ts::HOUND_MODELS[a.look]`. Each loads together with its own `<name>-claws.glb`.
+- `gear.ts::wear` hangs worn parts on their bones once, on the shared asset, with `attach`, because the bones are turned in the file and a plain `add` would turn the parts too. `gear.ts::equip` then shows the parts that match the items each frame, for Hounds and the Fiend: the best Claw on the right hand and the second on the left, the best Heart on the left shoulder and the second on the right, and the best one of everything else. A form lasts `LEVELS_PER_FORM` levels. An armour or cloak hides the Fiend's `Spikes` node, and a cloak hides his `Tail`, because they would stick out through it.
+- The Fiend's gear is worn before `Fiend` copies the see-through materials, so stealth fades every piece. When the snapshot has no items for him, he keeps what he last wore, so newer items never leak.
 - A failed load logs `Using fallback <name>` and does nothing else. `ready` runs only on success. Units keep their primitive shape, and scenery keeps its batch.
 - `Models.update` clones the asset for each unit with `clone` from SkeletonUtils and gives it its own `AnimationMixer`. The asset name is `a.kind.toLowerCase()`, or the model of his `look` for a Hound. It returns false when no asset is loaded.
 - Static scenery (boulders, pines, seams, ramp beacons, pit pillars) is placed once by `Models.place`. Each mesh in the GLB becomes one `InstancedMesh`. The fallback batch is removed when the load succeeds.
@@ -50,9 +55,9 @@ The browser draws each match from the latest snapshot the server sends. `Board` 
 |---|---|---|
 | Facing | `Entity.facing`, else last move direction, else shot direction | `Models.update` and `Fiend.update`. Idle keeps the last facing. |
 | Walking | Position change over 0.006 tiles with `Snapshot.speed > 0`; Walk holds for 0.14 s | `Models.update`, `Fiend.update` |
-| Attacking | `Snapshot.shots` (`fiend` flag for the Fiend, unit centre as origin for others) | `Hit` or `Fire` clip. Tower level 13 and up fires at 2.1x. |
+| Attacking | `Snapshot.shots` (`fiend` flag for the Fiend, unit centre as origin for others) | `Hit` or `Fire` clip. The Fiend uses `HitRight` with one Claw and switches hands otherwise. A Tower has no clip: code moves its crystal (`RECOIL`), 2.1x faster at level 13. |
 | Repairing | `Entity.repairing` | `Build` clip |
-| Casting | `Entity.cast` | Gnome has a procedural `Cast` clip. Other models use any clip named like cast, spell or channel. The Fiend only pulses its scale. |
+| Casting | `Entity.cast` | Any clip named like cast, spell or channel. `Cast` is stretched to last exactly as long as the cast. |
 | Stun | `Entity.stun` | Rotation wobble, and the Team tint flashes (Models only) |
 | Stealth | `hidden` or `stealthUntil` after `s.t` | Transparent fade near 0.34 opacity |
 | Construction | `ready` after `s.t` | Upper, Granary_Upper, WallBody and Frame parts squash to 0.38 height |
@@ -83,7 +88,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 - The plane's vertex order is assumed to match `Terrain.vertices` (row-major from the top, as `PlaneGeometry` builds it). This was read from the code and not run.
 - `paintRamp` paints the steps and uphill arrows into the floor canvas.
 - `flatY` lowers a point's screen y by its ground height times `incline`, so screen positions depend on terrain. `point` inverts this with 14 bisection steps.
-- Fog is a dark layer on the overlay canvas. Each `Sight` disk clears a radial gradient in it, using the radius from the snapshot. A sight with `height` below 2 is clipped to the tiles that pass `seesTile` (`src/shared/model.ts`), the same rule the server uses. The clip tile list is cached by the floored observer position, and the cache is cleared past 256 entries.
+- Fog is a dark layer on the overlay canvas. Each `Sight` disk clears a radial gradient in it, using the radius from the snapshot. A sight with `height` below 1 (low ground) is clipped to the tiles that pass `seesTile` (`src/shared/model.ts`), the same rule the server uses. The clip tile list is cached by the floored observer position, and the cache is cleared past 256 entries.
 
 ### Picking and camera
 
@@ -126,7 +131,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 | `src/client/board.ts::Batch`, `parts` | Primitive fallback shapes, instanced by shape |
 | `src/client/models.ts::Models` | GLB loading, per-unit clones, animation, paint, fade, scenery |
 | `src/client/fiend.ts::Fiend` | Single Fiend model with its own clips and stealth fade |
-| `src/client/fiend.ts::loadFiend` | Loads `ravager.glb` outside `Models` |
+| `src/client/fiend.ts::loadFiend` | Loads `fiend.glb` and the `fiend-*.glb` gear files outside `Models` |
 | `src/client/terrain.ts::Terrain` | Height field used for drawing and for `flatY` |
 | `src/client/terrain.ts::buildGrid`, `fitsBuilding` | Placement preview |
 
@@ -135,7 +140,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 - The Board draws only what the latest snapshot holds. Hidden units, paths and labels must be filtered by `Game.view`, not here.
 - The only units drawn without being visible now are ghosts: remembered structures, drawn grey.
 - The sim creates one Fiend per match (id 0), so one `Fiend` object is enough.
-- Missing assets must fall back, not throw. The one exception is the non-null node lookups in `Models.update` (`SpinSocket`, `Lens`, `Center`, `Inner`, `Outer`, `Bucket`, `Rope`, `Spool`) and the `Fire` clip in the tower branch. The current GLBs contain these names. A new model without them throws inside `draw`, and that frame stops drawing.
+- Missing assets must fall back, not throw. The one exception is the non-null node lookups in `Models.update` (`SpinSocket`, `Lens`, `Center`, `Inner`, `Outer`, `Bucket`, `Rope`, `Spool`). The current GLBs contain these names. A new model without them throws inside `draw`, and that frame stops drawing.
 - A shot counts as this unit's attack when its origin is within 0.05 tiles of the unit centre (`Models.update`).
 
 ## Gotchas
@@ -150,7 +155,6 @@ Gaps against AGENTS.md feedback rules:
 
 - **Interrupted casts have no cue.** The sim clears a cast when the unit is stunned (`game.ts`, `step`), and it clears a finished cast in the same block. Neither path sends a generic completion or interruption event. Spell-specific text such as `Hexed` is the only signal. The Board shows the cast bar until `cast.end` or until the cast is gone, so it cannot tell an interrupted cast from a completed one.
 - **Travelling spell areas are not previewed.** The impact ring has a fixed size, so the spell's radius is not shown during its flight.
-- **Fiend casting is weak in 3D.** `ravager.glb` has `Idle`, `Walk` and `Hit` clips and no cast clip, so the Fiend only pulses its scale (`fiend.ts`, `update`). The 2D ring and orbit dots are the only other cue.
 - **Fiend has no team tint.** Its team colour appears only in the 2D overlay.
 - **Floating income numbers are missing.** plan.md describes them, and no event kind carries income.
 

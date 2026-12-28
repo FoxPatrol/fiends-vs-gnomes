@@ -1,14 +1,12 @@
 import { chromium } from 'playwright'
 import { resolve } from 'node:path'
-import { writeFile, access } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
 const paths = {'/barrier.glb':'src/client/models/barrier.glb'}
-for (const name of ['wall','crystal-seam']) {
-  const full = 'src/client/models/'+name+'.glb'
-  paths['/'+name+'.glb'] = await access(full).then(()=>full, ()=>'art/'+name+'/draft.glb')
-}
+paths['/wall.glb'] = 'src/client/models/wall-1.glb'
+paths['/crystal-seam.glb'] = 'src/client/models/crystal-seam.glb'
 const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']})
 try {
   const page = await browser.newPage()
@@ -25,6 +23,8 @@ try {
     const loader = new GLTFLoader()
     const {scene:model,animations} = await loader.loadAsync('/barrier.glb')
     const wall = (await loader.loadAsync('/wall.glb')).scene
+    // Each level's badge is its own node, and the game shows one at a time.
+    wall.traverse((node) => { if (/^Rank[2-6]$/.test(node.name)) node.visible = false })
     const seam = (await loader.loadAsync('/crystal-seam.glb')).scene
     const scene = new T.Scene()
     const renderer = new T.WebGLRenderer({antialias:true,alpha:true})

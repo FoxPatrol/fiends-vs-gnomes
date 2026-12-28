@@ -2,9 +2,10 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { buildings, type Item } from '../shared/balance.ts'
+import { buildings, carts, swords } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
-import { HOUND_MODELS, LEVELS_PER_FORM, MODEL_FILES } from './consts.ts'
+import { HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, RECOIL_LIFTS, RECOIL_TIMES, SHAFT_LIFT } from './consts.ts'
+import { equip, wear } from './gear.ts'
 
 export type Place = { x: number; y: number; z: number; turn: number }
 type Actor = {
@@ -19,10 +20,30 @@ type Actor = {
   movingUntil: number
   lastLevel: number
   levelAt?: number
+  firedAt?: number
+  castAt?: number
 }
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max))
-const shaftSize: Record<number, [number, number]> = { 1: [1, 1], 2: [2, 1.6], 4: [4, 2.5] }
+const shaftSize: Record<number, [number, number]> = { 1: [1, 1], 2: [2, 1.6], 4: [1, 1] }
+const RECOIL = new T.LinearInterpolant(new Float64Array(RECOIL_TIMES), new Float64Array(RECOIL_LIFTS), 1)
+
+// The model file for a unit. A form is a run of levels that share one file.
+export function modelName(a: Pick<Entity, 'kind' | 'level' | 'look'>) {
+  if (a.kind === 'Hound') return HOUND_MODELS[a.look ?? 0]
+  const per = LEVELS_PER_MODEL[a.kind]
+  return per ? a.kind.toLowerCase() + '-' + Math.ceil(a.level / per) : a.kind.toLowerCase()
+}
+
+// Every model name the board loads, so a new level can't be missing its file.
+export const UNIT_MODELS = [
+  ...HOUND_MODELS,
+  'gnome', 'spirit', 'mole', 'lantern', 'burrow', 'library', 'hall', 'granary', 'barrier',
+  ...Object.entries(LEVELS_PER_MODEL).flatMap(([kind, per]) => {
+    const levels = kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : buildings[kind].length
+    return Array.from({ length: Math.ceil(levels / per) }, (_, i) => kind.toLowerCase() + '-' + (i + 1))
+  }),
+]
 
 export class Models {
   assets = new Map<string, GLTF>()
@@ -42,9 +63,10 @@ export class Models {
   load(name: string, ready?: () => void) {
     const urls = import.meta.glob<string>('./models/*.glb', { query: '?url', import: 'default', eager: true })
     const get = (file: string) => new GLTFLoader().loadAsync(urls['./models/' + file + '.glb'])
-    Promise.all([get(MODEL_FILES[name] ?? name), HOUND_MODELS.includes(name) ? get(name + '-claws') : undefined])
-      .then(([asset, gear]) => {
-        if (gear) wear(asset.scene, gear.scene)
+    const gear = name === 'mole' ? 'mole-helmets' : HOUND_MODELS.includes(name) ? name + '-claws' : undefined
+    Promise.all([get(MODEL_FILES[name] ?? name), gear ? get(gear) : undefined])
+      .then(([asset, worn]) => {
+        if (worn) wear(asset.scene, worn.scene)
         if (this.disposed) return release(asset.scene)
         this.assets.set(name, asset)
         ready?.()
@@ -75,13 +97,18 @@ export class Models {
 
   // False while the asset is missing, so the caller draws its placeholder.
   update(a: Entity, s: Snapshot, pos: Point, height: number, dt: number, w: World, jumping: boolean) {
-    const name = a.kind === 'Hound' ? HOUND_MODELS[a.look ?? 0] : a.kind.toLowerCase(),
+    const name = modelName(a),
       asset = this.assets.get(name)
     if (!asset) return false
-    let actor = this.actors.get(a.id)
+    const old = this.actors.get(a.id)
+    let actor = old
     if (actor && actor.name !== name) actor = this.remove(a.id)
     const fresh = !actor
-    if (!actor) this.actors.set(a.id, (actor = this.spawn(name, asset, s, a.level)))
+    if (!actor) {
+      this.actors.set(a.id, (actor = this.spawn(name, asset, s, old?.lastLevel ?? a.level)))
+      // A new form keeps the way its unit faced.
+      if (old) actor.root.rotation.y = old.root.rotation.y
+    }
     const { root, mixer } = actor
     const dx = pos.x - root.position.x,
       dz = pos.y - root.position.z
@@ -94,9 +121,10 @@ export class Models {
     root.scale.set(wide, tall, wide)
     if (a.finish > s.t) root.scale.y *= 1 + Math.sin(s.t * 19) * 0.025
     this.paint(actor, a, s)
-    if (a.kind === 'Hound') this.equip(actor, a.items ?? [])
+    if (a.kind === 'Hound') equip(root, a.items ?? [])
     const stealth = a.hidden > s.t || (a.stealthUntil ?? 0) > s.t
     if (stealth) this.fade(actor, 0.34 + 0.08 * Math.sin(s.t * 8))
+    if (fresh || actor.lastLevel !== a.level) badges(root, a.level)
     if (actor.lastLevel !== a.level) {
       actor.lastLevel = a.level
       actor.levelAt = s.t
@@ -120,19 +148,21 @@ export class Models {
     if (moving) turnTo = { x: dx, y: dz }
     if (shot) turnTo = { x: shot.b.x - shot.a.x, y: shot.b.y - shot.a.y }
 
-    if (name === 'tower') {
-      root.getObjectByName('SpinSocket')!.rotation.y = s.t
-      const fire = actor.clips.get('Fire')!
+    if (a.kind === 'Tower') {
+      const socket = root.getObjectByName('SpinSocket')!
+      socket.rotation.y = s.t
+      if (shot) actor.firedAt = shot.t
       // Level 13 fires every 0.2 s, faster than the authored recoil.
-      if (shot) fire.reset().setEffectiveTimeScale(a.level >= 13 ? 2.1 : 1).play()
+      const since = actor.firedAt === undefined ? 0 : (s.t - actor.firedAt) * (a.level >= 13 ? 2.1 : 1)
+      socket.position.y = actor.rest.get(socket)! + RECOIL.evaluate(since)[0]
     } else if (name === 'lantern') {
       root.getObjectByName('Lens')!.rotation.y = s.t
     } else if (name === 'barrier') {
       const age = 6 - (a.ward - s.t)
       for (const [part, delay] of [['Center', 0], ['Inner', 0], ['Outer', 2 / 24]] as const)
         root.getObjectByName(part)!.scale.y = clamp(Math.min(age - delay, a.ward - s.t) * 4, 0.05, 1)
-    } else if (name === 'shaft') {
-      this.hoist(actor, a.ready > s.t ? 0 : s.t)
+    } else if (a.kind === 'Shaft') {
+      this.hoist(actor, a.ready > s.t ? 0 : s.t, a.size === 4 ? SHAFT_LIFT : 1)
     } else if (buildings[a.kind]) {
       // Other buildings stay still.
     } else {
@@ -144,6 +174,14 @@ export class Models {
         if (castClip) clip = castClip
       }
       let rate = clip === 'Walk' ? 1.7 : 1
+      if (clip === 'Cast' && a.cast) {
+        const casting = actor.clips.get('Cast')!
+        // A second cast right after the first has no other clip in between to restart it.
+        if (a.cast.start !== actor.castAt) casting.reset()
+        actor.castAt = a.cast.start
+        // The cast clip plays out over the whole cast.
+        rate = casting.getClip().duration / (a.cast.end - a.cast.start)
+      }
       if (name === 'mole' && !walking) {
         const seam = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].find(([i, j]) =>
           '*$'.includes(w.rows[a.y + j]?.[a.x + i] ?? '!'),
@@ -153,7 +191,7 @@ export class Models {
           root.rotation.y = Math.atan2(seam[0], seam[1])
         }
       }
-      if (name === 'cart') {
+      if (a.kind === 'Cart') {
         // One Roll loop is one turn of a wheel with radius 0.21.
         clip = jumping ? 'Jump' : walking ? 'Roll' : 'Idle'
         rate = clip === 'Roll' && dt ? Math.min(4, Math.hypot(dx, dz) / dt / (s.speed || 1) / 1.32) || 1 : 1
@@ -207,33 +245,15 @@ export class Models {
   }
 
   // shortcut: every unit is its own draw calls, instance the static buildings if big bases drop frames.
-  private spawn(name: string, asset: GLTF, s: Snapshot, level: number): Actor {
+  private spawn(name: string, asset: GLTF, s: Snapshot, lastLevel: number): Actor {
     const root = clone(asset.scene)
     const mixer = new T.AnimationMixer(root)
     const clips = new Map(asset.animations.map((c) => [c.name, mixer.clipAction(c)]))
-    if (name === 'gnome' && !clips.has('Cast')) {
-      // Raise the staff and the free hand into a distinct casting pose through the wind-up.
-      const times = [0, 0.25, 0.8, 1]
-      const poses: Record<string, number[]> = {
-        ShoulderR: [0, -0.75, -1.05, 0.2],
-        ElbowR: [0, -0.45, -0.55, -0.2],
-        ShoulderL: [0, -0.35, -0.7, 0.15],
-        ElbowL: [0, -0.5, -0.55, -0.1],
-        Spine: [0, 0.08, 0.12, -0.15],
-        Head: [0, -0.1, -0.15, 0.05],
-      }
-      const tracks = Object.entries(poses).map(([joint, angles]) => new T.QuaternionKeyframeTrack(
-        joint + '.quaternion', times, angles.flatMap((angle) => new T.Quaternion().setFromEuler(new T.Euler(angle, 0, 0)).toArray()),
-      ))
-      const casting = mixer.clipAction(new T.AnimationClip('Cast', 1, tracks))
-      casting.setLoop(T.LoopOnce, 1).clampWhenFinished = true
-      clips.set('Cast', casting)
-    }
-    for (const once of ['Fire', 'Hit', 'Jump']) {
+    for (const once of ['Fire', 'Hit', 'Jump', 'Cast']) {
       const action = clips.get(once)
       if (!action) continue
       action.setLoop(T.LoopOnce, 1)
-      action.clampWhenFinished = once === 'Jump'
+      action.clampWhenFinished = once === 'Jump' || once === 'Cast'
     }
     const rest = new Map<T.Object3D, number>()
     root.traverse((node) => {
@@ -245,7 +265,7 @@ export class Models {
     const top = new T.Box3().setFromObject(asset.scene).max.y
     this.scene.add(root)
     // Old shots from before this unit was seen must not replay.
-    return { name, root, mixer, clips, rest, top, lastShot: s.t - 0.1, movingUntil: -1, lastLevel: level }
+    return { name, root, mixer, clips, rest, top, lastShot: s.t - 0.1, movingUntil: -1, lastLevel }
   }
 
   private paint(actor: Actor, a: Entity, s: Snapshot) {
@@ -299,30 +319,13 @@ export class Models {
   }
 
   // Bucket up over 28 frames, hold to 36, down by 64, rest to 72, at 24 fps.
-  private hoist(actor: Actor, t: number) {
+  private hoist(actor: Actor, t: number, reach: number) {
     const frame = (t * 24) % 72
     const lift = 0.22 * (frame < 36 ? Math.min(1, frame / 28) : clamp((64 - frame) / 28, 0, 1))
     const bucket = actor.root.getObjectByName('Bucket')!
-    bucket.position.y = actor.rest.get(bucket)! + lift
+    bucket.position.y = actor.rest.get(bucket)! + lift * reach
     actor.root.getObjectByName('Rope')!.scale.y = 1 - lift / 0.446
     actor.root.getObjectByName('Spool')!.rotation.x = -lift / 0.095
-  }
-
-  // One Claw shows on the right hand, two or more on both, the best first. Only the best Bracers count.
-  private equip(actor: Actor, items: Item[]) {
-    const form = (name: string, nth = 0) => {
-      const levels = items.filter((i) => i.name === name).map((i) => i.level).sort((a, b) => b - a)
-      return levels[nth] ? Math.ceil(levels[nth] / LEVELS_PER_FORM) : 0
-    }
-    const worn = new Set([
-      'Claw' + form('Claw') + 'R',
-      'Claw' + form('Claw', 1) + 'L',
-      'Bracer' + form('Bracers') + 'R',
-      'Bracer' + form('Bracers') + 'L',
-    ])
-    actor.root.traverse((node) => {
-      if (/^(Claw|Bracer)\d[LR]$/.test(node.name)) node.visible = worn.has(node.name)
-    })
   }
 
   private remove(id: number) {
@@ -340,16 +343,12 @@ export class Models {
   }
 }
 
-// Hangs the Hound's Claw and Bracers on his hands and forearms. Both models are in the rest pose here,
-// and `attach` keeps each part's place although the bones are turned.
-export function wear(body: T.Object3D, gear: T.Object3D) {
-  body.updateWorldMatrix(true, true)
-  gear.updateWorldMatrix(true, true)
-  for (const part of [...gear.children]) {
-    const bone = body.getObjectByName((part.name.startsWith('Claw') ? 'Grip' : 'Elbow') + part.name.slice(-1))!
-    bone.attach(part)
-    part.visible = false
-  }
+// The Rank part of a form for this level, and the Helmet for the mole's level.
+function badges(root: T.Object3D, level: number) {
+  root.traverse((node) => {
+    const part = /^(Rank|Helmet)(\d)$/.exec(node.name)
+    if (part) node.visible = part[1] === 'Helmet' ? Number(part[2]) === level : Number(part[2]) === (level - 1) % LEVELS_PER_FORM + 1
+  })
 }
 
 function release(root: T.Object3D) {

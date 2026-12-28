@@ -1,6 +1,6 @@
 # Build the Barrier
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=barrier`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Ravager](../ravager/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=barrier`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
 **Structures** · Temporary 2 × 2 obstruction with a six-second lifetime. Aim for 2.5 high.
 

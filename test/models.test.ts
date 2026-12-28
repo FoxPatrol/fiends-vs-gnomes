@@ -1,18 +1,70 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { Models, wear } from '../src/client/models.ts'
-import { HOUND_MODELS, MODEL_FILES } from '../src/client/consts.ts'
-import { gear, spirits } from '../src/shared/balance.ts'
+import { Models, UNIT_MODELS, modelName } from '../src/client/models.ts'
+import { wear } from '../src/client/gear.ts'
+import { FIEND_GEAR, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, SHAFT_LIFT } from '../src/client/consts.ts'
+import { buildings, carts, gear, moles, spirits, swords } from '../src/shared/balance.ts'
+import { mid, type Entity, type Shot, type Snapshot, type World } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 
 const WEAR_TOLERANCE = 1e-4
 const HOUND_ID = 1
+const UNIT_ID = 1
 const FRAME = 0.1
 const SEED = 49
+// Seconds after a level change, while the level pulse is still up.
+const PULSE_PROBE = 0.05
+// Seconds after a shot, when the tower's crystal is kicked back.
+const KICK_PROBE = 0.083
+// Seconds after a shot, when the crystal is back at rest.
+const SETTLED = 1
+// Seconds at which a shaft bucket is mid-lift.
+const LIFT_AT = 1
+const LIFT_TOLERANCE = 1e-9
+const PLAIN_SCALE = 1
+
+const newGame = () =>
+  new Game(loadMap(0), { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }, SEED)
+const levelCount = (kind: string) =>
+  kind === 'Sellsword' ? swords.length : kind === 'Cart' ? carts.length : buildings[kind].length
+// A unit of this kind and level, placed where the sample Gnome stands.
+function unitAt(s: Snapshot, kind: string, level: number, id = UNIT_ID): Entity {
+  const size = kind === 'Shaft' ? buildings.Shaft[level - 1].size : 1
+  return { ...s.units[0], id, kind, level, size, ready: 0 }
+}
+function snap(s: Snapshot, t: number, shots: Shot[] = []): Snapshot {
+  return { ...s, t, speed: 1, shots }
+}
+function draw(models: Models, a: Entity, s: Snapshot, w: World) {
+  return models.update(a, s, { x: a.x, y: a.y }, 0, FRAME, w, false)
+}
+async function load(name: string) {
+  const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
+  return new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
+}
+// Loads a model the way Models.load does, with the mole's helmets worn.
+async function loadUnit(name: string) {
+  const asset = await load(name)
+  if (name === 'mole') wear(asset.scene, (await load('mole-helmets')).scene)
+  return asset
+}
+async function ensure(models: Models, a: Entity) {
+  const name = modelName(a)
+  if (!models.assets.has(name)) models.assets.set(name, await loadUnit(name))
+}
+// The visible nodes whose names match, sorted.
+function visibleNames(scene: T.Scene, pattern: RegExp) {
+  const names: string[] = []
+  scene.traverse((node) => {
+    if (node.visible && pattern.test(node.name)) names.push(node.name)
+  })
+  return names.sort()
+}
 
 // Catches a re-export that renames a node or clip the client drives.
 test('every unit and building model draws, animates and is removed again', async () => {
@@ -31,9 +83,9 @@ test('every unit and building model draws, animates and is removed again', async
   const units = [...kinds.split(' ').map((kind) => ({ kind, look: undefined })), ...hounds].map(({ kind, look }, id) => {
     return { ...s.units[0], id, kind, look, size: kind === 'Shaft' ? 2 : 1, level: 1, ready: 0, ward: s.t + 6 }
   })
-  for (const { kind, look } of units) {
-    const name = kind === 'Hound' ? HOUND_MODELS[look!] : kind.toLowerCase()
-    const file = await readFile(new URL('../src/client/models/' + (MODEL_FILES[name] ?? name) + '.glb', import.meta.url))
+  for (const unit of units) {
+    const name = modelName(unit)
+    const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
     models.assets.set(name, await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, ''))
   }
   for (const t of [1, 1.1]) {
@@ -107,4 +159,146 @@ test('The Hound wears the forms of his items', async () => {
     }
   }
   models.dispose()
+})
+
+test('modelName picks the file of each form, look and kind', () => {
+  const cases: { id: string; unit: Pick<Entity, 'kind' | 'level' | 'look'>; file: string }[] = [
+    { id: 'Wall 1', unit: { kind: 'Wall', level: 1 }, file: 'wall-1' },
+    { id: 'Wall 6', unit: { kind: 'Wall', level: LEVELS_PER_FORM }, file: 'wall-1' },
+    { id: 'Wall 7', unit: { kind: 'Wall', level: LEVELS_PER_FORM + 1 }, file: 'wall-2' },
+    { id: 'Wall 12', unit: { kind: 'Wall', level: 2 * LEVELS_PER_FORM }, file: 'wall-2' },
+    { id: 'Wall 13', unit: { kind: 'Wall', level: 2 * LEVELS_PER_FORM + 1 }, file: 'wall-3' },
+    { id: 'Wall 18', unit: { kind: 'Wall', level: 3 * LEVELS_PER_FORM }, file: 'wall-3' },
+    { id: 'Tower 13', unit: { kind: 'Tower', level: 13 }, file: 'tower-3' },
+    { id: 'Mint 6', unit: { kind: 'Mint', level: LEVELS_PER_FORM }, file: 'mint-1' },
+    { id: 'Mint 7', unit: { kind: 'Mint', level: LEVELS_PER_FORM + 1 }, file: 'mint-2' },
+    { id: 'Shaft 6', unit: { kind: 'Shaft', level: LEVELS_PER_FORM }, file: 'shaft-1' },
+    { id: 'Shaft 7', unit: { kind: 'Shaft', level: LEVELS_PER_FORM + 1 }, file: 'shaft-2' },
+    { id: 'Sellsword 11', unit: { kind: 'Sellsword', level: 11 }, file: 'sellsword-2' },
+    { id: 'Market 3', unit: { kind: 'Market', level: 3 }, file: 'market-3' },
+    { id: 'Cart 2', unit: { kind: 'Cart', level: 2 }, file: 'cart-2' },
+    { id: 'Mole 8', unit: { kind: 'Mole', level: 8 }, file: 'mole' },
+    { id: 'Hound look 1', unit: { kind: 'Hound', level: 1, look: 1 }, file: 'mastiff' },
+    { id: 'Hound without look', unit: { kind: 'Hound', level: 1 }, file: 'hellhound' },
+  ]
+  for (const { id, unit, file } of cases) assert.equal(modelName(unit), file, id)
+})
+
+test('every model in the list has a file on disk', () => {
+  const files = [
+    ...UNIT_MODELS.map((name) => MODEL_FILES[name] ?? name),
+    'mole-helmets',
+    'fiend',
+    ...FIEND_GEAR.map((part) => 'fiend-' + part),
+  ]
+  for (const file of files) assert.ok(existsSync(new URL('../src/client/models/' + file + '.glb', import.meta.url)), file)
+})
+
+test('every level of a kind with its own model file names a model in the list', () => {
+  for (const kind of Object.keys(LEVELS_PER_MODEL)) {
+    for (let level = 1; level <= levelCount(kind); level++) {
+      assert.ok(UNIT_MODELS.includes(modelName({ kind, level })), kind + ' ' + level)
+    }
+  }
+})
+
+for (const kind of ['Wall', 'Tower', 'Mint', 'Shaft', 'Sellsword']) {
+  test(`${kind} shows one Rank per level and swaps its model at each form`, async () => {
+    const scene = new T.Scene(),
+      models = new Models(scene),
+      game = newGame(),
+      s = game.view()
+    for (let level = 1; level <= levelCount(kind); level++) {
+      const a = unitAt(s, kind, level)
+      await ensure(models, a)
+      assert.ok(draw(models, a, snap(s,s.t), game.w), kind + ' ' + level)
+      assert.equal(scene.children.length, 1, kind + ' ' + level)
+      assert.deepEqual(visibleNames(scene, /^Rank\d$/),['Rank' + ((level - 1) % LEVELS_PER_FORM + 1)], kind + ' ' + level)
+    }
+    models.dispose()
+  })
+}
+
+test('The mole shows the Helmet of its level', async () => {
+  const scene = new T.Scene(),
+    models = new Models(scene),
+    game = newGame(),
+    s = game.view()
+  for (let level = 1; level <= moles.length; level++) {
+    const a = unitAt(s, 'Mole', level)
+    await ensure(models, a)
+    assert.ok(draw(models, a, snap(s,s.t), game.w), 'Mole ' + level)
+    assert.equal(scene.children.length, 1, 'Mole ' + level)
+    assert.deepEqual(visibleNames(scene, /^Helmet\d$/),['Helmet' + level], 'Mole ' + level)
+  }
+  models.dispose()
+})
+
+test('A form change keeps the level pulse, and a unit first seen at a new level does not pulse', async () => {
+  const scene = new T.Scene(),
+    models = new Models(scene),
+    game = newGame(),
+    s = game.view()
+  const before = unitAt(s, 'Wall', LEVELS_PER_FORM),
+    after = unitAt(s, 'Wall', LEVELS_PER_FORM + 1)
+  await ensure(models, before)
+  await ensure(models, after)
+  assert.ok(draw(models, before, snap(s,s.t), game.w))
+  const changed = s.t + FRAME
+  assert.ok(draw(models, after, snap(s,changed), game.w))
+  assert.equal(scene.children.length, 1)
+  assert.ok(draw(models, after, snap(s,changed + PULSE_PROBE), game.w))
+  assert.notEqual(scene.children[0].scale.x, PLAIN_SCALE)
+  // A unit first seen at level 7 has no pulse.
+  models.finish(s, new Set(), () => 0)
+  const fresh = unitAt(s, 'Wall', LEVELS_PER_FORM + 1, UNIT_ID + 1)
+  assert.ok(draw(models, fresh, snap(s,changed), game.w))
+  assert.equal(scene.children[0].scale.x, PLAIN_SCALE)
+  models.dispose()
+})
+
+test("A Tower's crystal is kicked back by a shot and is at rest a second later", async () => {
+  const scene = new T.Scene(),
+    models = new Models(scene),
+    game = newGame(),
+    s = game.view()
+  const tower = unitAt(s, 'Tower', 1)
+  await ensure(models, tower)
+  const socket = () => scene.children[0].getObjectByName('SpinSocket')!
+  assert.ok(draw(models, tower, snap(s,s.t), game.w))
+  const rest = socket().position.y
+  const shotAt = s.t + FRAME
+  const shot = { a: mid(tower), b: { x: tower.x + 1, y: tower.y }, t: shotAt, hunt: false }
+  assert.ok(draw(models, tower, snap(s,shotAt, [shot]), game.w))
+  assert.equal(socket().position.y, rest)
+  assert.ok(draw(models, tower, snap(s,shotAt + KICK_PROBE), game.w))
+  assert.notEqual(socket().position.y, rest)
+  assert.ok(draw(models, tower, snap(s,shotAt + SETTLED), game.w))
+  assert.equal(socket().position.y, rest)
+  models.dispose()
+})
+
+// The bucket's lift at LIFT_AT above its rest height, and the root scale, for a shaft of this level.
+async function shaftLift(level: number) {
+  const scene = new T.Scene(),
+    models = new Models(scene),
+    game = newGame(),
+    s = game.view()
+  const shaft = unitAt(s, 'Shaft', level)
+  await ensure(models, shaft)
+  const bucket = () => scene.children[0].getObjectByName('Bucket')!
+  draw(models, shaft, snap(s,0), game.w)
+  const rest = bucket().position.y
+  draw(models, shaft, snap(s,LIFT_AT), game.w)
+  const result = { lift: bucket().position.y - rest, scale: scene.children[0].scale.toArray() }
+  models.dispose()
+  return result
+}
+
+test('A size 4 shaft keeps its scale and lifts its bucket SHAFT_LIFT times as far as shaft-1', async () => {
+  const small = await shaftLift(1),
+    big = await shaftLift(LEVELS_PER_FORM + 1)
+  assert.ok(small.lift > 0)
+  assert.deepEqual(big.scale, [PLAIN_SCALE, PLAIN_SCALE, PLAIN_SCALE])
+  assert.ok(Math.abs(big.lift - SHAFT_LIFT * small.lift) < LIFT_TOLERANCE)
 })

@@ -1,6 +1,6 @@
 # Build the Library
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=library`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Ravager](../ravager/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=library`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
 **Structures** · 4 × 4 tiles. Aim for 3.7 high.
 

@@ -1,6 +1,6 @@
 # Build the Ramp Beacon
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=ramp-beacon`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Ravager](../ravager/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=ramp-beacon`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
 **Terrain** · One marker, four per ramp. Target 0.55 wide and 1.75 high.
 

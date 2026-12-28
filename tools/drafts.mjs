@@ -102,8 +102,8 @@ try {
         orb(red, 0, 2, -0.12, 0.13, 0.26, 0.38)
       } else drum(armor, 0, 2, -0.18, 0.32, 0.49, 0).rotation.x = -0.58
     }
-    function troll(big) {
-      const skin = big ? red : 0xa32d58
+    function troll() {
+      const skin = 0xa32d58
       orb(skin, 0, 1.31, -0.15, 0.88, 0.98, 0.69)
       drum(plum, 0, 0.78, 0, 0.78, 0.68, 0.59)
       drum(ink, 0, 1, 0, 0.756, 0.19)
@@ -119,15 +119,9 @@ try {
         orb(skin, i * 1.1, 0.88, 0.25, 0.39)
         box(gold, i * 0.23, 2.14, 0.818, 0.21, 0.076, 0.06).rotation.z = i * 0.27
         drum(bone, i * 0.31, 1.88, 0.995, 0.092, 0.325, 0).rotation.z = -i * 0.22
-        if (big) drum(bone, i * 0.51, 2.54, 0.18, 0.2, 0.77, 0).rotation.z = -i * 0.44
         for (const z of [-0.24, 0.16]) drum(stone, i * 0.95, 2.12, z, 0.13, 0.45, 0)
       }
-      if (big) {
-        drum(wood, 1.25, 1.13, 0.61, 0.082, 1.83)
-        box(stone, 1.25, 1.93, 0.61, 0.91, 0.53, 0.54)
-        box(ink, 1.25, 1.93, 0.61, 0.32, 0.59, 0.6)
-        gem(brass, 1.25, 1.93, 0.93, 0.12, 0.18)
-      } else drum(gold, 0, 2.68, 0.22, 0.22, 0.6, 0)
+      drum(gold, 0, 2.68, 0.22, 0.22, 0.6, 0)
     }
     function plinth(c) {
       box(ink, 0, 0.12, 0, 2, 0.24, 2)
@@ -224,8 +218,7 @@ try {
     const designs = {
       Warden: () => elf(teal, mint),
       Sellsword: () => elf(blue, light),
-      Ravager: () => troll(true),
-      Thrall: () => troll(false),
+      Thrall: () => troll(),
       Shade() {
         gem(violet, 0, 0.86, 0, 0.61, 0.86)
         orb(0x5155b2, 0, 1.57, 0, 0.62, 0.65, 0.56)

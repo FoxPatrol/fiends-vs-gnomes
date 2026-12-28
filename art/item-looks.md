@@ -1,6 +1,6 @@
 # How items and levels look
 
-What every Fiend item and every upgrade looks like, so a player can read an enemy without opening the HUD. These are drafts for review: nothing here is in the game yet. The work to get there is in [refresh-plan.md](refresh-plan.md). Prices and stats live in [balance.md](../balance.md).
+What every Fiend item and every upgrade looks like, so a player can read an enemy without opening the HUD. In the game since 2026-12-28, except the studs on the Fiend's items. How it was planned is in [refresh-plan.md](refresh-plan.md). Prices and stats live in [balance.md](../balance.md).
 
 ## The rule
 
@@ -22,7 +22,7 @@ What every Fiend item and every upgrade looks like, so a player can read an enem
 
 ![The Fiend wearing each item](refresh/fiend-gear.png)
 
-**With no items he is bare:** no hammer, no claw sheaths, no shoulder plates, no bracers, no boots. He keeps his horns, belt and loincloth. Today's model already wears all that armour, so bought items would not stand out on it.
+**With no items he is bare:** no hammer, no claw sheaths, no shoulder plates, no bracers, no boots. He keeps his horns, belt, loincloth, back spikes and tail. An armour or cloak covers the spikes, and a cloak covers the tail too. Since 2026-12-28 his body is the Demon (`art/imp-demon`); the pictures here still show the older one.
 
 | Item | What it gives | On the Fiend | How many show |
 |---|---|---|---|
@@ -39,7 +39,7 @@ When he owns more claws or hearts than he can show, the highest levels show. Two
 
 **Why a helm for regeneration:** your idea works best. The game camera looks down on his head, so the helm is the easiest item to see. The green gem says healing.
 
-**Hardest to see:** the vest. From the front his head and jaw cover most of it, so it reaches over the shoulders and is pale tan in form 1. It reads best from behind.
+**Hardest to see:** the vest. From the front his head covers most of it, so it reaches over the shoulders and is pale tan in form 1. It reads best from behind.
 
 ![Full builds, today's animations and play size](refresh/fiend-forms.png)
 

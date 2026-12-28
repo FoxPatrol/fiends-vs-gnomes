@@ -7,7 +7,7 @@ try {
   const page = await browser.newPage()
   const assets = {
     '/cache.glb': 'src/client/models/hunter-cache.glb',
-    '/ravager.glb': 'src/client/models/ravager.glb',
+    '/fiend.glb': 'src/client/models/fiend.glb',
     '/coins.glb': 'src/client/models/gold-pickup.glb',
   }
   await page.route('http://art.local/**', route => {
@@ -22,7 +22,7 @@ try {
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
     const loader = new GLTFLoader()
     const { scene: model, animations } = await loader.loadAsync('/cache.glb')
-    const hunter = await loader.loadAsync('/ravager.glb')
+    const hunter = await loader.loadAsync('/fiend.glb')
     const coins = (await loader.loadAsync('/coins.glb')).scene
     const meshes = []
     model.traverse(node => { if (node.isMesh) meshes.push(node) })
@@ -73,7 +73,7 @@ try {
     scene.remove(model)
 
     // Board mockup: sold four-tile Hearth shown as worn bare earth, neighboring
-    // ordinary gold, and the actual Ravager walking past on the right.
+    // ordinary gold, and the actual Fiend walking past on the right.
     const board = new T.Group(); scene.add(board)
     function box(w,h,d,x,y,z,color) {
       const tile = new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({ color, roughness:1 }))
@@ -86,9 +86,9 @@ try {
     for (const [x,z,r] of [[-1.6,1.0,.22],[-2.65,-.4,-.23],[-.9,-1.7,.26]]) {
       const coin = coins.clone(); coin.position.set(x,0,z); coin.rotation.y = r; board.add(coin)
     }
-    const ravager = hunter.scene
-    ravager.scale.setScalar(.9); ravager.position.set(1.7,0,-.35); ravager.rotation.y = .28; board.add(ravager)
-    const mixer = new T.AnimationMixer(ravager)
+    const fiend = hunter.scene
+    fiend.scale.setScalar(.9); fiend.position.set(1.7,0,-.35); fiend.rotation.y = .28; board.add(fiend)
+    const mixer = new T.AnimationMixer(fiend)
     mixer.clipAction(hunter.animations.find(a => a.name === 'Walk')).play(); mixer.setTime(6/24)
 
     const target = new T.Vector3(.05,.35,0)
@@ -105,7 +105,7 @@ try {
       }
     }
     boardShot(18,527,600,475,82,true)
-    label('FORMER HEARTH / PASSING RAVAGER',318,1026)
+    label('FORMER HEARTH / PASSING FIEND',318,1026)
     boardShot(650,527,340,235,32,true)
     label('32 PX / TILE',820,789)
     boardShot(1020,571,220,147,18,true)
@@ -113,7 +113,7 @@ try {
     // Collection is immediate. Simulate the resulting snapshot by removing the
     // cache when the hunter moves onto its tile; ordinary coins remain.
     board.remove(cache)
-    ravager.position.set(-.5,0,.2); mixer.setTime(18/24)
+    fiend.position.set(-.5,0,.2); mixer.setTime(18/24)
     boardShot(650,810,340,190,32,false)
     label('COLLECTED / SAME BOARD',820,1026)
     return { png:sheet.toDataURL(), dimensions:dimensions.toArray(), min:bounds.min.toArray(), max:bounds.max.toArray(),

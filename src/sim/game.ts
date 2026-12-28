@@ -1136,7 +1136,7 @@ export class Game {
       mining: p.mining,
       price: this.price,
       items: p.items,
-      fiendItems: !p.hunter && units.some((a) => a.id === 0 && !a.ghost) ? this.fiend.items : undefined,
+      fiendItems: p.id && units.some((a) => a.id === 0 && !a.ghost) ? this.fiend.items : undefined,
       claws: p.claws,
       builders: p.builders.filter((time) => time <= this.t).length,
       damage: p.damage,

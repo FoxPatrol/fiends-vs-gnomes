@@ -148,7 +148,8 @@ export function heightAt(world: World, point: Point) {
   const x = Math.max(0, Math.min(world.w - 1, Math.floor(point.x)))
   const y = Math.max(0, Math.min(world.h - 1, Math.floor(point.y)))
   const tile = world.heights[y]?.[x] ?? '.'
-  return tile === 'H' ? 2 : tile === 'R' ? 1 : 0
+  // A ramp counts as high ground, so whoever stands on it sees the plot.
+  return tile === 'H' || tile === 'R' ? 1 : 0
 }
 // A viewer sees tiles up to its own height, plus higher tiles that touch open ground it can see.
 // Walls do not count as open ground, or they would reveal the edge of the plot behind them.

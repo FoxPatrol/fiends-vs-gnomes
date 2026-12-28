@@ -90,7 +90,7 @@ test('Low ground cannot see a higher Gnome while an observer above can see below
   assert.equal(g.visible(p, r.unit), true)
 })
 
-test('Each level sees only the first tiles of the next one up a ramp', () => {
+test('Low ground sees only the foot of a ramp, and the ramp sees all the high ground', () => {
   const { g, r, p } = arena()
   // Low ground up to x 15, a walled ramp at 16 to 18, then high ground.
   g.w.heights = g.w.rows.map((_, y) => '.'.repeat(16) + (y >= 18 && y < 22 ? 'RRR' : '...') + 'H'.repeat(21))
@@ -101,7 +101,7 @@ test('Each level sees only the first tiles of the next one up a ramp', () => {
     return g.visible(r, p.unit)
   }
   assert.deepEqual([15, 16, 17, 18, 19].map((x) => sees(13, x)), [true, true, false, false, false])
-  assert.deepEqual([13, 16, 18, 19, 20].map((x) => sees(16, x)), [true, true, true, true, false])
+  assert.deepEqual([13, 16, 18, 19, 20, 22].map((x) => sees(16, x)), [true, true, true, true, true, true])
   assert.deepEqual([13, 16, 19, 22].map((x) => sees(20, x)), [true, true, true, true])
   // The wall beside the ramp does not reveal the high ground behind it.
   Object.assign(r.unit, { x: 13, y: 15 })

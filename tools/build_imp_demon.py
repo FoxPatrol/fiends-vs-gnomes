@@ -321,5 +321,7 @@ def hit(pose, t):
         plant(pose, side, sink=sink)
 
 
-finish("imp-demon", [RED, LIGHT, DEEP, COAL, EMBER, PALE], max_triangles=3000, bones=BONES,
-       clips={"Idle": (48, idle), "Walk": (24, walk), "Hit": (16, hit)})
+# tools/build_fiend.py imports the parts and the motion above.
+if __name__ == "__main__":
+    finish("imp-demon", [RED, LIGHT, DEEP, COAL, EMBER, PALE], max_triangles=3000, bones=BONES,
+           clips={"Idle": (48, idle), "Walk": (24, walk), "Hit": (16, hit)})

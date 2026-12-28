@@ -1,12 +1,12 @@
 # Build the Den Pillar
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=den-pillar`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Ravager](../ravager/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=den-pillar`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
 **Terrain** · One of four corner markers. Target 1.2 wide and 3.2 high.
 
 ## Model
 
-Taper a plum shaft between dark forged collars. Cradle a hot orange diamond between two outward ivory horns. Use a deep red lower gem facet and a pale tip. Echo the Ravager horn taper and iron edge colors.
+Taper a plum shaft between dark forged collars. Cradle a hot orange diamond between two outward ivory horns. Use a deep red lower gem facet and a pale tip. Echo the Fiend horn taper and iron edge colors.
 
 ## Rig and pivots
 
@@ -18,7 +18,7 @@ Stationary. The renderer places four instances around the Den and paints the flo
 
 ## Acceptance shot
 
-Preview all four at center offsets (±5, ±5) with Ravager in the middle. Confirm horns remain separate from the gem, the center stays open and the marker differs from a gold beacon.
+Preview all four at center offsets (±5, ±5) with the Fiend in the middle. Confirm horns remain separate from the gem, the center stays open and the marker differs from a gold beacon.
 
 ## Return
 

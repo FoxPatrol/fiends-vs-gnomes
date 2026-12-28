@@ -1,7 +1,7 @@
 """War Claws (3 forms) and Bracers (2 forms) for the front legs of a Hound, in its rest pose.
 
 Run with the body after `--`: hellhound, mastiff or two-heads. It writes art/<body>-claws/.
-The look is the Demon's (tools/build_imp_claws.py). Keep each body's points equal to those in tools/build_<body>.py.
+The look is the old Demon's War Claws (art/test-imp-4/items.png). Keep each body's points equal to those in tools/build_<body>.py.
 Same axes as there: x right, y up, z to the nose. P() turns them into Blender's.
 """
 

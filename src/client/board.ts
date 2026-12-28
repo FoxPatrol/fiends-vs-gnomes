@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
-import { Models, type Place } from './models.ts'
-import { HOUND_MODELS } from './consts.ts'
+import { Models, UNIT_MODELS, type Place } from './models.ts'
+import { FIEND_BAR_LIFT } from './consts.ts'
 import { Terrain, paintRamp, rampPoint, buildGrid, fitsBuilding } from './terrain.ts'
 import { buildings, start, jump, spirits } from '../shared/balance.ts'
 import {
@@ -226,12 +226,7 @@ export class Board {
           this.scene.add(actor.model)
         })
         .catch((error) => console.warn('Using fallback Fiend', error))
-      for (const name of [
-        'gnome', 'spirit', ...HOUND_MODELS, 'sellsword', 'mole', 'cart',
-        'mint', 'wall', 'tower', 'lantern', 'market', 'burrow', 'library', 'hall', 'granary', 'shaft', 'barrier',
-        'gold-pickup', 'hunter-cache',
-      ])
-        this.models.load(name)
+      for (const name of [...UNIT_MODELS, 'gold-pickup', 'hunter-cache']) this.models.load(name)
     }
     const sun = new T.DirectionalLight('#fff0cb', 2.3)
     sun.position.set(-5, 9, 5)
@@ -592,7 +587,7 @@ export class Board {
       const pos = this.positions.get(a.id)!
       if (this.renderer) {
         if (a.kind === 'Fiend' && this.fiend) {
-          this.fiend.update(s, pos, this.ground.at(pos.x, pos.y), delta, a)
+          this.fiend.update(s, pos, this.ground.at(pos.x, pos.y), delta, a, a.id === s.me ? s.items : s.fiendItems)
           drewFiend = true
           continue
         }
@@ -633,7 +628,7 @@ export class Board {
       const gradient = fc.createRadialGradient(p.x, p.y / tilt, r * 0.78, p.x, p.y / tilt, r * 1.1)
       gradient.addColorStop(0, 'black')
       gradient.addColorStop(1, 'transparent')
-      const clipped = a.height < 2
+      const clipped = a.height < 1
       if (clipped) {
         // Clip each sight disk to the tiles its observer sees. This leaves raised
         // shelves in fog, past their first tiles, for a scout on the low ground.
@@ -825,7 +820,7 @@ export class Board {
           z *
             (0.57 * (this.jumps.get(a.id)?.height ?? 0) +
               Math.max(
-                a.size * 0.43 + (a.kind === 'Tower' ? 1.72 : a.kind === 'Fiend' ? 1.42 : 1.04),
+                a.size * 0.43 + (a.kind === 'Tower' ? 1.72 : a.kind === 'Fiend' ? FIEND_BAR_LIFT : 1.04),
                 0.57 * this.models.top(a.id) + a.size * 0.2,
               )),
         len = clamp(z * a.size, 32, 90)

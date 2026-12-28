@@ -9,7 +9,7 @@ try {
     const file = new URL(route.request().url()).pathname
     const files = {
       '/den-pillar.glb': 'src/client/models/den-pillar.glb',
-      '/ravager.glb': 'src/client/models/ravager.glb',
+      '/fiend.glb': 'src/client/models/fiend.glb',
       '/ramp-beacon.glb': 'art/ramp-beacon/draft.glb',
     }
     return file === '/'
@@ -25,7 +25,7 @@ try {
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
     const loader = new GLTFLoader()
     const { scene: pillar, animations } = await loader.loadAsync('/den-pillar.glb')
-    const { scene: ravager, animations: actorClips } = await loader.loadAsync('/ravager.glb')
+    const { scene: fiend, animations: actorClips } = await loader.loadAsync('/fiend.glb')
     const { scene: beacon } = await loader.loadAsync('/ramp-beacon.glb')
     pillar.updateMatrixWorld(true)
     const bounds = new T.Box3().setFromObject(pillar, true)
@@ -105,11 +105,11 @@ try {
       ring.rotation.x = -Math.PI / 2
       den.add(ring)
     }
-    ravager.scale.setScalar(0.9)
-    const mixer = new T.AnimationMixer(ravager)
+    fiend.scale.setScalar(0.9)
+    const mixer = new T.AnimationMixer(fiend)
     mixer.clipAction(actorClips.find((clip) => clip.name === 'Idle')).play()
     mixer.setTime(0)
-    den.add(ravager)
+    den.add(fiend)
     scene.add(den)
     const gameTilt = Math.asin(0.824) * 180 / Math.PI
     render(20, 514, 540, 384, 32, 0, gameTilt, new T.Vector3(0, 0.9, 0), 'DEN  /  32 PX PER TILE', '#33443d')

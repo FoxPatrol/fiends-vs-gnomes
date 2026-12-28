@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 
-const assets = Object.fromEntries(['crystal-seam', 'mote', 'barrier', 'gold-seam'].map((name) => {
+const assets = Object.fromEntries(['crystal-seam', 'mole', 'barrier', 'gold-seam'].map((name) => {
   const finished = `src/client/models/${name}.glb`
   return [`/${name}.glb`, existsSync(finished) ? finished : `art/${name}/draft.glb`]
 }))
@@ -78,16 +78,16 @@ try {
     scene.remove(cluster)
 
     // The acceptance shot uses the exported neighboring assets where available.
-    const [{ scene: mote }, { scene: barrier }, { scene: gold }] = await Promise.all(['mote', 'barrier', 'gold-seam'].map((name) => loader.loadAsync(`/${name}.glb`)))
+    const [{ scene: mole }, { scene: barrier }, { scene: gold }] = await Promise.all(['mole', 'barrier', 'gold-seam'].map((name) => loader.loadAsync(`/${name}.glb`)))
     if (goldDraft) {
       gold.updateMatrixWorld(true)
       const box = new T.Box3().setFromObject(gold, true), dimensions = box.getSize(new T.Vector3()), center = box.getCenter(new T.Vector3())
       gold.scale.set(1/dimensions.x, 1.78/dimensions.y, .82/dimensions.z)
       gold.position.set(-center.x*gold.scale.x, -box.min.y*gold.scale.y, -center.z*gold.scale.z)
     }
-    crystal.position.set(-.15, 0, .25); mote.position.set(-1.15, 0, .25); mote.rotation.y = Math.PI/2
+    crystal.position.set(-.15, 0, .25); mole.position.set(-1.15, 0, .25); mole.rotation.y = Math.PI/2
     barrier.position.set(1.65, 0, -.45); gold.position.x -= 2.65; gold.position.z -= .65
-    scene.add(crystal, mote, barrier, gold)
+    scene.add(crystal, mole, barrier, gold)
     scene.background = new T.Color('#3b524f'); scene.fog = new T.Fog('#3b524f', 15.8, 24)
     const tiles = new T.Group()
     for (let x = -6; x <= 6; x++) for (let y = -5; y <= 5; y++) {
@@ -96,7 +96,7 @@ try {
     }
     scene.add(tiles)
     renderView(840, 360, 8.9, 0, boardTilt, new T.Vector3(-.2, 1.0, -.25), 420, 520)
-    label('FOG · GOLD SEAM / MOTE / CRYSTAL SEAM / BARRIER', 840, 903)
+    label('FOG · GOLD SEAM / MOLE / CRYSTAL SEAM / BARRIER', 840, 903)
     if (goldDraft) label('Gold seam study proxy', 840, 928)
     return { png: sheet.toDataURL(), stats: { size: size.toArray(), minimum: bounds.min.toArray(), mesh: meshes[0].name,
       triangles: (meshes[0].geometry.index?.count ?? meshes[0].geometry.attributes.position.count)/3,

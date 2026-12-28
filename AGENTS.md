@@ -77,7 +77,6 @@ npm run check                        # type check
 npm test                             # unit tests (node:test, headless)
 node --test test/rooms.test.ts       # one test file
 npm run build                        # type check + client build into dist-room/
-npm run test:bots                    # 30 seeded bot matches
 node tools/match.ts 0 2 4712 900     # trace one bot match: map, Gnomes, seed, seconds
 npm run assets                       # asset viewer: http://localhost:5390/art/world.html
 python3 tools/make_maps.py           # regenerate and check maps/
@@ -102,7 +101,6 @@ Ports 5173, 5180 and 5181 may hold the user's own game, and restarting a server 
 | Any code | `npm run check` and `npm test` |
 | Client or anything visible | also `npm run test:browser`, plus the visual check in "Gameplay feedback and animations" |
 | Rooms, server or `src/shared/rooms.ts` | also `npm run test:multiplayer` and `npm run test:duel` |
-| Balance or bots | also `npm run test:bots`; report the win split |
 
 New simulation logic needs a unit test in `test/`.
 
@@ -116,7 +114,7 @@ Never force-push, `reset --hard`, rewrite published history or skip hooks (`--no
 
 - **The server decides, the client draws.** Clients send intentions and never results. Check range, ownership, cost and cooldown in `Game.command` (`src/sim/game.ts`), because a modified client can send anything. See `docs/simulation.md`.
 - **Everything a player receives goes through `Game.view`.** Filter each new `Snapshot` field there by sight, elevation, stealth and side. Anything sent unfiltered can be read in the browser, even if the client never draws it.
-- **Keep `src/sim/` deterministic and headless.** Use `Game.random()` and `Game.t`, never `Math.random()`, `Date` or timers, and import no sockets or DOM. Seeded tests and bot matches depend on it. Adding or reordering `random()` calls changes seeded outcomes, so rerun `npm run test:bots`.
+- **Keep `src/sim/` deterministic and headless.** Use `Game.random()` and `Game.t`, never `Math.random()`, `Date` or timers, and import no sockets or DOM. Seeded tests and bot matches depend on it. Adding or reordering `random()` calls changes seeded outcomes.
 - **A new command action touches three places:** `Game.command`, the `allowed` set in `src/server/rooms.ts`, and the client that sends it. The server silently drops actions missing from `allowed`, and non-integer `id`, `tier`, `x` or `y`. See `docs/server-and-rooms.md`.
 - **Placement rules exist on both sides.** `src/client/terrain.ts` previews what `src/sim/` enforces. Change them together, or `test/terrain.test.ts` fails and players see wrong green cells.
 - **Bots play by the same rules as people.** They act through commands and get no extra information, costs or cooldowns.

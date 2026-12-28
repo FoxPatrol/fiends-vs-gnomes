@@ -71,7 +71,7 @@ Three maps at launch, chosen by the lobby host. Details and pictures are in [map
 ### 3.3 Vision
 
 - Everyone has fog of war. You see only what your side's units and buildings can see.
-- Gnomes share vision with each other. Upper ground sees lower ground. Sight from lower ground reveals only the first higher tiles that touch it: the foot of a ramp from below, and the first tiles of the plot from the ramp; a turret firing on a unit below is revealed to it.
+- Gnomes share vision with each other. Upper ground sees lower ground. A ramp counts as upper ground, so a unit on it sees into the plot. Sight from lower ground reveals only the first higher tiles that touch it, such as the foot of a ramp; a turret firing on a unit below is revealed to it.
 - The Fiend starts knowing the terrain but nothing about where anyone went.
 - Buildings the Fiend has seen stay on its map as greyed "last seen" images.
 - **Everything that exists can be seen and clicked** once in vision. There are no hidden or untargetable buildings.

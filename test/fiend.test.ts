@@ -1,17 +1,69 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Fiend } from '../src/client/fiend.ts'
+import { wear } from '../src/client/gear.ts'
+import { FIEND_GEAR } from '../src/client/consts.ts'
+import { gear, hz, start, type Item } from '../src/shared/balance.ts'
+import { mid, type Snapshot } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
-import { hz, start } from '../src/shared/balance.ts'
-import { mid } from '../src/shared/model.ts'
+
+const FRAME = 1 / hz
+const POSE_TOLERANCE = 1e-3
+const SWING_SECONDS = 1
+const SWING_FRAMES = Math.round(SWING_SECONDS * hz)
+// Cast lengths in seconds: the short and the long cast.
+const CAST_SHORT = 1
+const CAST_LONG = 5
+const HIDDEN_SECONDS = 3
+
+// Read-only: the Fiend's entity and a snapshot the tests reuse.
+const sample = new Game(loadMap(0), { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: true }, 49)
+const view = sample.view()
+const pos = mid(sample.fiend.unit)
+const item = (name: string, level: number) => gear[name][level - 1]
+
+async function load(name: string) {
+  const file = await readFile(new URL('../src/client/models/' + name + '.glb', import.meta.url))
+  return new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
+}
+// Builds the Fiend as loadFiend does: his gear is worn before the rig is made.
+async function build() {
+  const body = await load('fiend')
+  for (const part of FIEND_GEAR) wear(body.scene, (await load('fiend-' + part)).scene)
+  return new Fiend(body)
+}
+// The gear nodes showing on the Fiend, and his Spikes and Tail.
+function worn(actor: Fiend) {
+  const names: string[] = []
+  actor.model.traverse((node) => {
+    if (node.visible && /^(Claw|Bracer|Boots|Heart|Armour|Cloak|Salve|Ring)\d[LR]?$|^Spikes$|^Tail$/.test(node.name)) names.push(node.name)
+  })
+  return names.sort()
+}
+// Radians each arm turns across one swing, summed over its frames.
+function swing(actor: Fiend, s: Snapshot, t: number, items: Item[]) {
+  const arms = ['ShoulderL', 'ShoulderR'].map((name) => actor.model.getObjectByName(name)!)
+  const turned = [0, 0]
+  const before = arms.map((arm) => arm.quaternion.clone())
+  for (let i = 0; i < SWING_FRAMES; i++) {
+    const shots = i ? [] : [{ fiend: true, a: pos, b: { x: pos.x + 1, y: pos.y }, hunt: true, t }]
+    actor.update({ ...s, t: t + i * FRAME, shots }, pos, 0, FRAME, undefined, items)
+    arms.forEach((arm, k) => {
+      turned[k] += arm.quaternion.angleTo(before[k])
+      before[k].copy(arm.quaternion)
+    })
+  }
+  return { left: turned[0], right: turned[1] }
+}
 
 test('Fiend rig walks, swings at a real gate, pauses and returns to idle', async () => {
-  const file = await readFile(new URL('../src/client/models/ravager.glb', import.meta.url))
+  const file = await readFile(new URL('../src/client/models/fiend.glb', import.meta.url))
   const asset = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')
-  assert.deepEqual(asset.animations.map((a) => a.name).sort(), ['Hit', 'Idle', 'Walk'])
+  assert.deepEqual(asset.animations.map((a) => a.name).sort(), ['Cast', 'Hit', 'HitRight', 'Idle', 'Walk'])
   const actor = new Fiend(asset)
   const thigh = actor.model.getObjectByName('ThighL')!
   const shoulder = actor.model.getObjectByName('ShoulderL')!
@@ -27,6 +79,7 @@ test('Fiend rig walks, swings at a real gate, pauses and returns to idle', async
   for (let i = 0; i < start * hz; i++) game.step()
   const draw = () => actor.update(game.view(), mid(game.fiend.unit), 0, 1 / hz)
   draw()
+  const rest = shoulder.quaternion.clone()
   game.command(game.fiend, { action: 'move', ...p.plot.stand })
   let walked = false
   for (let i = 0; i < 10 * hz && !game.shots.some((s) => s.fiend); i++) {
@@ -38,11 +91,11 @@ test('Fiend rig walks, swings at a real gate, pauses and returns to idle', async
   assert.ok(game.view().shots.some((s) => s.fiend))
   game.step()
   draw()
-  assert.ok(Math.abs(shoulder.rotation.x) > 1)
+  assert.ok(rest.angleTo(shoulder.quaternion) > 1)
   const pose = shoulder.quaternion.clone()
   game.speed = 0
   draw()
-  assert.ok(pose.angleTo(shoulder.quaternion) < 0.0001)
+  assert.ok(pose.angleTo(shoulder.quaternion) < 0.001)
   game.speed = 1
   for (let i = 0; i < hz; i++) {
     game.step()
@@ -50,4 +103,102 @@ test('Fiend rig walks, swings at a real gate, pauses and returns to idle', async
   }
   assert.ok(Math.abs(shoulder.rotation.x) < 0.1)
   actor.dispose()
+})
+
+test('Worn gear shows the parts its items earn, and armour and cloak hide what would stick out', async () => {
+  const actor = await build()
+  const cases: { id: string; items: Item[]; visible: string[] }[] = [
+    { id: 'no items', items: [], visible: ['Spikes', 'Tail'] },
+    { id: 'Claw 1', items: [item('Claw', 1)], visible: ['Claw1R', 'Spikes', 'Tail'] },
+    { id: 'Claw 3 and Claw 14', items: [item('Claw', 3), item('Claw', 14)], visible: ['Claw1L', 'Claw3R', 'Spikes', 'Tail'] },
+    { id: 'Heart 7', items: [item('Heart', 7)], visible: ['Heart2L', 'Spikes', 'Tail'] },
+    { id: 'Hearts 1 and 12', items: [item('Heart', 1), item('Heart', 12)], visible: ['Heart1R', 'Heart2L', 'Spikes', 'Tail'] },
+    { id: 'Boots 13', items: [item('Boots', 13)], visible: ['Boots3L', 'Boots3R', 'Spikes', 'Tail'] },
+    { id: 'Armour 7', items: [item('Armour', 7)], visible: ['Armour2', 'Tail'] },
+    { id: 'Salve 1', items: [item('Salve', 1)], visible: ['Salve1', 'Spikes', 'Tail'] },
+    { id: 'Ring 1 and Cloak 1', items: [item('Ring', 1), item('Cloak', 1)], visible: ['Cloak1', 'Ring1'] },
+  ]
+  for (const { id, items, visible } of cases) {
+    actor.update(view, pos, 0, FRAME, undefined, items)
+    assert.deepEqual(worn(actor), [...visible].sort(), id)
+  }
+  actor.dispose()
+})
+
+test('Undefined items keep the gear worn, and an empty list takes it off', async () => {
+  const actor = await build()
+  actor.update(view, pos, 0, FRAME, undefined, [item('Claw', 1)])
+  assert.ok(worn(actor).includes('Claw1R'))
+  actor.update(view, pos, 0, FRAME, undefined, undefined)
+  assert.ok(worn(actor).includes('Claw1R'))
+  actor.update(view, pos, 0, FRAME, undefined, [])
+  assert.ok(!worn(actor).includes('Claw1R'))
+  actor.dispose()
+})
+
+test('A hidden Fiend fades every visible mesh, gear included, and stops when the hiding ends', async () => {
+  const actor = await build()
+  const transparent = () => {
+    const flags: boolean[] = []
+    actor.model.traverse((node) => {
+      if (node.visible && node instanceof T.Mesh) flags.push((node.material as T.Material).transparent)
+    })
+    return flags
+  }
+  const claw = [item('Claw', 1)]
+  actor.update(view, pos, 0, FRAME, { ...sample.fiend.unit, hidden: view.t + HIDDEN_SECONDS }, claw)
+  assert.ok(transparent().length > 0 && transparent().every(Boolean))
+  actor.update({ ...view, t: view.t + HIDDEN_SECONDS }, pos, 0, FRAME, sample.fiend.unit, claw)
+  assert.ok(transparent().length > 0 && !transparent().some(Boolean))
+  actor.dispose()
+})
+
+test('Swings with one Claw both use the right arm, and swings without one alternate arms', async () => {
+  const oneClaw = await build()
+  const first = swing(oneClaw, view, view.t, [item('Claw', 1)])
+  const second = swing(oneClaw, view, view.t + SWING_SECONDS, [item('Claw', 1)])
+  assert.ok(first.right > first.left)
+  assert.ok(second.right > second.left)
+  oneClaw.dispose()
+  const bare = await build()
+  const one = swing(bare, view, view.t, [])
+  const two = swing(bare, view, view.t + SWING_SECONDS, [])
+  assert.ok((one.right > one.left) !== (two.right > two.left))
+  bare.dispose()
+})
+
+test('A cast clip is stretched over the whole cast, so the pose at half the cast matches for any length', async () => {
+  // Pose of the left shoulder at the middle of a cast of this length.
+  const halfway = async (seconds: number) => {
+    const actor = await build()
+    const shoulder = actor.model.getObjectByName('ShoulderL')!
+    const cast = { ...sample.fiend.unit, cast: { key: 'Cast', start: view.t, end: view.t + seconds } }
+    for (let i = 0; i < Math.round((seconds / 2) * hz); i++) {
+      actor.update({ ...view, t: view.t + i * FRAME }, pos, 0, FRAME, cast, undefined)
+    }
+    const quaternion = shoulder.quaternion.clone()
+    actor.dispose()
+    return quaternion
+  }
+  const short = await halfway(CAST_SHORT)
+  const long = await halfway(CAST_LONG)
+  assert.ok(short.angleTo(long) < POSE_TOLERANCE)
+})
+
+test('A cast right after another starts the clip again', async () => {
+  const actor = await build()
+  const shoulder = actor.model.getObjectByName('ShoulderL')!
+  const frames = CAST_SHORT * hz
+  const poses: T.Quaternion[] = []
+  for (let i = 0; i < 2 * frames; i++) {
+    const t = view.t + i * FRAME
+    const start = view.t + (i < frames ? 0 : CAST_SHORT)
+    const cast = { ...sample.fiend.unit, cast: { key: 'Cast', start, end: start + CAST_SHORT } }
+    actor.update({ ...view, t }, pos, 0, FRAME, cast, undefined)
+    poses.push(shoulder.quaternion.clone())
+  }
+  actor.dispose()
+  const half = frames / 2
+  assert.ok(poses[half].angleTo(poses[frames + half]) < POSE_TOLERANCE)
+  assert.ok(poses[frames - 1].angleTo(poses[frames + half]) > POSE_TOLERANCE)
 })

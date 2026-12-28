@@ -1,6 +1,6 @@
 # Art plan for the Fiends vs Gnomes rebrand
 
-The code and text use the new names. The art does not yet: every model keeps its old file name, and the game maps each unit to its old file. This plan lists what to build, what to keep and what to rename. Build models one at a time, following [BLENDER.md](BLENDER.md). Drafts of all five are in [refresh/rebrand.png](refresh/rebrand.png). How models change with level, and the order across all art work, are in [refresh-plan.md](refresh-plan.md).
+**Status: done (2026-12-28).** The new models are in the game under their new names. Only the Pit pillar keeps its old file, `den-pillar`. The rest of this file is the plan as it was. Build models one at a time, following [BLENDER.md](BLENDER.md). Drafts of all five are in [refresh/rebrand.png](refresh/rebrand.png). How models change with level, and the order across all art work, are in [refresh-plan.md](refresh-plan.md).
 
 | Unit or place | Current files | Work | Order |
 |---|---|---|---|

@@ -23,8 +23,10 @@ try {
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
     const loader = new GLTFLoader()
     const { scene: original, animations } = await loader.loadAsync('/hall.glb')
-    const sellsword = (await loader.loadAsync('/sellsword.glb')).scene
-    const wall = (await loader.loadAsync('/wall.glb')).scene
+    const sellsword = (await loader.loadAsync('/sellsword-1.glb')).scene
+    const wall = (await loader.loadAsync('/wall-1.glb')).scene
+    // Each level's badge is its own node, and the game shows one at a time.
+    for (const model of [sellsword, wall]) model.traverse((node) => { if (/^Rank[2-6]$/.test(node.name)) node.visible = false })
     original.updateMatrixWorld(true)
     const box = new T.Box3().setFromObject(original, true)
     const dimensions = box.getSize(new T.Vector3())

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { Grid, loadMap } from '../src/sim/map.ts'
-import { hz, start } from '../src/shared/balance.ts'
+import { hz, spirits, start } from '../src/shared/balance.ts'
 import { mid, overlaps, distance, type Point } from '../src/shared/model.ts'
 const worlds = [0, 1, 2].map(loadMap)
 const defaults = { map: 0, gnomes: 1, support: 'Snare', mobility: 'Blink', hunt: false }
@@ -13,6 +13,8 @@ function fixture(hunt = false, gnomes = 1) {
     r = g.fiend,
     site = p.plot
   Object.assign(p.unit, site.stand)
+  // Low ground below the ramp: from the ramp an idle Fiend sees the Gnome and attacks.
+  const foot = { x: site.gate.x + 2 * site.outward.x, y: site.gate.y + 2 * site.outward.y }
   const build = (key: string, pos: Point) => {
     g.command(p, { action: 'build', key, ...pos })
     return g.own(p, key).at(-1)!
@@ -20,7 +22,7 @@ function fixture(hunt = false, gnomes = 1) {
   const run = (s: number) => {
     for (let i = 0; i < Math.round(s * hz); i++) g.step()
   }
-  return { g, p, r, site, build, run }
+  return { g, p, r, site, foot, build, run }
 }
 test('Every marked gate seals its plot for a two-tile hunter and leaves a back door', () => {
   for (const w of worlds) {
@@ -162,9 +164,9 @@ test('Fog hides an unseen base, remembers only its last sighting and forgets on 
   assert.ok(!g.view().units.some((u) => u.id === a.id))
 })
 test('Snare immunity, invisibility, charges and cooldowns', () => {
-  const { g, p, r, site, run } = fixture(false, 2)
+  const { g, p, r, foot, run } = fixture(false, 2)
   run(start)
-  Object.assign(r.unit, site.gate)
+  Object.assign(r.unit, foot)
   Object.assign(g.players[2].unit, p.unit)
   const cmd = { action: 'spell', key: 'Snare', x: r.unit.x, y: r.unit.y }
   g.command(p, cmd)
@@ -298,12 +300,12 @@ test('Short Blink rejects a long jump and repeated casts', () => {
   assert.equal(p.unit.x, site.gate.x)
 })
 test('Watch Lantern reveals Prowl to a tower and the Gnome', () => {
-  const { p, site, g, r, run, build } = fixture()
+  const { p, site, foot, g, r, run, build } = fixture()
   p.gold = p.crystal = 1000
   build('Library', site.home)
   build('Tower', site.towers[0])
   run(start)
-  Object.assign(r.unit, site.gate)
+  Object.assign(r.unit, foot)
   g.command(r, { action: 'spell', key: 'Prowl' })
   run(1)
   assert.equal(r.unit.hp, 500)
@@ -341,10 +343,10 @@ test('Diagonal steps take longer than a straight step at the same speed', () => 
   assert.equal(p.unit.y, start.y + 1)
 })
 test('Towers go silent throughout their upgrade and attack at the new level on completion', () => {
-  const { g, r, p, site, build, run } = fixture()
+  const { g, r, p, site, foot, build, run } = fixture()
   const tower = build('Tower', site.towers[0])
   run(start)
-  Object.assign(r.unit, site.gate)
+  Object.assign(r.unit, foot)
   p.gold = 100
   g.command(p, { action: 'upgrade', id: tower.id })
   assert.equal(tower.finish, g.t + 4)
@@ -366,6 +368,23 @@ test('Gnome inventory inspection ends as soon as the Fiend disappears', () => {
   assert.equal(g.view(p.id).items.length, 0)
   r.unit.hidden = g.t + 3
   assert.equal(g.view(p.id).fiendItems, undefined)
+})
+test("A Hound gets the Fiend's items, also while his ally is hidden", () => {
+  const HIDDEN_SECONDS = 3
+  // A second Gnome keeps the match going after the first one dies.
+  const { g, p, r, site, run } = fixture(false, 2)
+  run(spirits.unlock)
+  g.hurt(r, p.unit, 99)
+  g.step()
+  g.command(p, { action: 'revive', key: 'Hound' })
+  r.gold = 1000
+  g.command(r, { action: 'buy', key: 'Claw', tier: 1 })
+  Object.assign(r.unit, site.stand)
+  Object.assign(p.unit, site.stand)
+  assert.equal(g.view(p.id).fiendItems?.[0].name, 'Claw')
+  assert.equal(g.view(r.id).fiendItems, undefined)
+  r.unit.hidden = g.t + HIDDEN_SECONDS
+  assert.equal(g.view(p.id).fiendItems?.[0].name, 'Claw')
 })
 test('Demolition stays solid for two seconds and cannot refund a building lost in combat', () => {
   const { g, r, p, site, build, run } = fixture()

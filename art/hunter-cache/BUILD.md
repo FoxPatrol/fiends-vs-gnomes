@@ -1,6 +1,6 @@
 # Build the Hunter Cache
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=hunter-cache`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Ravager](../ravager/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=hunter-cache`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
 **Pickups** · Sold Hearth drop, cache=true. Aim for 0.85 wide and 0.7 high.
 
@@ -14,7 +14,7 @@ One centered, grounded mesh for instancing. Zero bones, separate moving parts or
 
 ## Motion at 24 fps
 
-Keep closed. Preview immediate removal on Ravager or Thrall collection. The simulation owns value and eligibility. Skip opening or loot animations.
+Keep closed. Preview immediate removal on Fiend or Hound collection. The simulation owns value and eligibility. Skip opening or loot animations.
 
 ## Acceptance shot
 

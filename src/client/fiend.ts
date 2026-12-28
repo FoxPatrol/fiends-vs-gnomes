@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import type { Item } from '../shared/balance.ts'
 import type { Entity, Point, Snapshot } from '../shared/model.ts'
+import { FIEND_GEAR, FIEND_SCALE } from './consts.ts'
+import { equip, wear } from './gear.ts'
 
 export class Fiend {
   readonly model: T.Group
@@ -8,6 +11,13 @@ export class Fiend {
   private idle: T.AnimationAction
   private walk: T.AnimationAction
   private hit: T.AnimationAction
+  private hitRight: T.AnimationAction
+  private cast: T.AnimationAction
+  // The strike of the last swing, and how many swings have passed while the hands alternate.
+  private strike: T.AnimationAction
+  private swings = 0
+  private castAt = -1
+  private items: Item[] = []
   private current?: T.AnimationAction
   private lastHit = -1
   private lastTime = -1
@@ -17,7 +27,7 @@ export class Fiend {
   constructor(asset: GLTF) {
     this.model = asset.scene
     this.model.visible = false
-    this.model.scale.setScalar(0.9)
+    this.model.scale.setScalar(FIEND_SCALE)
     this.mixer = new T.AnimationMixer(this.model)
     const clip = (name: string) => {
       const animation = T.AnimationClip.findByName(asset.animations, name)
@@ -29,7 +39,14 @@ export class Fiend {
     this.hit = clip('Hit').setLoop(T.LoopOnce, 1)
     this.hit.clampWhenFinished = true
     this.hit.timeScale = 1.55
-    // Include the full hammer arc in the bounds of this single skinned mesh.
+    this.hitRight = clip('HitRight').setLoop(T.LoopOnce, 1)
+    this.hitRight.clampWhenFinished = true
+    this.hitRight.timeScale = 1.55
+    this.cast = clip('Cast').setLoop(T.LoopOnce, 1)
+    this.cast.clampWhenFinished = true
+    this.strike = this.hit
+    equip(this.model, [])
+    // Include the full strike arc in the bounds of this single skinned mesh.
     this.model.traverse((node) => {
       if (node instanceof T.SkinnedMesh) node.frustumCulled = false
       if (node instanceof T.Mesh) {
@@ -44,7 +61,8 @@ export class Fiend {
     })
   }
 
-  update(s: Snapshot, pos: Point, height: number, dt: number, entity?: Entity) {
+  // Undefined items mean the viewer can't see his gear, so he keeps what he last wore.
+  update(s: Snapshot, pos: Point, height: number, dt: number, entity?: Entity, items?: Item[]) {
     const model = this.model
     const reset = !model.visible || s.t < this.lastTime
     const dx = pos.x - model.position.x,
@@ -53,7 +71,14 @@ export class Fiend {
       this.mixer.stopAllAction()
       this.current = undefined
       this.lastHit = this.movingUntil = -1
+      this.swings = 0
+      this.castAt = -1
+      this.strike = this.hit
       model.rotation.y = 0
+    }
+    if (items) {
+      this.items = items
+      equip(model, items)
     }
     model.position.set(pos.x, height, pos.y)
     model.visible = true
@@ -66,25 +91,32 @@ export class Fiend {
       if (stealth) mats.faded.opacity = 0.34 + 0.08 * Math.sin(s.t * 8)
     })
     model.rotation.z = entity?.stun && entity.stun > s.t ? Math.sin(s.t * 25) * 0.07 : 0
-    if (entity?.cast && entity.cast.end > s.t) {
-      const progress = (s.t - entity.cast.start) / Math.max(0.01, entity.cast.end - entity.cast.start)
-      model.scale.setScalar(0.9 + Math.sin(progress * Math.PI * 4) * 0.025)
-    } else model.scale.setScalar(0.9)
     this.lastTime = s.t
     const swing = s.shots.findLast((shot) => shot.fiend && shot.t > this.lastHit)
     if (swing) {
       this.lastHit = swing.t
       model.rotation.y = Math.atan2(swing.b.x - swing.a.x, swing.b.y - swing.a.y)
-      this.hit.reset()
+      // One Claw is worn on the right hand only, so every swing uses that hand.
+      const claws = this.items.filter((item) => item.name === 'Claw').length
+      this.strike = claws === 1 || this.swings++ % 2 ? this.hitRight : this.hit
+      this.strike.reset()
     }
-    const striking = swing || (this.current === this.hit && this.hit.isRunning())
+    const striking = swing || (this.current === this.strike && this.strike.isRunning())
     const moving = !reset && Math.hypot(dx, dz) > 0.006 && !!s.speed
     if (moving) this.movingUntil = s.t + 0.14
     if (entity?.facing) model.rotation.y = Math.atan2(entity.facing.x, entity.facing.y)
     else if (moving) {
       model.rotation.y = Math.atan2(dx, dz)
     }
-    const action = striking ? this.hit : s.t < this.movingUntil ? this.walk : this.idle
+    const cast = entity?.cast && entity.cast.end > s.t ? entity.cast : undefined
+    if (cast) {
+      // A second cast right after the first has no other clip in between to restart it.
+      if (cast.start !== this.castAt) this.cast.reset()
+      this.castAt = cast.start
+      // The cast clip plays out over the whole cast.
+      this.cast.setEffectiveTimeScale(this.cast.getClip().duration / (cast.end - cast.start))
+    }
+    const action = striking ? this.strike : cast ? this.cast : s.t < this.movingUntil ? this.walk : this.idle
     if (action !== this.current) {
       this.current?.fadeOut(0.07)
       action
@@ -114,7 +146,10 @@ export class Fiend {
 }
 
 export async function loadFiend() {
-  // Vite needs this literal path, so the file keeps its old name until the art is done.
-  const url = new URL('./models/ravager.glb', import.meta.url)
-  return new Fiend(await new GLTFLoader().loadAsync(url.href))
+  const urls = import.meta.glob<string>('./models/fiend*.glb', { query: '?url', import: 'default', eager: true })
+  const get = (file: string) => new GLTFLoader().loadAsync(urls['./models/' + file + '.glb'])
+  const [body, ...gear] = await Promise.all(['fiend', ...FIEND_GEAR.map((part) => 'fiend-' + part)].map(get))
+  // Gear goes on before the Fiend's fade materials are copied, so stealth fades every piece.
+  for (const part of gear) wear(body.scene, part.scene)
+  return new Fiend(body)
 }

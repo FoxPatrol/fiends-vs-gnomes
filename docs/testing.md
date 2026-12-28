@@ -4,7 +4,6 @@ summary: "How the game is tested: unit tests, seeded bot matches, browser suites
 covers:
   - test/*
   - tools/match.ts
-  - tools/sweep.ts
   - tools/chromium.mjs
   - tools/browser.mjs
   - tools/roles.mjs
@@ -20,7 +19,7 @@ covers:
 
 ## Purpose
 
-Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulation and the client helpers without a browser, in about four seconds. Two bot tools play seeded matches: `tools/match.ts` traces one match, and `tools/sweep.ts` runs the balance sweep. Four browser scripts in `tools/` drive Chromium against a server that is already running. The exact commands and the rule for which check a change needs are in [AGENTS.md](../AGENTS.md#commands). This doc explains how the checks work and where they mislead.
+Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulation and the client helpers without a browser, in about four seconds. `tools/match.ts` plays and traces one seeded bot match. Four browser scripts in `tools/` drive Chromium against a server that is already running. The exact commands and the rule for which check a change needs are in [AGENTS.md](../AGENTS.md#commands). This doc explains how the checks work and where they mislead.
 
 ## How it works
 
@@ -46,13 +45,13 @@ The model and Fiend tests do not need a browser. They read the `.glb` file with 
 
 | File | Tests | What it owns |
 |---|---|---|
-| `test/game.test.ts` | 23 | Simulation rules: gates and paths, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
+| `test/game.test.ts` | 24 | Simulation rules: gates and paths, costs and income, placement, damage, repairs, towers, fog, spells, market, Pit, demolition, bot match outcomes |
 | `test/improvements.test.ts` | 16 | Abilities and purchases on the hand-made arena: Snare, Blink, Recall, Spirit, Mint crowding, height and vision, damage events, motion |
 | `test/roles.test.ts` | 10 | Pre-5:00 death and revival, Spirit, Hound slots and looks, who sees his items, Burrow, carts, bot economy |
 | `test/rooms.test.ts` | 8 | Server rooms: lobby rules, bot fill, shared clock and per-player views, chat channels, reconnect grace, host migration, expiry, rematch, public guests |
 | `test/terrain.test.ts` | 2 | Client terrain: ramps, and the placement preview agreeing with the server |
-| `test/models.test.ts` | 2 | Listed unit and building GLBs load, animate and are removed. All three Hound looks are covered, and each wears the right form of each item |
-| `test/fiend.test.ts` | 1 | Fiend rig: walk, swing at a gate, pause, return to idle |
+| `test/models.test.ts` | 10 | Listed unit and building GLBs load, animate and are removed. Every level has a model file and shows its own mark, and a form change keeps the level pulse. Tower recoil, Shaft lift, and each Hound look with his items |
+| `test/fiend.test.ts` | 7 | Fiend rig: walk, swing at a gate, pause, return to idle. Worn items and the spikes and tail they cover, last seen items, stealth fade, which hand swings, cast length and restart |
 
 The total is 59 tests, all passing on 2026-12-27.
 
@@ -81,8 +80,6 @@ test('A Gnome can raise a Wall at its gate', () => {
 ### Bot matches
 
 `tools/match.ts` plays one match with the Fiend as a bot. Its arguments are `map`, `gnomes`, `seed` and `seconds`, in that order, with defaults `0 3 10 900`. Example: `node tools/match.ts 0 2 4712 900`. Every 400 ticks (20 game seconds), it prints one line: the time, the Fiend's position, health, gold, scout state, target, path length and items, then each Gnome's buildings as the first letter of the kind and its level, separated by `/`. The last line is the winner (empty if nobody won) and the final time. The loop stops after `seconds * 20` ticks.
-
-`tools/sweep.ts` runs through `npm run test:bots`. By default it plays 30 matches: five combinations of map and Gnome count, six seeds each. `--extra` (pass it as `npm run test:bots -- --extra`) adds two combinations and uses five seeds for each of seven, which makes 35 matches. A match stops when someone wins or after 1500 game seconds. Each line of output gives the map, the Gnome count, and one result per seed. A result such as `R512` means the Fiend won at 512 seconds, `W903` means the Gnomes won, and `-1500` means no winner before the cap. The last line gives the counts for `Fiend`, `Gnomes` and `unfinished`. The script always exits with code 0 and has no assertions, so the win split and match lengths must be read by hand. AGENTS.md asks for the win split in any balance or bot report.
 
 Seeds are fixed, so the same code gives the same output. Changing the order or number of `Game.random()` calls changes the results.
 
@@ -124,7 +121,6 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 |---|---|
 | `test/*.test.ts` | The seven unit test files above |
 | `tools/match.ts` | One traced bot match, printed every 20 game seconds |
-| `tools/sweep.ts` | The seeded balance sweep, 30 or 35 matches |
 | `tools/browser.mjs`, `tools/roles.mjs` | Solo and role browser flows |
 | `tools/multi.mjs`, `tools/duel.mjs` | Multiplayer lobby and two-human duel |
 | `package.json` | The `test*` scripts and their order |
@@ -132,10 +128,10 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 ## Invariants and contracts
 
-- Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests and in the sweep, so rerun `npm run test:bots` after such a change.
+- Tests and bot matches are deterministic. The simulation takes its randomness only from `Game.random()` and its clock only from `Game.t`. Fixed seeds therefore give the same results every run. Changing the number or order of `random()` calls changes expected numbers in the tests.
 - Tests import a few constants from `src/shared/balance.ts` (`hz`, `start`, `spirits`, `carts`, `jump`), but many assertions hold literal costs, income and damage. A tuning change can therefore break tests that are still logically right: update the expected number, not the rule.
 - The rooms tests use explicit millisecond clocks. Within one test, keep every `receive`, `disconnect` and `tick` on one clock. A call without `now` uses the real wall clock, and that makes every timer in the test look expired.
-- The model test and the Fiend test depend on names in the GLB files: animation clips `Hit`, `Idle` and `Walk`, and bones `ThighL` and `ShoulderL` (`test/fiend.test.ts`). Renaming them in Blender breaks the tests on purpose.
+- The model test and the Fiend test depend on names in the GLB files: the clips, the bones, and the `Rank`, `Helmet` and gear nodes listed in [maps-and-art.md](maps-and-art.md). Renaming them in Blender breaks the tests on purpose.
 - The browser suites check the text the client shows (`#objective`, `#inspect`, `#deck`, `#top`, `#popup`) and collect every `pageerror`. Each suite ends by asserting that the error list is empty.
 
 ## Gotchas
@@ -145,17 +141,15 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 - **Trap: slow software WebGL.** On a machine without a GPU, `browser.mjs` can take a minute to reach its first building steps, and the hunt then breaks the later ones. Run it alone, or run a copy with `--disable-webgl` to check the flows without the 3D board.
 - **Trap: fixed sleeps.** `tools/browser.mjs` waits 4650, 2800 and 8100 ms with `wait(...)`. A slow machine can miss the state a step expects. Waiting for a visible state is more reliable.
 - **Trap: the sound count.** `tools/roles.mjs` asserts exactly 24 distinct mp3 or wav responses: 8 mp3 (build, bolt, horn, spirit, magic, gold, cart, glade) and 16 wav (the pack). The `import.meta.glob` in `src/client/sound.ts` excludes `strike.mp3` and `gate.mp3`, so those two files are not counted. Adding or excluding a sound breaks this assertion.
-- **Trap: model list is hand-kept.** `test/models.test.ts` lists 17 kinds. `src/client/models/` holds 31 GLBs. The missing ones are the three `-claws` files (they have their own test), `boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine` and `ramp-beacon`. The Fiend has its own test. A new building must be added to the list by hand, or it is not tested. This is a limitation.
-- **Trap: sweep never fails.** `tools/sweep.ts` exits 0 whatever the results. A balance problem appears only if someone reads the output.
-- **Trap: a hard-coded tick rate.** `tools/match.ts` uses the literal `20` in its loop limit and its output interval, not `hz`. If the tick rate changes, the trace runs for the wrong length. `tools/sweep.ts` uses seconds for its cap, so it is not affected.
+- **Trap: model list is hand-kept.** The draw test in `test/models.test.ts` lists its kinds by hand, at level 1. Map pieces and loot (`boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine`, `ramp-beacon`) are not in it. A new building must be added to the list by hand, or it is not drawn in a test. This is a limitation.
+- **Trap: a hard-coded tick rate.** `tools/match.ts` uses the literal `20` in its loop limit and its output interval, not `hz`. If the tick rate changes, the trace runs for the wrong length.
 - **Trap: the TypeScript check skips the browser scripts.** `tsconfig.json` includes `tools/*.ts`, not `tools/*.mjs`. A typo in a browser script shows up only when the script runs against a server.
-- **Trap: the flag name.** In `tools/sweep.ts`, the variable `check` is the `--extra` flag, not a check. The name is misleading.
 - **Trap: screenshots.** `SHOTS` writes to fixed paths under `/tmp` (`tools/browser.mjs`, `tools/roles.mjs`, `tools/multi.mjs`, `tools/duel.mjs`). Nothing is written to the project.
 - **Limitation: no WebGL in two suites.** `multi.mjs` and `duel.mjs` run with WebGL disabled, so a broken 3D board does not fail them.
 - **Limitation: the invite path needs a reachable link.** See "Invites in the multiplayer suite" above. The suite does not check that the link works from another network.
 - **Not covered: the server entry point.** No test imports `src/server/main.ts`. HTTP, the WebSocket origin check, `openGuestPort` and `guest` run only through `tools/friends.mjs`, and no suite opens the guest port.
 - **Not covered: visual quality.** The model tests check that models draw and animate. They do not check how they look. The browser suites take screenshots only when `SHOTS` is set, and they compare no images.
-- **Not covered: balance.** Tests pin individual costs and effects, not whether the sides are even. `tools/sweep.ts` prints results, and a person judges them.
+- **Not covered: balance.** Tests pin individual costs and effects, not whether the sides are even. The bot sweep that counted wins was removed on 2026-12-28 (chosen by the user).
 - **Not covered: maps and tooling.** `tools/make_maps.py` checks the maps itself. No npm script runs it. The Python art scripts and the `preview-*.mjs` tools are not run by any test.
 - **Not covered: Docker and tunnels.** `Dockerfile`, `compose.yaml` and the Cloudflare setup have no tests.
 - **Not covered: snapshot filtering.** No test checks every `Snapshot` field against `Game.view`. Only tests that read a field exercise its filter. AGENTS.md's rule about `Game.view` relies on review.
@@ -164,7 +158,7 @@ So the copied link must be reachable from the Chromium that the suite runs. The 
 
 ## Decisions
 
-- 2026-12-27: Checks are scaled to the change. Every change runs `npm run check` and `npm test`. Visible changes add the browser suite. Rooms and server changes add the multiplayer and duel suites. Balance and bot changes add the bot sweep. Because running everything every time is slow. Rejected: running all suites on every change (chosen by the user).
+- 2026-12-27: Checks are scaled to the change. Every change runs `npm run check` and `npm test`. Visible changes add the browser suite. Rooms and server changes add the multiplayer and duel suites. Because running everything every time is slow. Rejected: running all suites on every change (chosen by the user).
 - 2026-12-27: Browser suites run headless, muted and on the graphics card. Chosen by the user, because windows and sound interrupt their work. Rejected: a visible window, which was the first way found to reach the card.
 - 2026-12-27: No formatter or linter is configured, so `.claude/hooks/format_edits.mjs` does nothing. The project had none when the hooks were set up.
 - From plan.md, date unknown: Unit tests use `node:test` and `tsc --noEmit`, built into Node and TypeScript (plan.md, section 1 and section 5). Still true.
