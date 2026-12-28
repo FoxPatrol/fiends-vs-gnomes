@@ -93,7 +93,7 @@ Clip names are looked up by exact name, except for the casting regex.
 
 | Name | Where | Meaning |
 |---|---|---|
-| `Idle`, `Walk` | `models.ts` (state choice), `fiend.ts` | Base loops. `Walk` plays at 1.7 times speed. |
+| `Idle`, `Walk` | `models.ts` (state choice), `fiend.ts` | Base loops. `Walk` plays at 1.7 times speed, and at `consts.ts::FIEND_WALK_RATE` (2.2) for the Fiend. |
 | `Glide`, `Roll`, `Jump` | `models.ts` | Fallbacks for movement and jumps. `Jump` clamps at its last frame. |
 | `Build` | `models.ts` | Plays while repairing. |
 | `Fire`, `Hit` | `models.ts` (one-shots) | Sellsword shots and Hound strikes. Both play once. |

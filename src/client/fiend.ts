@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import type { Item } from '../shared/balance.ts'
 import type { Entity, Point, Snapshot } from '../shared/model.ts'
-import { FIEND_GEAR, FIEND_SCALE } from './consts.ts'
+import { FIEND_GEAR, FIEND_SCALE, FIEND_WALK_RATE } from './consts.ts'
 import { equip, wear } from './gear.ts'
 
 export class Fiend {
@@ -35,7 +35,7 @@ export class Fiend {
       return this.mixer.clipAction(animation)
     }
     this.idle = clip('Idle')
-    this.walk = clip('Walk').setEffectiveTimeScale(1.7)
+    this.walk = clip('Walk').setEffectiveTimeScale(FIEND_WALK_RATE)
     this.hit = clip('Hit').setLoop(T.LoopOnce, 1)
     this.hit.clampWhenFinished = true
     this.hit.timeScale = 1.55

@@ -22,6 +22,8 @@ export const LEVELS_PER_MODEL: Record<string, number> = { Wall: LEVELS_PER_FORM,
 // The Fiend's gear files, one per body part group.
 export const FIEND_GEAR = ['claws', 'boots', 'heart', 'armour', 'cloak', 'salve', 'ring']
 export const FIEND_SCALE = 0.9
+// Playback rate of his Walk clip. Its stride covers 2.4 tiles, so this keeps his feet planted at about 5.25 tiles per second.
+export const FIEND_WALK_RATE = 2.2
 // Tiles his health bar sits above him on screen, clear of his helm when he faces away.
 export const FIEND_BAR_LIFT = 1.9
 // A size 4 shaft is drawn at true size, so its bucket lifts this many times the authored distance.
