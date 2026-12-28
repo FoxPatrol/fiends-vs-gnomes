@@ -75,7 +75,7 @@ Send orders with `g.command(player, { action, ... })`, the entry point the serve
 
 The rooms tests use a fake client instead of sockets. `Client` in `test/rooms.test.ts` implements the `Peer` interface and stores what the server sends it. A `setup()` helper creates a room with three clients. Time is passed in milliseconds as an argument: `Rooms.receive`, `Rooms.disconnect` and `Rooms.tick` each take a `now` value that defaults to `Date.now()`. The tests pass explicit values to check the grace period boundary (`server.tick(60999)` and `server.tick(61000)`).
 
-The model and Fiend tests do not need a browser. They load the `.glb` file with `loadModel` (`test/glb.ts`) and check the scene graph that `Models` or `Fiend` builds. Nothing is rendered.
+The model and Fiend tests do not need a browser. They load the `.glb` file with `loadModel` (`test/glb.ts`) and check the scene graph that `Models` or `Fiend` builds. Nothing is rendered. `test/pose.test.ts` checks in the same way that Snare and Recall leave the body upright. It puts a fake `document` in place before it imports `recall.ts`, because `paint.ts` reads the canvas as soon as it loads.
 
 ### Test files
 
@@ -83,7 +83,7 @@ One file per game area. Put a new test in the file of its area.
 
 | File | What it owns |
 |---|---|
-| `movement` | Paths, plot gates, straight lines, speed, stuns and teleports between tiles, for players, carts and workers |
+| `movement` | Paths, plot gates, straight lines, queued moves, speed, stuns and teleports between tiles, for players, carts and workers |
 | `spells` | Casts, travel, refusals, failed casts, cooldowns, orders with odd keys |
 | `economy` | Build, upgrade, sell, trade, gifts, bulk orders, train, income, limits, the Pit shop, display names |
 | `combat` | Fiend attacks, towers, armour, repairs, damage and bounty numbers |
@@ -92,6 +92,7 @@ One file per game area. Put a new test in the file of its area.
 | `rooms` | The order filter, lobby, chat, reconnect, host migration, rematch |
 | `terrain` | Client ramps, and the placement preview agreeing with the server |
 | `models`, `fiend` | GLB models, levels, gear, poses and casts, and Quills that never dip under the ground in any clip |
+| `pose` | A caster of Snare or Recall who faces up the screen stands upright again after the spell's pose |
 | `selection`, `turn` | Click and box selection, body turns |
 | `views` | What each key and button of the bottom bar does, per role and selection |
 | `balance` | The tables in `balance.md` agreeing with `src/shared/balance.ts` |
@@ -121,7 +122,7 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 
 | Script | npm script | What it covers |
 |---|---|---|
-| `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, building a Mint, Wall and Tower, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Quills purchase and sale by click and by key, Recall) |
+| `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, a right-click that keeps the build tray open, a Shift+right-click that queues a stop, building a Mint, Wall and Tower, a click on the ground behind a building, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Quills purchase and sale by click and by key, Recall) |
 | `tools/roles.ts` | `test:browser` | The top bar keeping its size when a Gnome becomes a Spirit, Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
 | `tools/multi.ts` | `test:multiplayer` | Private lobby: room code, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
 | `tools/duel.ts` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Quills purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |

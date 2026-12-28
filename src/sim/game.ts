@@ -37,7 +37,15 @@ import {
 } from '../shared/model.ts'
 import type { Difficulty } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
-import { BOT_HOUND_CHANCE, EVENT_SECONDS, HIT_SECONDS, PRACTICE_FUNDS, PRACTICE_RICH, THINK_SECONDS } from './consts.ts'
+import {
+  BOT_HOUND_CHANCE,
+  EVENT_SECONDS,
+  HIT_SECONDS,
+  MAX_QUEUE,
+  PRACTICE_FUNDS,
+  PRACTICE_RICH,
+  THINK_SECONDS,
+} from './consts.ts'
 import { Grid } from './map.ts'
 import { think } from './bots.ts'
 import { disembark, isCartOrder, cartOrder } from './transport.ts'
@@ -161,9 +169,9 @@ export class Game {
   free(b: Box) {
     return legalGround(this.w, b) && ![...this.units, ...this.rubble].some((u) => overlaps(u, b))
   }
-  order(p: Player, goal: Box, action = 'Moving', target?: number) {
+  order(p: Player, goal: Box, action = 'Moving', target?: number, queue: Box[] = []) {
     p.unit.repairing = undefined
-    p.order = { goal, action, target, path: [], version: -1 }
+    p.order = { goal, action, target, path: [], version: -1, queue }
   }
   command(p: Player, c: Command) {
     // Read as raw: the network can send any field for any action, so each check below stays.
@@ -204,7 +212,11 @@ export class Game {
       return
     }
     if (action === 'move' && valid) {
-      this.order(p, { ...pos, size: u.size })
+      const goal = { ...pos, size: u.size }
+      // Only a move has an end to queue behind: a repair goes on until another order.
+      if (raw.queue !== true || p.order?.action !== 'Moving') this.order(p, goal)
+      else if (p.order.queue.length < MAX_QUEUE) p.order.queue.push(goal)
+      else fail(TEXT.game.routeFull)
       return
     }
     if (action === 'target' && obj && visible(this, p, obj)) {

@@ -7,11 +7,6 @@ const urls = import.meta.glob<string>('./icons/*', { query: '?url', import: 'def
 export const img = (file: string, cls: string, alt = '') =>
   '<img class="' + cls + '" src="' + urls['./icons/' + file] + '" alt="' + alt + '">'
 
-export const spellBadges = Object.fromEntries(
-  Object.entries(urls)
-    .filter(([file]) => file.includes('/spell-'))
-    .map(([file, src]) => [file.slice('./icons/spell-'.length, -4), Object.assign(new Image(), { src })]),
-)
 export const goldIcon = img('gold.svg', 'coin', 'gold')
 export const crystalIcon = img('crystal.svg', 'coin', 'crystal')
 export const moleIcon = img('mole.svg', 'coin', 'Moles')

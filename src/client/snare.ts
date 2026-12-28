@@ -76,7 +76,7 @@ export class Snare {
   private wire = new Pieces(B.cable, 1)
   private light = new Pieces(B.light, B.sheen)
   private pieces = [this.gold, this.rim, this.pin, this.wire, this.light]
-  private saved = new Map<T.Object3D, T.Quaternion>()
+  private saved = new Map<T.Object3D, T.Euler>()
   private throws = new Map<number, Throw>()
   private knots = new Map<number, Knot>()
   private last = -Infinity
@@ -104,14 +104,14 @@ export class Snare {
     const lift = smooth(f, 0, B.raise) * (1 - smooth(after, 0, B.recovery))
     const pitch = smooth(f, B.pitch, B.release)
     const phase = windAngle(f)
-    this.saved.set(root, root.quaternion.clone())
+    this.saved.set(root, root.rotation.clone())
     const delta = yaw - root.rotation.y
     root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * lift
     const facing = root.getWorldQuaternion(new T.Quaternion())
     const rotate = (name: string, x: number, y = 0, z = 0) => {
       const bone = root.getObjectByName(name)
       if (!bone?.parent) return
-      this.saved.set(bone, bone.quaternion.clone())
+      this.saved.set(bone, bone.rotation.clone())
       const frame = bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(facing)
       const q = new T.Quaternion().setFromEuler(new T.Euler(x * lift, y * lift, z * lift, 'YXZ'))
       bone.quaternion.premultiply(frame.clone().multiply(q).multiply(frame.invert()))
@@ -186,7 +186,7 @@ export class Snare {
       const bend = (name: string, x: number, z: number) => {
         const bone = root.getObjectByName(name)
         if (!bone?.parent) return
-        this.saved.set(bone, bone.quaternion.clone())
+        this.saved.set(bone, bone.rotation.clone())
         const frame = bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(facing)
         const q = new T.Quaternion().setFromEuler(new T.Euler(x, 0, z))
         bone.quaternion.premultiply(frame.clone().multiply(q).multiply(frame.invert()))
@@ -329,7 +329,8 @@ export class Snare {
     for (const batch of this.pieces) batch.finish()
   }
   restore() {
-    for (const [bone, q] of this.saved) bone.quaternion.copy(q)
+    // As Euler angles: a quaternion comes back as x = z = PI past a quarter turn, and the next frame's z = 0 flips the body.
+    for (const [bone, rotation] of this.saved) bone.rotation.copy(rotation)
     this.saved.clear()
   }
   dispose() {

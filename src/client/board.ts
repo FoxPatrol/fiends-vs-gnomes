@@ -6,10 +6,10 @@ import * as T from 'three'
 import { type Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
 import { Models, UNIT_MODELS } from './models.ts'
-import { AIM_SLACK, DRAG_PIXELS } from './consts.ts'
+import { AIM_SLACK, DRAG_PIXELS, MIN_PICK_RISE } from './consts.ts'
 import { Terrain } from './terrain.ts'
 import { spellTarget } from './selection.ts'
-import { jump, start, tiersOf, type BuildingKind, type SpellKey } from '../shared/balance.ts'
+import { isBuilding, jump, start, tiersOf, type BuildingKind, type SpellKey } from '../shared/balance.ts'
 import { distance, hunter, mid, type Box, type Point, type Snapshot, type World } from '../shared/model.ts'
 import { Batch, color, parts } from './shapes.ts'
 import { Paint, canvas, clamp, ctx, gold, green, incline, overlay, red, rock, tilt } from './paint.ts'
@@ -65,6 +65,7 @@ export class Board {
   names: string[] = []
   state?: Snapshot
   numbers = new Numbers()
+  private raycaster = new T.Raycaster()
   statusStarts = new Map<string, { end: number; start: number }>()
   impactFxs: { key: string; pos: Point; born: number; hunt: boolean; snare?: boolean }[] = []
   sightTiles = new Map<string, Point[]>()
@@ -144,6 +145,10 @@ export class Board {
   boxing() {
     return !!this.drag && Math.hypot(this.pointer.x - this.drag.x, this.pointer.y - this.drag.y) > DRAG_PIXELS
   }
+  private ray(a: Point) {
+    this.raycaster.setFromCamera(new T.Vector2((a.x / innerWidth) * 2 - 1, 1 - (a.y / innerHeight) * 2), this.camera)
+    return this.raycaster
+  }
   // Everything under the cursor, or inside the box between two screen points, nearest to the camera first.
   under(a: Point, b = a) {
     const left = Math.min(a.x, b.x),
@@ -154,12 +159,14 @@ export class Board {
       .filter((u) => {
         const pos = this.screen(this.positions.get(u.id) ?? mid(u))
         const r = (this.zoom * u.size) / 2
+        // A building's height must not cover the ground behind it: above its footprint only the drawn model counts.
+        const rise = isBuilding(u.kind) ? 0 : this.zoom * Math.max(MIN_PICK_RISE, 0.57 * this.models.top(u.id))
+        if (left === right && top === bottom && isBuilding(u.kind) && this.models.hit(u.id, this.ray(a))) return true
         return (
           left <= pos.x + r + 3 &&
           right >= pos.x - r - 3 &&
           top <= pos.y + r * tilt &&
-          bottom >=
-            pos.y - r * tilt - this.zoom * Math.max(u.kind === 'Tower' ? 1.5 : 0.85, 0.57 * this.models.top(u.id))
+          bottom >= pos.y - r * tilt - rise
         )
       })
       .sort((a, b) => b.y + b.size - a.y - a.size)
@@ -358,17 +365,20 @@ export class Board {
     if (this.click && now >= this.click.time && now - this.click.time < 500)
       paint.ring(this.click, (now - this.click.time) / 400, green)
     if (s.goal && mine) {
-      const pt = this.screen(s.goal),
+      const stops = [s.goal, ...s.queue],
         p = this.screen(mid(mine))
       ctx.strokeStyle = '#fffffc77'
       ctx.lineWidth = 1.5
       ctx.setLineDash([4, 6])
       ctx.beginPath()
       ctx.moveTo(p.x, p.y)
-      ctx.lineTo(pt.x, pt.y)
+      for (const stop of stops) {
+        const pt = this.screen(stop)
+        ctx.lineTo(pt.x, pt.y)
+      }
       ctx.stroke()
       ctx.setLineDash([])
-      paint.ring(s.goal, 0.39, gold)
+      for (const stop of stops) paint.ring(stop, 0.39, gold)
     }
     this.spells.draw(this, s, paint)
     drawShots(this, s, paint, now)

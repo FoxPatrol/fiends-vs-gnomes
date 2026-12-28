@@ -15,18 +15,19 @@ function grain(i: number) {
 
 type Profile = typeof DIG.fiend
 type Opening = { point: Point; yaw: number; profile: Profile; time: number; arrival: boolean; closed?: number }
-type Joint = { object: T.Object3D; rotation: T.Quaternion; position: T.Vector3 }
+type Joint = { object: T.Object3D; rotation: T.Euler; position: T.Vector3 }
 
 // A layer over the idle pose. Restore every changed joint after the render,
 // before Three's mixer or the next frame's movement detection reads the rig.
 class DigPose {
   private saved: Joint[] = []
   private keep(object: T.Object3D) {
-    this.saved.push({ object, rotation: object.quaternion.clone(), position: object.position.clone() })
+    this.saved.push({ object, rotation: object.rotation.clone(), position: object.position.clone() })
   }
   restore() {
     for (const { object, rotation, position } of this.saved) {
-      object.quaternion.copy(rotation)
+      // As Euler angles, for the reason in Snare.restore.
+      object.rotation.copy(rotation)
       object.position.copy(position)
     }
     this.saved.length = 0

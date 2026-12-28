@@ -77,6 +77,7 @@ For private Tailscale play instead, use `node tools/private.ts` on Windows with 
 |---|---|
 | Left-click | Select, place, or target a spell |
 | Right-click | Move, attack, repair, or cancel placement |
+| Shift + right-click | Add a stop to your route, on the map or the minimap |
 | Arrows, middle drag, wheel | Pan and zoom |
 | Minimap | Click to look or right-click to travel |
 | Space | Turn camera follow on or off. Turning it on reselects your character |

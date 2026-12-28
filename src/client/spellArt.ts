@@ -1,16 +1,10 @@
 import type { Point } from '../shared/model.ts'
 import { FX, SPELL_COLOR as colors } from './consts.ts'
-import { ctx, tilt, clamp } from './paint.ts'
-import { spellBadges } from './icons.ts'
+import { ctx, tilt } from './paint.ts'
 
 export const TAU = Math.PI * 2
 const LIGHT = '#fff9da',
   BRASS = '#ffbb38'
-export function badge(name: string, p: Point, z: number) {
-  const image = spellBadges[name]
-  const size = clamp(z * FX.badge, FX.minBadge, FX.maxBadge)
-  if (image?.naturalWidth) ctx.drawImage(image, p.x - size / 2, p.y - size / 2, size, size)
-}
 export function line(a: Point, b: Point, color: string, width = FX.line) {
   ctx.beginPath()
   ctx.moveTo(a.x, a.y)

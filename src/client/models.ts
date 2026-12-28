@@ -250,10 +250,16 @@ export class Models {
     return this.actors.get(id)?.root
   }
 
-  // Height of the drawn model in tiles, for health bars and picking.
+  // Height of the drawn model in tiles, for health bars and picking units.
   top(id: number) {
     const actor = this.actors.get(id)
     return actor ? actor.top * actor.root.scale.y : 0
+  }
+
+  // Whether the ray meets the drawn model.
+  hit(id: number, ray: T.Raycaster) {
+    const root = this.actorRoot(id)
+    return !!root && ray.intersectObject(root).length > 0
   }
 
   // Call once per frame after the updates: drops units that left the view and places loot.

@@ -148,6 +148,19 @@ const flows: Flow[] = [
       await eventually(async () => assert.equal(await following(page), 'true'))
       const built = (kind: string) =>
         s.game.units.filter((u) => u.kind === kind && u.owner === s.game.players[s.game.me].id).length
+      // A right click on the ground, here a move in place, keeps the build tray open.
+      await act(page, 'build')
+      await tray(page).waitFor()
+      await page.mouse.click(s.centre().x, s.centre().y, { button: 'right' })
+      assert.ok(await tray(page).isVisible(), 'A right click closed the build tray')
+      // The first click walks a little, so the one with Shift has a move to wait for.
+      await page.mouse.click(s.centre().x + 90, s.centre().y, { button: 'right' })
+      await page.keyboard.down('Shift')
+      await page.mouse.click(s.centre().x, s.centre().y, { button: 'right' })
+      await page.keyboard.up('Shift')
+      await eventually(() => assert.equal(s.game.players[s.game.me].order?.queue.length, 1, 'Shift did not queue'))
+      await s.until((g) => !g.players[g.me].order, 30)
+      await key(page, 'Escape')
       for (const kind of ['Mint', 'Wall', 'Tower'] as const) {
         await act(page, 'build')
         await act(page, 'place:' + kind)
@@ -180,6 +193,14 @@ const flows: Flow[] = [
       await eventually(async () => assert.match(await inspect(page), /3 selected/))
       await page.locator('#deck .grp [aria-label^=Tower]').click()
       await eventually(async () => assert.match(await page.locator('#deck .hd strong').innerText(), /Tower/))
+      // The ground just behind a building is not the building. The point is right of the roof, which rises over the back edge.
+      const { x: left, y: back, size } = spots.Mint
+      const mint = s.onScreen(middle(spots.Mint))
+      await page.mouse.click(mint.x, mint.y)
+      await eventually(async () => assert.match(await inspect(page), /Foundry/))
+      const behind = s.onScreen({ x: left + size - 0.1, y: back - 0.5 })
+      await page.mouse.click(behind.x, behind.y)
+      await eventually(async () => assert.equal(await page.locator('#deck .hd').count(), 0))
       const wall = s.onScreen(middle(spots.Wall))
       await page.mouse.click(wall.x, wall.y)
       await eventually(async () => assert.match(await inspect(page), /Wall/))

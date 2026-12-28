@@ -221,6 +221,7 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 | Input | Action |
 |---|---|
 | Right click | Move, attack, repair, mine (depends on what is clicked) |
+| Shift + right click | Walk there after the moves already ordered. Up to 16 stops wait behind the current one |
 | Left click | Select, units before buildings; click again for the next one in the same place |
 | Double click | Select all your units or buildings of that type (Moles: of that level) |
 | Hold left and drag | Select all your units and buildings in the box. In the panel, left click a logo to keep only that one, right click to remove it |

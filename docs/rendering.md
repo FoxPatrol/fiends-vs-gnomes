@@ -113,16 +113,17 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 ### Spells, projectiles and previews
 
-- `Recall.draw` in `src/client/recall.ts` layers three digging strokes over the idle rig. `DIG` in `consts.ts` sets contact times, separate Fiend and Hound poses, the dive, displaced soil and dust. The hole follows terrain height. The terrain hides the model as it dives. `Board` restores the pose after rendering so equipment, facing and the next animation stay aligned.
+- `Recall.draw` in `src/client/recall.ts` layers three digging strokes over the idle rig. `DIG` in `consts.ts` sets contact times, separate Fiend and Hound poses, the dive, displaced soil and dust. The hole follows terrain height. The terrain hides the model as it dives. `Board` restores the pose after rendering so equipment, facing and the next animation stay aligned. The saved rotations must be Euler angles: a body facing up the screen comes back from a quaternion as `x = z = PI`, and the next frame's `rotation.z = 0` would leave it upside down under the ground. `Snare` restores the same way.
 - Only a successful `arrival` starts the emergence at the Pit. An interrupted Recall restores the hunter and collapses the hole. The client eases between snapshots by at most one tick and freezes when paused.
 
+- `Board.draw` draws the viewer's route as a dashed line from the hero through `Snapshot.goal` and each stop in `Snapshot.queue`, with a gold ring on every stop.
 - A shot is a dot that moves from `a` to `b` at `shot.speed` tiles per second. Hunter shots are red. A Snare is a spinning bola on an arc instead, and a burst covers its full radius at `shot.impactAt`.
 - `Snare.draw` in `src/client/snare.ts` draws the bola in 3D: the Gnome swings it during the cast and throws it, it flies along `shot`, then its cords wind round the legs of each hunter it stunned. `BOLA` in `consts.ts` holds its sizes and times. Like Recall, it poses bones over the running clip, and `Board` restores them after rendering. Without WebGL, `shots.ts` and `spellFx.ts` draw a flat bola and bindings instead.
 - When any other shot arrives, a ring of fixed size grows at the target for 320 ms.
-- `src/client/spellFx.ts::SpellFx` draws the spells on the overlay, under the unit bars: casts, arrivals, lasting effects, passives and active scans. It uses the shapes of `spellArt.ts`, the colors of `SPELL_COLOR` and the sizes and times of `FX` (`consts.ts`).
+- `src/client/spellFx.ts::SpellFx` draws the spells on the overlay, under the unit bars: casts, arrivals, lasting effects, passives and active scans. It uses the shapes of `spellArt.ts`, the colors of `SPELL_COLOR` and the sizes and times of `FX` (`consts.ts`). Never draw a spell's picture or sign on the board: those belong to the HUD. A hunter immune to spells wears a translucent dome until the immunity ends, hidden while he is stunned.
 - All teleports skip position smoothing on the first frame. Blink, Long Blink and Rally draw a portal at the landing spot from `Entity.arrival`, and one at the departure spot if the viewer saw the cast there.
 - A hexed Fiend is drawn as a wind-up ram (`src/client/clockwork.ts::WindupRam`) in place of his model. A Barrier is built from parts by `src/client/clockwork.ts::barricade`, not from a GLB.
-- Casts other than Recall and Snare draw a portal ring around the caster in the spell's color, a glowing orb with the spell's sign, and a dashed line to its spot or its target. `cast.radius` (Snare, Scan) fills the area it will hit, Barrier shows its footprint, and Surge, Ward and Rally ring the target. A flying Snare keeps its area on the ground until it lands.
+- Casts other than Recall and Snare draw a portal ring around the caster in the spell's color, a glowing orb, and a dashed line to its spot or its target. `cast.radius` (Snare, Scan) fills the area it will hit, Barrier shows its footprint, and Surge, Ward and Rally ring the target. A flying Snare keeps its area on the ground until it lands.
 - `Board.preview` (target, range and radius, set from the HUD) draws a range ring around the caster, on the board and on the minimap, because Rally reaches past the screen. A spell on ground shows its area at the tile it will hit, red when out of range. A spell on a unit or building rings every valid target in range, and the one `Board.aimed` picks at the cursor in yellow; with none there, the cursor marker is red. The Blink marker also turns red on fogged ground, using `sees` and `Snapshot.sight`, the same rule `Game.command` enforces.
 - The Jump preview checks `jump.range`, the terrain characters `.`, `D` and `S`, and unit overlap. It mirrors `transport.ts`.
 
@@ -136,7 +137,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 
 ### Picking and camera
 
-- `under` tests a screen box around each unit and returns every hit, the footprint furthest toward the camera first. Which one a click selects is in [client-ui.md](client-ui.md). The box top uses `models.top(id)`, the model's height in tiles, with a minimum per kind.
+- `under` tests a screen box around each unit and returns every hit, the footprint furthest toward the camera first. Which one a click selects is in [client-ui.md](client-ui.md). For units the box top uses `models.top(id)`, the model's height in tiles, with the minimum `MIN_PICK_RISE`. A building's box is only its footprint, so the ground behind it stays clickable. A click above the footprint takes the building only where `Models.hit` meets its drawn model. A dragged box and the slack around an aimed spell use the footprint alone.
 - `point` returns the ground point under a screen position.
 - Zoom changes multiplicatively on the wheel. `input.ts` clamps it from 10 to 65, and it starts between 21 and 34, based on window width.
 
@@ -176,7 +177,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 | `src/client/aim.ts::drawAim` | Previews: jump, aimed spell, build grid |
 | `src/client/status.ts::drawUnits` | Selection rings, health bars, labels, timed bars |
 | `src/client/spellFx.ts::SpellFx` | Casts, arrivals, lasting spell effects, passives, scans |
-| `src/client/spellArt.ts` | The 2D shapes and icon badges those effects use |
+| `src/client/spellArt.ts` | The 2D shapes those effects use |
 | `src/client/clockwork.ts::WindupRam`, `barricade` | The hexed Fiend and the Barrier in 3D |
 | `src/client/shots.ts::drawShots` | Projectiles, Snare ground and impact rings |
 | `src/client/snare.ts` | The Snare in 3D: swing, flight and bound legs |

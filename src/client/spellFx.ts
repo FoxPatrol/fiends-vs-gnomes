@@ -3,7 +3,7 @@ import { distance, hunter, mid, type Entity, type Point, type Snapshot } from '.
 import type { Board } from './board.ts'
 import { FX, SPELL_COLOR as colors } from './consts.ts'
 import { ctx, tilt, clamp, type Paint } from './paint.ts'
-import { anchor, around, badge, bola, burst, dome, eye, flag, gear, glow, line, oval, portal, TAU } from './spellArt.ts'
+import { anchor, around, bola, burst, dome, eye, flag, gear, glow, line, oval, portal, TAU } from './spellArt.ts'
 
 const raised = (p: Point, h: number) => ({ x: p.x, y: p.y - h })
 const fraction = (t: number) => clamp(t, 0, 1)
@@ -77,35 +77,7 @@ function channel(board: Board, paint: Paint, cast: Cast, a: Entity, p: Point, t:
         for (const i of [0, 2])
           for (const j of [0, 2]) anchor(board.screen({ x: dest.x + i, y: dest.y + j }), z * f * FX.gait)
       break
-    case 'Ward':
-    case 'Hex':
-    case 'Haste':
-      sigil(key, orb, size)
-      break
   }
-}
-
-// Line drawings keep the cast silhouettes luminous without a square HUD background.
-function sigil(key: 'Ward' | 'Hex' | 'Haste', p: Point, r: number) {
-  ctx.save()
-  ctx.translate(p.x, p.y)
-  ctx.scale(r, r)
-  ctx.lineWidth = FX.line / r
-  ctx.shadowBlur = FX.pad
-  ctx.shadowColor = colors[key]
-  ctx.strokeStyle = '#fff9e4'
-  ctx.fillStyle = colors[key] + '77'
-  const path = new Path2D(
-    key === 'Hex'
-      ? 'M-.55 -.32 C-1.6 .1 -1.1 -1.4 -.22 -.54 Q0 -.66 .22 -.54 C1.1 -1.4 1.6 .1 .55 -.32 L.22 .63 L-.22 .63 Z M-.4 -.18 L-.14 0 M.4 -.18 L.14 0'
-      : key === 'Ward'
-        ? 'M0 -.85 L.75 -.63 Q.85 .42 0 .92 Q-.85 .42 -.75 -.63Z'
-        : 'M0 0 Q.46 -.64 1 -.66 Q.84 .28 0 .36 Q-.84 .28 -1 -.66 Q-.46 -.64 0 0',
-  )
-  ctx.fill(path)
-  ctx.stroke(path)
-  ctx.restore()
-  if (key === 'Ward') gear(p, r * FX.bolt, colors.Ward, 0)
 }
 
 function gate(key: SpellKey, p: Point, z: number, f: number, t: number) {
@@ -198,7 +170,6 @@ function active(a: Entity, s: Snapshot, p: Point, z: number, dir: Point | undefi
       const f = fraction((t - a.ward + durations.Ward) / FX.burst)
       const r = z * (a.size * FX.lift + FX.bolt)
       dome(center, r * (FX.bolt + f * (1 - FX.bolt)), f, t)
-      badge('ward', around(center, r, FX.crestAngle), z)
     }
   }
   if (a.hex) {
@@ -320,7 +291,6 @@ export class SpellFx {
       const margin = z * FX.margin
       if (p.x < -margin || p.x > innerWidth + margin || p.y < -margin || p.y > innerHeight + margin) continue
       active(a, s, p, z, dir, !board.renderer)
-      if (!board.renderer && a.hex && a.hex > t) badge('hex', raised(p, z / 2), z * FX.turn)
       if (a.kind === 'Spirit') {
         paint.ring(pos, spirits.aura, colors.Hex + '55')
         paint.ring(pos, spirits.aura * ((t / FX.sweep) % 1), colors.Hex + '36')
@@ -329,15 +299,9 @@ export class SpellFx {
         gear(raised(p, z * FX.lift), z * FX.gait, colors.Hex, t * FX.turn)
       }
       if (hunter(a)) {
-        if ((a.immuneUntil ?? 0) > t) {
-          badge('immunity', { x: p.x - z, y: p.y - z }, z)
-          const start = Math.max(a.stun - durations.Snare, (a.hex ?? 0) - durations.Hex)
-          if (a.stun <= t && t - start < FX.burst) dome(raised(p, z * FX.lift), z * FX.trail, 1, t)
-        }
-        if (hunters.some((b) => a !== b && distance(a, b) <= pack.range)) {
-          badge('pack', { x: p.x + z, y: p.y - z }, z)
-          if (dir) ribbon(p, z * FX.radius, colors.Surge, t, dir)
-        }
+        if ((a.immuneUntil ?? 0) > t && a.stun <= t) dome(raised(p, z * FX.lift), z * FX.trail, 1, t)
+        if (dir && hunters.some((b) => a !== b && distance(a, b) <= pack.range))
+          ribbon(p, z * FX.radius, colors.Surge, t, dir)
       }
     }
     this.traces = next

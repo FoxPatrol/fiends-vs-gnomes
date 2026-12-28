@@ -18,7 +18,8 @@ function mapClick(e: PointerEvent) {
     x: ((e.clientX - r.left) * board.w.w) / r.width,
     y: ((e.clientY - r.top) * board.w.h) / r.height,
   }
-  if (e.button === 2) cartSelected() ? cart('drive', { x: Math.floor(pt.x), y: Math.floor(pt.y) }) : move(pt)
+  if (e.button === 2)
+    cartSelected() ? cart('drive', { x: Math.floor(pt.x), y: Math.floor(pt.y) }) : move(pt, e.shiftKey)
   else if (board.skill === 'Long Blink' || board.skill === 'Scan') {
     send('spell', { key: board.skill, x: Math.floor(pt.x), y: Math.floor(pt.y) })
     cancel()
@@ -125,7 +126,7 @@ export function listenInput() {
     if (e.button === 2) {
       board.drag = undefined
       if (!s.speed) return
-      if (board.skill || board.build || (ui.panel && ui.panel !== 'shop')) {
+      if (board.skill || board.build) {
         cancel()
         hud()
         return
@@ -139,9 +140,10 @@ export function listenInput() {
       sendGroup('mine', diggers, at)
       sendGroup('send', fighters, at)
       if (wagons.length + diggers.length + fighters.length && !board.group.includes(s.me)) return hud()
-      if (obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && isBuilding(obj.kind))))
+      // Shift queues a walk, also onto a building, so a stray click never drops the route.
+      if (!e.shiftKey && obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && isBuilding(obj.kind))))
         send('target', { id: obj.id })
-      else move(board.tile(x, y, s.hunter ? 2 : 1))
+      else move(board.tile(x, y, s.hunter ? 2 : 1), e.shiftKey)
     } else if (board.build) {
       if (!s.speed) return
       const b = board.ghost()

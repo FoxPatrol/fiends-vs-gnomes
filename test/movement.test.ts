@@ -6,6 +6,8 @@ import { distance, mid, overlaps, type Command } from '../src/shared/model.ts'
 import { arena, match, worlds } from './setup.ts'
 import { moveSpeed } from '../src/sim/rules.ts'
 import { makeCart } from '../src/sim/economy.ts'
+import { TEXT } from '../src/shared/text.ts'
+import { MAX_QUEUE } from '../src/sim/consts.ts'
 
 test('Every marked gate seals its plot for a two-tile hunter and leaves a back door', () => {
   for (const w of worlds) {
@@ -239,4 +241,52 @@ test('Player motion exposes fractional positions and keeps the last direction wh
   run(0.05)
   assert.equal(p.unit.motion, undefined)
   assert.deepEqual(p.unit.facing, { x: 1, y: 0 })
+})
+
+test('Queued moves run in order, and any new order drops them', () => {
+  const { g, p, run } = arena()
+  const at = () => [p.unit.x, p.unit.y]
+  // With nothing to wait for, a queued move starts at once.
+  g.command(p, { action: 'move', x: 20, y: 17, queue: true })
+  g.command(p, { action: 'move', x: 17, y: 17, queue: true })
+  g.command(p, { action: 'move', x: 23, y: 17, queue: true })
+  assert.deepEqual(g.view(p.id).queue, [mid({ x: 17, y: 17, size: 1 }), mid({ x: 23, y: 17, size: 1 })])
+  assert.deepEqual(g.view(0).queue, [])
+  const stops: string[] = []
+  for (let i = 0; i < 6 * hz; i++) {
+    g.step()
+    if (!p.unit.motion && stops.at(-1) !== String(at())) stops.push(String(at()))
+  }
+  assert.deepEqual(stops, ['20,17', '17,17', '23,17'])
+  assert.equal(p.order, undefined)
+
+  g.command(p, { action: 'move', x: 23, y: 20 })
+  g.command(p, { action: 'move', x: 30, y: 20, queue: true })
+  g.command(p, { action: 'move', x: 20, y: 20 })
+  run(4)
+  assert.deepEqual(at(), [20, 20])
+
+  g.command(p, { action: 'move', x: 23, y: 20 })
+  g.command(p, { action: 'move', x: 30, y: 20, queue: true })
+  g.command(p, { action: 'stop' })
+  const held = at()
+  run(1)
+  assert.deepEqual(at(), held)
+})
+
+test('The move queue has a cap', () => {
+  const { g, p } = arena()
+  for (let i = 0; i < MAX_QUEUE + 5; i++) g.command(p, { action: 'move', x: 25, y: 20, queue: true })
+  assert.equal(p.order?.queue.length, MAX_QUEUE)
+  assert.equal(p.notice, TEXT.game.routeFull)
+})
+
+test('A stop that cannot be reached does not end the route', () => {
+  const { g, p, run } = arena()
+  for (let x = 24; x <= 26; x++)
+    for (let y = 19; y <= 21; y++) if (x !== 25 || y !== 20) g.grid.mark({ x, y, size: 1 }, 99)
+  g.command(p, { action: 'move', x: 25, y: 20 })
+  g.command(p, { action: 'move', x: 20, y: 17, queue: true })
+  run(6)
+  assert.deepEqual([p.unit.x, p.unit.y], [20, 17])
 })

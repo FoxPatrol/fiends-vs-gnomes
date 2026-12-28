@@ -6,6 +6,8 @@ export const dt = 1 / hz
 export const EVENT_SECONDS = 2
 export const HIT_SECONDS = 0.8
 export const SHOT_LINGER = 0.15
+// Waypoints a player can queue behind the current move. The network can send any number of them.
+export const MAX_QUEUE = 16
 // Practice tool amounts. Gold, crystal for a Gnome, and crystal for a hunter.
 export const PRACTICE_FUNDS = { gold: 1000, crystal: 100, hunterCrystal: 1 }
 export const PRACTICE_RICH = { gold: 10_000_000, crystal: 3_000_000, hunterCrystal: 512 }

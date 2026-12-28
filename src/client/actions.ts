@@ -39,9 +39,9 @@ export function cancel(closeShop = false) {
   board.tier = 1
   el('overlay').style.cursor = 'default'
 }
-export function move(pt: Point) {
+export function move(pt: Point, queue = false) {
   const { board } = ui
-  send('move', { x: Math.floor(pt.x), y: Math.floor(pt.y) })
+  send('move', { x: Math.floor(pt.x), y: Math.floor(pt.y), queue })
   board.click = { ...pt, time: performance.now() }
 }
 export function selectGroup(units: Entity[]) {

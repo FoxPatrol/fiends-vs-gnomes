@@ -42,6 +42,8 @@ type Order = {
   version: number
   lastX?: number
   lastY?: number
+  // Where to walk once this move ends.
+  queue: Box[]
 }
 // Where a Mole, Sellsword or Cart is sent. An adjacent goal is reached from any tile next to it.
 export type Patrol = { goal: Box; adjacent: boolean; path: Point[]; version: number }

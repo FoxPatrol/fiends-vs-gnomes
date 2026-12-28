@@ -67,6 +67,8 @@ export const DRAG_PIXELS = 6
 export const DOUBLE_CLICK_MS = 300
 // Screen pixels around the cursor in which an aimed spell still finds its target, for tiny units when zoomed out
 export const AIM_SLACK = 12
+// A click finds a unit at least this many tiles above its footprint, before its model is loaded too
+export const MIN_PICK_RISE = 0.85
 // The tray shows at most this many stats, in the four keys of the top row
 export const STAT_SLOTS = 4
 // Armour and bonuses are shown as whole percent
@@ -102,9 +104,6 @@ export const FX = {
   trail: 1.25,
   bolt: 0.35,
   arc: 0.85,
-  badge: 0.54,
-  minBadge: 14,
-  maxBadge: 28,
   pad: 5,
   margin: 5,
   line: 2,
@@ -133,7 +132,6 @@ export const FX = {
   badgeSlope: 0.75,
   castOffset: 1.26,
   castHeight: 0.48,
-  crestAngle: -2.35,
   flightTrail: 0.18,
   starLift: 1.64,
 

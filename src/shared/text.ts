@@ -43,6 +43,7 @@ export const TEXT = {
     cartFull: 'Cart full',
     unableToBoard: 'Unable to board',
     leaveCart: 'Leave the cart first',
+    routeFull: 'Your route is full. Wait until you reach the next stop.',
     jumpRecharging: 'Jump is recharging',
     chooseOpenGround: (range: number) => 'Choose open ground within ' + range + ' tiles',
     openGroundInRange: 'Choose open ground in range',
@@ -101,7 +102,7 @@ export const TEXT = {
   help: {
     findPlot: 'Right-click the white square on the minimap to walk to your plot.',
     controls:
-      '<h3>Controls</h3><p>Left-click to select or place. Right-click to move or cancel. Click the minimap to look, right-click to travel. Pan with arrows or drag with the middle mouse button. Scroll to zoom. B opens Build or Shop. Z X C V cast spells. Q W E R T A S D F G press the buttons in the tray. 1 and 2 turn its pages, and Shift held makes a buy or sell ten times. S stops when no tray is open. Space follows your hero. P pauses in solo. Enter opens team chat in multiplayer. Esc closes.</p>',
+      '<h3>Controls</h3><p>Left-click to select or place. Right-click to move or cancel. Hold Shift and right-click to add more stops to your route. Click the minimap to look, right-click to travel. Pan with arrows or drag with the middle mouse button. Scroll to zoom. B opens Build or Shop. Z X C V cast spells. Q W E R T A S D F G press the buttons in the tray. 1 and 2 turn its pages, and Shift held makes a buy or sell ten times. S stops when no tray is open. Space follows your hero. P pauses in solo. Enter opens team chat in multiplayer. Esc closes.</p>',
     gnome1: '<h2>How to play</h2><h3>Gnome</h3><p>Kill the Fiend with towers. ',
     gnome2:
       ' Then place a free Foundry for gold. Fit a Wall in the plot entrance and a Tower just inside. Buildings must be within 8 tiles of you. Leave a one-tile escape route. Hunters cannot fit.</p>',

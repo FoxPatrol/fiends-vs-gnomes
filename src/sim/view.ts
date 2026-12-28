@@ -206,6 +206,7 @@ export function snapshot(g: Game, seat: number): Snapshot {
       p.order && (p.order.target === undefined || units.some((a) => a.id === p.order!.target && !a.ghost))
         ? mid(p.order.goal)
         : undefined,
+    queue: p.order?.queue.map(mid) ?? [],
     attack: !p.hunter ? 0 : attackDamage(p),
     plot: p.id ? p.plot.id : 0,
     message: p.until > g.t ? p.notice : '',

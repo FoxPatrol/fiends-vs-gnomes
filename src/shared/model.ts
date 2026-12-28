@@ -65,7 +65,8 @@ type Tiered = { tier?: number }
 // What each action carries. A new action fails to compile until it has a line here.
 export type Fields = {
   give: { id: number; key: 'gold' | 'resource' } & Tiered
-  move: Point
+  // With `queue`, the point goes behind the moves already ordered.
+  move: Point & { queue?: boolean }
   stop: object
   target: { id: number }
   spell: { key: SpellKey; id?: number } & Partial<Point>
@@ -92,6 +93,7 @@ export type RawCommand = {
   ids?: number[]
   key?: string
   tier?: number
+  queue?: boolean
 }
 export type Entity = Box & {
   id: number
@@ -192,6 +194,8 @@ export type Snapshot = {
   earned: number
   order: string
   goal?: Point
+  // Where the player walks after `goal`, in order.
+  queue: Point[]
   attack: number
   // Every player sees every role, on purpose: the top bar shows it.
   stats: {

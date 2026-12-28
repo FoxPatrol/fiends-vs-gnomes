@@ -81,6 +81,8 @@ export function followOrder(g: Game, p: Player, repairs: Map<Entity, number>) {
   if (!target || gap(u, target) > 0) {
     p.order = undefined
     u.motion = undefined
+    const [next, ...rest] = o.queue
+    if (next) g.order(p, next, 'Moving', undefined, rest)
     return
   }
   if (o.action === 'Boarding') {
