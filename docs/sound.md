@@ -22,11 +22,13 @@ covers:
 ## Gotchas
 
 - **Trap:** `tools/roles.ts` asserts the exact number of sound files, see [testing.md](testing.md).
+- **Not built yet:** `audio-source/sfx/interface.py` makes drafts for opening the tray, choosing an option, buying and selling, two versions of each (`_a`, `_b`). None ships or plays in the client until the user picks.
 
 ## How it works
 
-- Cues are the `gains` keys: build, bolt, spirit, magic, gold, cart, and the pack cues hunt_start, win, lose, claw_hit, building_break, tower_shot, upgrade_done, stun and error, and recall_dig and recall_rise. Files are loaded by `import.meta.glob` from `src/client/sounds/`, as mp3 or wav. A file's cue is its name without extension and without a trailing `_NN`, so `claw_hit_03.wav` is a variant of `claw_hit`. `activate()` loads every variant and `play()` picks one at random. `audio-source/sfx/build.py` still makes an `alarm` sound, the removed attack warning: don't copy it in. `glade.mp3` is the looping music bed, not a cue.
-- The ten pack WAVs are generated from `audio-source/sfx/build.py`. Change the script, not the WAV files.
+- Cues are the `gains` keys: build, bolt, spirit, magic, gold, cart, and the pack cues hunt_start, win, lose, claw_hit, building_break, tower_shot, upgrade_done, stun and error, and recall_dig and recall_rise. Files are loaded by `import.meta.glob` from `src/client/sounds/`, as mp3 or wav. A file's cue is its name without extension and without a trailing `_NN`, so `claw_hit_03.wav` is a variant of `claw_hit`. `activate()` loads every variant and `play()` picks one at random. `audio-source/sfx/build.py` still makes an `alarm` sound (the removed attack warning) and an older `claw_hit`: don't copy them in. `glade.mp3` is the looping music bed, not a cue.
+- The other pack WAVs are generated from `audio-source/sfx/build.py`. Change the script, not the WAV files.
+- `claw_hit` comes from `audio-source/sfx/fiend_claw.py`: a fist and claws on a wooden door with a beast grunt behind, all from CC0 recordings. The script calls it `claw_i_grunt`, because the name seeds the variation: rename the files when you copy them, not the sound.
 - `recall_dig` and `recall_rise` come from `audio-source/sfx/fiend_recall.py`. The three swipes of the dig land on `DIG.contacts` in `src/client/consts.ts`. In the rise, the burst comes just before `DIG.surface` and the landing on `DIG.settle`. Change sound and animation together. Rendering it again needs the raw ElevenLabs takes, which exist only on the user's computer in `~/.sfx-skill/elevenlabs`.
 - `AudioContext` is created only inside `activate()`. It runs on a user gesture: Start match, Create or Join, Reconnect, or the first pointerdown when resuming. Until then no sound plays.
 - The graph is: cue gain, master gain (effects volume), a `DynamicsCompressor`, then the output. Music has its own gain and is muted when `document.hidden` becomes true.

@@ -1,0 +1,555 @@
+{
+ "schema": "sound-effects/1",
+ "title": "Fiend claw attack",
+ "sounds": [
+  {
+   "id": "claw_i_grunt",
+   "category": "impact",
+   "notes": "A fist and three claws on a hard wooden door, the wood cracks, and a beast grunts behind it.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "336391",
+        "offset": 0.321
+       },
+       {
+        "file": "336391",
+        "offset": 0.538
+       },
+       {
+        "file": "336391",
+        "offset": 0.746
+       },
+       {
+        "file": "336391",
+        "offset": 1.151
+       }
+      ],
+      "cents": -100
+     },
+     "start": 0.006,
+     "length": 0.19,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.08,
+       0.8
+      ],
+      [
+       0.19,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 130,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "349287",
+        "offset": 0.169
+       },
+       {
+        "file": "349287",
+        "offset": 0.356,
+        "gain_db": 2.7
+       },
+       {
+        "file": "349287",
+        "offset": 0.542,
+        "gain_db": 1
+       },
+       {
+        "file": "349287",
+        "offset": 0.731,
+        "gain_db": 3.4
+       }
+      ],
+      "cents": -350
+     },
+     "start": 0.006,
+     "length": 0.18,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.13999999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.18,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 110,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "256857",
+      "offset": 0.457,
+      "cents": -100
+     },
+     "start": 0.006,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.06,
+       0.6
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 160,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.007,
+     "length": 0.13,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.13,
+       0
+      ]
+     ],
+     "gain_db": -18,
+     "pitch": [
+      [
+       0,
+       120,
+       "exp"
+      ],
+      [
+       0.08,
+       55
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386223",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       },
+       {
+        "file": "386224",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.01,
+     "length": 0.07,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.030000000000000006,
+       1,
+       "cos"
+      ],
+      [
+       0.07,
+       0
+      ]
+     ],
+     "gain_db": -3,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1500,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386223",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       },
+       {
+        "file": "386224",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       }
+      ],
+      "cents": 100
+     },
+     "start": 0.029,
+     "length": 0.07,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.030000000000000006,
+       1,
+       "cos"
+      ],
+      [
+       0.07,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2100,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386223",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       },
+       {
+        "file": "386224",
+        "offset": 0
+       },
+       {
+        "file": "386223",
+        "offset": 0.4,
+        "gain_db": 3.8
+       }
+      ],
+      "cents": -400
+     },
+     "start": 0.051,
+     "length": 0.07,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.030000000000000006,
+       1,
+       "cos"
+      ],
+      [
+       0.07,
+       0
+      ]
+     ],
+     "gain_db": -5,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1200,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "104008",
+        "offset": 0.418
+       },
+       {
+        "file": "104008",
+        "offset": 0.464
+       },
+       {
+        "file": "104008",
+        "offset": 0.418
+       },
+       {
+        "file": "104008",
+        "offset": 0.494
+       }
+      ],
+      "cents": -500
+     },
+     "start": 0.012,
+     "length": 0.24,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.02,
+       1
+      ],
+      [
+       0.1,
+       0.7
+      ],
+      [
+       0.24,
+       0
+      ]
+     ],
+     "gain_db": 5,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1500,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "164472",
+        "offset": 0.167
+       },
+       {
+        "file": "164472",
+        "offset": 0.245,
+        "gain_db": 6.9
+       },
+       {
+        "file": "164472",
+        "offset": 0.167
+       },
+       {
+        "file": "164472",
+        "offset": 0.245,
+        "gain_db": 6.9
+       }
+      ],
+      "cents": -300
+     },
+     "start": 0.024,
+     "length": 0.1,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.060000000000000005,
+       1,
+       "cos"
+      ],
+      [
+       0.1,
+       0
+      ]
+     ],
+     "gain_db": -1,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 5000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "420447",
+        "offset": 0.105
+       },
+       {
+        "file": "420448",
+        "offset": 0.135
+       },
+       {
+        "file": "420449",
+        "offset": 0.06
+       },
+       {
+        "file": "420450",
+        "offset": 0.09
+       }
+      ],
+      "cents": -1500
+     },
+     "start": 0.012,
+     "length": 0.34,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.04,
+       1
+      ],
+      [
+       0.16,
+       0.7
+      ],
+      [
+       0.34,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 2200,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.08
+    },
+    "eq": {
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -8,
+   "variants": 4,
+   "vary": {
+    "pitch_cents": 50,
+    "time_pct": 4,
+    "cutoff_cents": 120,
+    "gain_db": 1
+   }
+  }
+ ],
+ "flows": [
+  {
+   "name": "Four hits",
+   "sounds": [
+    "claw_i_grunt",
+    "claw_i_grunt",
+    "claw_i_grunt",
+    "claw_i_grunt"
+   ],
+   "gap": 0.5
+  }
+ ],
+ "seed": 1207,
+ "level": {
+  "mode": "match",
+  "ceiling_dbtp": -1,
+  "limit_db": 4,
+  "target_lufs": -15
+ },
+ "style": {
+  "tilt_db": -1.5
+ }
+}

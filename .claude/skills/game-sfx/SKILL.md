@@ -67,7 +67,7 @@ Then run the plugin's `sfx.py` with `~/.music-skill/venv/bin/python`, `--music-s
 1. **List the cues.** One line for each: event, length, how often it is heard, source, layers. Show the list to the user before you make more than three sounds.
 2. **Build.** Write `audio-source/sfx/<set>.py`, which saves `<set>.sfx.json` beside it. Copy the shape of `build.py`. Change the script, never the WAV files.
 3. **Render** into `audio-source/sfx/render_N` (ignored by git). Read the flags and traits, and fix what is off.
-4. **The user listens.** You can't hear. Give them the path of `audition.html` and wait for their keep, change or drop. Never say a sound is good. Repeat until they keep it.
+4. **The user listens.** You can't hear. Give them a link to `audition.html` that opens in the browser with one click (see "Working with the user") and wait for their keep, change or drop. Never say a sound is good. Repeat until they keep it.
 5. **Export** with `--target web --formats wav`, and copy only the kept files into `src/client/sounds/` as `cue_NN.wav`. Every player downloads all of them at the start, so keep a cue under about 150 KB, and use MP3 for anything longer than 3 seconds.
 6. **Wire it** (see "Every place a new cue touches"), then run `npm run verify`.
 
@@ -104,7 +104,8 @@ Repeated hits must grow: each one lower, longer and 1 to 3 dB louder. End with t
 **Working with the user:**
 
 - Put two to four versions on one page, each different in one way (with or without a growl, recordings or ElevenLabs). They pick fast and say what is missing.
-- Give the Windows path from `wslpath -w` for `audition.html`, and the folder with the WAV files. Add a `flows` entry for sounds that play in a row.
+- Give the audition page as a clickable `http://` link, never as a path to copy: a file link opens the HTML as text in the editor. Serve the renders in the background with `python3 -m http.server 5391 --bind 127.0.0.1 --directory audio-source/sfx` (another port if it is taken), check that the page answers, and write `[Open the audition page](http://localhost:5391/render_N/audition.html)`. Keep the server up until they choose, then stop it.
+- Add a `flows` entry for sounds that play in a row.
 - Keep the last render they heard until they choose.
 
 **Wiring a cast** (see the Recall loop in `listen()`):
