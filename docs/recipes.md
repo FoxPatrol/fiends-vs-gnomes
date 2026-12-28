@@ -17,7 +17,7 @@ Before any of them: the rule or number must already be in `game-design.md` or `b
 
 ## Invariants and contracts
 
-- Every recipe ends with the checks in the table of [AGENTS.md](../AGENTS.md#commands), the doc that owns the changed code, and a look at it in the game.
+- Every recipe ends with the checks in the table of [AGENTS.md](../AGENTS.md#commands), the doc that owns the changed code, and a look at it in the game (`node tools/scene.ts`).
 
 ## Gotchas
 

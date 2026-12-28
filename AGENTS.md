@@ -23,13 +23,15 @@ npm ci                               # once
 npx playwright install chromium      # once, for the browser suites
 npm run dev                          # Vite client + server on 5173; restart it after server or sim changes
 npm run play                         # build the client, then start the production server
+npm run verify                       # run every check your change needs (table below)
 npm run check                        # type check, lint and format check
 npm run format                       # format src, test and tools (*.ts)
 npm test                             # unit tests (node:test, headless), about 2 seconds
 npm run test:bots                    # whole bot matches, about 6 seconds
 node --test test/rooms.test.ts       # one test file
 npm run build                        # type check + client build into dist-room/
-node tools/match.ts 0 2 4712 900     # trace one bot match: map, Gnomes, seed, seconds
+node tools/match.ts 0 2 4712 900     # trace one bot match: map, Gnomes, seed, seconds (--events, --refused, --json)
+node tools/scene.ts out.png --at 65  # screenshot of the client in a match state you set up with --do "CODE"; no arguments: help
 npm run assets                       # asset viewer: http://localhost:5390/art/world.html
 python3 tools/make_maps.py           # regenerate and check maps/
 ```
@@ -46,7 +48,7 @@ URL=http://127.0.0.1:5322/ npm run test:duel              # real-time human-only
 
 Ports 5173, 5180 and 5181 may hold the user's own game, and restarting a server drops its rooms. Stop only the server you started.
 
-**What a change must pass before it is done:**
+**What a change must pass before it is done** (`npm run verify` picks these by the changed files and brings its own server):
 
 | Change | Checks |
 |---|---|
