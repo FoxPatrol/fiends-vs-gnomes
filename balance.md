@@ -157,7 +157,7 @@ Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g
 | Surge | 50 | 1 s cast, +50% speed of one building for 4 s, range 10 |
 | Barrier | 50 | lasts 6 s, range 6 |
 | Ward | 45 | 6 s invulnerable building, range 6 |
-| Blink | 20 | 1 s cast, range 8* |
+| Blink | 20 | 1 s cast, range 8*, only to ground in vision |
 | Long Blink | 60 | 1 s cast, any distance |
 | Fleet | passive | +50% speed |
 | Veil | 35 | 10 s invisible, +50% speed |

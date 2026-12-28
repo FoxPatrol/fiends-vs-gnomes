@@ -541,6 +541,9 @@ export class Game {
           p.order = undefined
           break
         default:
+          // Fog comes before the ground check, or the refusal would reveal what stands in the fog.
+          if (key === 'Blink' && valid && reach(dest, 8) && !this.sight(p).some((a) => sees(this.w, a, dest)))
+            return fail(TEXT.game.blinkFog)
           if (!valid || !this.grid.fits(pos.x, pos.y, 1) || (key === 'Blink' && !reach(dest, 8)))
             return fail('Choose open ground in range')
           if (key === 'Blink' || key === 'Long Blink') {

@@ -1,4 +1,4 @@
-import { hunter, distance, mid, gap, inside, type Entity, type Point } from '../shared/model.ts'
+import { hunter, distance, mid, gap, inside, sees, type Entity, type Point } from '../shared/model.ts'
 import { buildings, gear, start } from '../shared/balance.ts'
 import type { Game, Player } from './game.ts'
 
@@ -203,11 +203,16 @@ export function think(g: Game, p: Player) {
     distance(mid(g.fiend.unit), mid(u)) <= 4.5 &&
     u.hp < u.max * 0.9
   ) {
-    const threat = mid(g.fiend.unit), candidates: Point[] = []
+    const threat = mid(g.fiend.unit), sight = g.sight(p), candidates: Point[] = []
     for (let y = Math.max(0, Math.floor(u.y) - 8); y <= Math.min(g.w.h - u.size, Math.floor(u.y) + 8); y++)
       for (let x = Math.max(0, Math.floor(u.x) - 8); x <= Math.min(g.w.w - u.size, Math.floor(u.x) + 8); x++) {
         const destination = { x, y, size: u.size }
-        if (g.grid.fits(x, y, u.size) && distance(mid(u), mid(destination)) <= 8 && distance(mid(destination), threat) > 5)
+        if (
+          g.grid.fits(x, y, u.size) &&
+          distance(mid(u), mid(destination)) <= 8 &&
+          distance(mid(destination), threat) > 5 &&
+          sight.some((a) => sees(g.w, a, destination))
+        )
           candidates.push({ x, y })
       }
     candidates.sort((a, b) =>

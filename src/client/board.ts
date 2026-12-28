@@ -10,6 +10,7 @@ import {
   distance,
   mid,
   overlaps,
+  sees,
   seesTile,
   type Point,
   type Box,
@@ -738,7 +739,13 @@ export class Board {
         ctx.strokeStyle = valid ? '#ffe49b88' : '#ff827888'
         ctx.stroke()
       }
-      if (!this.preview.radius) ring(target, 0.3, '#ffe49b')
+      if (!this.preview.radius) {
+        const tile = { ...this.tile(this.pointer.x, this.pointer.y), size: 1 }
+        const refused =
+          this.skill === 'Blink' &&
+          (distance(origin, mid(tile)) > this.preview.range || !s.sight.some((a) => sees(this.w, a, tile)))
+        ring(target, 0.3, refused ? '#ff8278' : '#ffe49b')
+      }
     }
     if (mine && (this.build || this.skill === 'Barrier')) {
       const b = this.ghost(),

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Game } from '../src/sim/game.ts'
 import { hz, start } from '../src/shared/balance.ts'
 import { distance, mid, type World } from '../src/shared/model.ts'
+import { TEXT } from '../src/shared/text.ts'
 
 function arena(gnomes = 1) {
   const w: World = {
@@ -79,6 +80,25 @@ test('Blink and Recall take a full cast time before relocating the caster', () =
   assert.ok(!g.atPit(r))
   run(0.05)
   assert.ok(g.atPit(r))
+})
+
+test('Blink refuses fogged ground until an ally sees it, and Long Blink ignores fog', () => {
+  const { g, p, run } = arena(2)
+  const ally = g.players[2]
+  const dest = { x: 26, y: 20 }
+  const casting = () => p.unit.cast?.key
+  for (let y = 16; y < 25; y++) g.w.heights[y] = '.'.repeat(23) + 'HHHHHHH' + '.'.repeat(10)
+  g.command(p, { action: 'spell', key: 'Blink', ...dest })
+  assert.equal(casting(), undefined)
+  assert.equal(p.notice, TEXT.game.blinkFog)
+  p.spells.push('Long Blink')
+  g.command(p, { action: 'spell', key: 'Long Blink', ...dest })
+  assert.equal(casting(), 'Long Blink')
+  p.unit.cast = undefined
+  Object.assign(ally.unit, { x: 28, y: 20 })
+  g.command(p, { action: 'spell', key: 'Blink', ...dest })
+  run(1)
+  assert.equal(p.unit.x, dest.x)
 })
 
 test('Low ground cannot see a higher Gnome while an observer above can see below', () => {

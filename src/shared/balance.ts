@@ -12,7 +12,7 @@ export const spells: Record<string, [number, string]> = {
   Surge: [50, 'Cast for 1s on a building within 10 tiles to boost income or fire rate by 50% for 4s.'],
   Ward: [45, 'Protect a building within 6 tiles for 6s.'],
   Barrier: [50, 'Place a temporary wall within 6 tiles for 6s.'],
-  Blink: [20, 'Cast for 1s to teleport up to 8 tiles.'],
+  Blink: [20, 'Cast for 1s to teleport up to 8 tiles, to ground you can see.'],
   'Long Blink': [60, 'Cast for 1s to teleport anywhere on the map.'],
   Fleet: [0, 'Passive · Move 50% faster.'],
   Veil: [35, 'Turn invisible and move 50% faster for 10s.'],

@@ -79,7 +79,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 - A shot is a dot that moves from `a` to `b` at `shot.speed` tiles per second. Spell shots are purple and larger. Hunter shots are red.
 - When a shot arrives, a ring grows at the target for 320 ms. Its size is fixed and does not use the spell's radius.
 - A cast draws a pulsing ring around the caster, three orbiting dots (orange for Recall, purple for others), and a dashed line to `cast.x` and `cast.y` when they are set.
-- `Board.preview` (range and radius, set from the HUD) draws a range ring around the caster and an area on the cursor. The area turns red when the cursor is out of range.
+- `Board.preview` (range and radius, set from the HUD) draws a range ring around the caster and an area on the cursor. The area turns red when the cursor is out of range. The Blink marker also turns red on fogged ground, using `sees` and `Snapshot.sight`, the same rule `Game.command` enforces.
 - The Jump preview checks `jump.range`, the terrain characters `.`, `D` and `S`, and unit overlap. It mirrors `transport.ts`.
 
 ### Terrain, ramps and fog

@@ -90,7 +90,7 @@ The `#overlay` canvas receives the pointer events. `overlay.onpointerdown` check
 4. With `board.skill` set, a left-click sends `spell` (or `cart` jump). Hex needs a visible, non-ghost Fiend under the cursor. Barrier uses the ghost position.
 5. Otherwise a left-click selects the unit under the cursor, or the crystal seam on the tile, and opens the inspection panel.
 
-Spell buttons in `act()` decide whether the spell needs a preview. Blink, Long Blink, Ward, Surge, Barrier, Rally, Scan, Hex and Snare go to `board.skill` and set `board.preview` with range, radius and target type. The range and radius values are written into `act()` itself. Long Blink and Scan are also sent from the minimap. Other spells are sent at once.
+Spell buttons in `act()` decide whether the spell needs a preview. Blink, Long Blink, Ward, Surge, Barrier, Rally, Scan, Hex and Snare go to `board.skill` and set `board.preview` with range, radius and target type. The range and radius values are written into `act()` itself. Long Blink and Scan are also sent from the minimap. Blink is not, because it needs ground in vision; the server refuses fogged ground with `TEXT.game.blinkFog`. Other spells are sent at once.
 
 ### Lobby, tickets and reconnect
 

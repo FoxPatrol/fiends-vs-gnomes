@@ -145,7 +145,7 @@ At the start each Gnome picks **one support and one movement ability**, once per
 
 | Movement | Effect |
 |---|---|
-| Blink | Short teleport after a one-second cast, short cooldown |
+| Blink | Short teleport after a one-second cast, short cooldown. Only to ground your side can see when the cast starts |
 | Long Blink | Long teleport that ignores fog |
 | Fleet (passive) | Always 50% faster |
 | Veil | Invisible, faster and able to pass through units |

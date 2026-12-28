@@ -19,6 +19,7 @@ export const TEXT = {
     selectFiend: 'Select the visible Fiend within 6 tiles',
     fiendImmune: 'Fiend is immune',
     targetGnome: 'Target an allied Gnome within 40 tiles',
+    blinkFog: 'You can only Blink to ground you can see',
     returnPit: 'Return to the Pit to trade',
     blockedPit: 'Blocked ground or too close to the Pit',
     trainBurrow: 'Train a shaft builder at the Burrow',
