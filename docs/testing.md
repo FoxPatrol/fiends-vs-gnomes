@@ -75,7 +75,7 @@ Send orders with `g.command(player, { action, ... })`, the entry point the serve
 
 The rooms tests use a fake client instead of sockets. `Client` in `test/rooms.test.ts` implements the `Peer` interface and stores what the server sends it. A `setup()` helper creates a room with three clients. Time is passed in milliseconds as an argument: `Rooms.receive`, `Rooms.disconnect` and `Rooms.tick` each take a `now` value that defaults to `Date.now()`. The tests pass explicit values to check the grace period boundary (`server.tick(60999)` and `server.tick(61000)`).
 
-The model and Fiend tests do not need a browser. They load the `.glb` file with `loadModel` (`test/glb.ts`) and check the scene graph that `Models` or `Fiend` builds. Nothing is rendered. `test/pose.test.ts` checks in the same way that Snare and Recall leave the body upright. It puts a fake `document` in place before it imports `recall.ts`, because `paint.ts` reads the canvas as soon as it loads.
+`test/tower-spells.test.ts` loads the spell GLB and checks cast, flight, pause, impact, visibility and fallback. It also checks that the lightning trail advances, freezes on pause and changes between shots. The model and Fiend tests do not need a browser. They load the `.glb` file with `loadModel` (`test/glb.ts`) and check the scene graph that `Models` or `Fiend` builds. Nothing is rendered. `test/pose.test.ts` checks in the same way that Snare and Recall leave the body upright. It puts a fake `document` in place before it imports `recall.ts`, because `paint.ts` reads the canvas as soon as it loads.
 
 ### Test files
 

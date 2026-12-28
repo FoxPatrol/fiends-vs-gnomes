@@ -9,6 +9,7 @@ import type { Board } from './board.ts'
 export function drawShots(board: Board, s: Snapshot, paint: Paint, now: number) {
   const z = board.zoom
   for (const shot of s.shots) {
+    if (board.towerSpells.drawn.has(shot)) continue
     const start = board.screen(shot.a),
       target = board.screen(shot.b)
     const length = distance(shot.a, shot.b),

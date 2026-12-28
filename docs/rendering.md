@@ -10,6 +10,7 @@ covers:
   - src/client/aim.ts
   - src/client/status.ts
   - src/client/shots.ts
+  - src/client/towerSpells.ts
   - src/client/spellFx.ts
   - src/client/recall.ts
   - src/client/snare.ts
@@ -117,9 +118,10 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 - Only a successful `arrival` starts the emergence at the Pit. An interrupted Recall restores the hunter and collapses the hole. The client eases between snapshots by at most one tick and freezes when paused.
 
 - `Board.draw` draws the viewer's route as a dashed line from the hero through `Snapshot.goal` and each stop in `Snapshot.queue`, with a gold ring on every stop.
-- A shot is a dot that moves from `a` to `b` at `shot.speed` tiles per second. Hunter shots are red. A Snare is a spinning bola on an arc instead, and a burst covers its full radius at `shot.impactAt`.
+- For a visible Tower, `TowerSpells.draw` plays Gale Blade (levels 1-6), Fork Bolt (7-12) or Ice Lance (13). It poses the cast on the recoiling SpinSocket, aims the flight at the shot endpoint and fades the burst during the shot's final 0.15 s. It uses snapshot time plus up to one tick of interpolation. Fork Bolt advances one short link at a time. Each bend depends on the tower, shot time and link index. Links fade over 0.13 s behind the tip. The other projectiles travel along the path. Only shots drawn in 3D skip the overlay.
+- Otherwise a shot is a dot that moves from `a` to `b` at `shot.speed` tiles per second. Hunter shots are red. A Snare is a spinning bola on an arc instead, and a burst covers its full radius at `shot.impactAt`.
 - `Snare.draw` in `src/client/snare.ts` draws the bola in 3D: the Gnome swings it during the cast and throws it, it flies along `shot`, then its cords wind round the legs of each hunter it stunned. `BOLA` in `consts.ts` holds its sizes and times. Like Recall, it poses bones over the running clip, and `Board` restores them after rendering. Without WebGL, `shots.ts` and `spellFx.ts` draw a flat bola and bindings instead.
-- When any other shot arrives, a ring of fixed size grows at the target for 320 ms.
+- When any other overlay shot arrives, a ring of fixed size grows at the target for 320 ms.
 - `src/client/spellFx.ts::SpellFx` draws the spells on the overlay, under the unit bars: casts, arrivals, lasting effects, passives and active scans. It uses the shapes of `spellArt.ts`, the colors of `SPELL_COLOR` and the sizes and times of `FX` (`consts.ts`). Never draw a spell's picture or sign on the board: those belong to the HUD. A hunter immune to spells wears a translucent dome until the immunity ends, hidden while he is stunned.
 - All teleports skip position smoothing on the first frame. Blink, Long Blink and Rally draw a portal at the landing spot from `Entity.arrival`, and one at the departure spot if the viewer saw the cast there.
 - A hexed Fiend is drawn as a wind-up ram (`src/client/clockwork.ts::WindupRam`) in place of his model. A Barrier is built from parts by `src/client/clockwork.ts::barricade`, not from a GLB.

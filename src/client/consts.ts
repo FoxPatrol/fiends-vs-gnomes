@@ -276,3 +276,20 @@ export const BOLA = {
   bounce: 0.16,
   vanish: 0.12,
 }
+
+// Seconds and tiles. Each lightning link lasts only a fraction of a shot.
+export const TOWER_FX = { cast: 0.16, impact: 0.15, hitHeight: 0.9 }
+export const FORK = {
+  step: 0.46,
+  tail: 0.13,
+  minBend: 0.08,
+  maxBend: 0.38,
+  lift: 0.14,
+  overlap: 0.046,
+  haloWidth: 2.45,
+  haloOpacity: 0.32,
+  haloColor: 0x9835ff,
+  seedRate: 1000,
+  seedStride: 7919,
+  parity: 2,
+}

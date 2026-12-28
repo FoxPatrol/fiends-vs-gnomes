@@ -1,3 +1,4 @@
+import { TowerSpells } from './towerSpells.ts'
 import { Snare } from './snare.ts'
 import { Recall } from './recall.ts'
 import { WindupRam, barricade } from './clockwork.ts'
@@ -45,6 +46,7 @@ export class Board {
   scene = new T.Scene()
   camera = new T.OrthographicCamera()
   renderer?: T.WebGLRenderer
+  towerSpells = new TowerSpells()
   private snare = new Snare()
   private recall = new Recall()
   private ram?: WindupRam
@@ -84,7 +86,7 @@ export class Board {
           this.scene.add(actor.model)
         })
         .catch((error) => console.warn('Using fallback Fiend', error))
-      for (const name of [...UNIT_MODELS, 'gold-pickup', 'hunter-cache']) this.models.load(name)
+      for (const name of [...UNIT_MODELS, 'tower-spells', 'gold-pickup', 'hunter-cache']) this.models.load(name)
     }
     const sun = new T.DirectionalLight('#fff0cb', 2.3)
     sun.position.set(-5, 9, 5)
@@ -196,6 +198,7 @@ export class Board {
   dispose() {
     cancelAnimationFrame(this.frame)
     this.disposed = true
+    this.towerSpells.dispose()
     this.snare.dispose()
     this.recall.dispose()
     this.ram?.dispose()
@@ -343,6 +346,7 @@ export class Board {
     const corner = this.screen({ x: 0, y: 0 })
     if (!this.renderer) ctx.drawImage(this.floor, corner.x, corner.y, this.w.w * z, this.w.h * z * tilt)
     this.drawUnitModels(s, delta)
+    if (this.renderer) this.towerSpells.draw(this, s, delta)
     try {
       this.renderer?.render(this.scene, camera)
     } finally {

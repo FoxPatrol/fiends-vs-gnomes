@@ -90,6 +90,7 @@ The `asset-maker` agent (`.claude/agents/asset-maker.md`) is a second, newer way
 ### Client integration
 
 - `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. The name list in `board.ts` decides which GLBs are actually loaded. It holds the 19 unit, structure and pickup names. Terrain (`boulder`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `pit-pillar`) is placed by the `stand` helper in `scenery.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. Every one of the 26 GLBs is referenced somewhere in `src/client`.
+- `tools/build_tower_spells.py` writes `art/tower-spells/source.blend` and `src/client/models/tower-spells.glb`. Each Gale, Fork and Ice row has Cast, Flight and Hit meshes with vertex colors. Each mesh has a one-second clip named after it with a Motion suffix. The client retimes these clips and aims local +X at the target. ForkFlight is one link along local +X, one tile long. Its clip narrows the core as the link ages. Run `node tools/preview-tower-spells.mjs` to render the still and video at normal and quarter speed.
 - The Fiend has its own path. `src/client/fiend.ts::loadFiend` loads `models/fiend.glb` and one `models/fiend-<part>.glb` for each entry in `consts.ts::FIEND_GEAR`, and `board.ts` calls it.
 - `models.ts::modelName` gives the file for a unit: the kind in lower case, plus a form number for kinds in `consts.ts::LEVELS_PER_MODEL` (`tower-2`), or `HOUND_MODELS[look]` for a Hound. A new level past the last form needs a new file. `consts.ts::MODEL_FILES` maps `pit-pillar` to `den-pillar.glb`, the only file with an old name. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are.
 - When an asset is missing, `Models.update` returns false and the caller draws a placeholder. A failed load logs `Using fallback`.
@@ -114,7 +115,7 @@ Node names:
 | Node | Where | Use |
 |---|---|---|
 | `Upper`, `Granary_Upper`, `WallBody`, `Frame` | `models.ts` | Scaled while under construction |
-| `SpinSocket` | `models.ts` (`tower`) | Turns with the tower |
+| `SpinSocket` | `models.ts` and `towerSpells.ts` | Recoiling crystal and cast origin |
 | `Lens` | `models.ts` (`lantern`) | Turns with the lantern |
 | `Claw1L` to `Claw3R`, `Bracer1L` to `Bracer2R` | `gear.ts::wear`, `gear.ts::equip` | Quills and Wraps. A Hound's come from `<body>-claws.glb`, all made by `tools/build_hound_claws.py`, the Fiend's from `fiend-claws.glb` |
 | `Boots1L` to `Boots3R`, `Heart1L` to `Heart2R`, `Armour1` to `Armour3`, `Effigy1`, `Salve1`, `Salve2`, `Ring1` | same | The Fiend's other items, one file per item line. `Heart` is the Pauldron item and `Salve` the Helmet item |
