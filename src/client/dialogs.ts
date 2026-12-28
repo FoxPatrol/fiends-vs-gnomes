@@ -24,6 +24,7 @@ export function help() {
     TEXT.help.carts +
     TEXT.help.controls +
     TEXT.help.end +
+    TEXT.help.credits +
     btn('close', 'Got it', '', '', 'gold')
   dialog.showModal()
 }

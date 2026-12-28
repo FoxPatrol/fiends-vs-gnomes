@@ -9,6 +9,8 @@ export const SHOT_GAP = 0.19
 export const STUN_GAP = 0.3
 export const ERROR_GAP = 0.3
 export const UPGRADE_GAP = 0.32
+// Seconds in which the dig of an interrupted Recall falls silent
+export const DIG_FADE = 0.06
 // A Sellsword shot starts within this many tiles of its shooter
 export const SELLSWORD_SHOT_RANGE = 1
 // Model whose file kept its old name.

@@ -3,6 +3,7 @@ import { distance, mid, type Snapshot, type Point } from '../shared/model.ts'
 import {
   BREAK_GAP,
   CLAW_GAP,
+  DIG_FADE,
   ERROR_GAP,
   HEARING_RANGE,
   PACK_GAIN,
@@ -34,6 +35,8 @@ const gains = {
   upgrade_done: PACK_GAIN,
   stun: PACK_GAIN,
   error: PACK_GAIN,
+  recall_dig: PACK_GAIN,
+  recall_rise: PACK_GAIN,
 }
 type Cue = keyof typeof gains
 const cueOf = (file: string) =>
@@ -43,6 +46,8 @@ const cueOf = (file: string) =>
     .replace(/(_\d+)?\.\w+$/, '')
 const decoded = new Map<Cue, AudioBuffer[]>()
 const played = new Map<Cue, number>()
+// Silences the dig of each hunter that is casting Recall, by unit
+const digs = new Map<number, () => void>()
 let context: AudioContext | undefined, master: GainNode
 let level = Number(localStorage.getItem('thornhold-volume') ?? 55)
 export const volume = () => level
@@ -104,6 +109,7 @@ export function activate() {
         .catch(() => console.warn('Missing audio cue', name))
   }
 }
+// Returns a function that fades the sound out early
 export function play(name: Cue, delay = 0.16, pitch = 1) {
   const ctx = context,
     buffers = decoded.get(name)
@@ -118,6 +124,10 @@ export function play(name: Cue, delay = 0.16, pitch = 1) {
   source.connect(gain)
   gain.connect(master)
   source.start()
+  return () => {
+    gain.gain.setTargetAtTime(0, ctx.currentTime, DIG_FADE / 4)
+    source.stop(ctx.currentTime + DIG_FADE)
+  }
 }
 export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
   if (!last || last.t > s.t) return
@@ -152,6 +162,23 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     })
   )
     play('stun', STUN_GAP)
+  for (const a of s.units) {
+    const prev = last.units.find((b) => b.id === a.id)?.cast
+    const digging = prev?.key === 'Recall'
+    const heard = distance(mid(a), cam) < HEARING_RANGE || a.owner === s.me
+    const arrived = (a.arrival?.t ?? 0) > last.t
+    if (arrived && a.arrival?.key === 'Recall' && heard) play('recall_rise', 0)
+    if (a.cast?.key === 'Recall') {
+      // Already heard, or it began before the hunter came into view
+      if (last.t > a.cast.start || (digging && prev.start === a.cast.start)) continue
+      const stop = heard ? play('recall_dig', 0) : undefined
+      if (stop) digs.set(a.id, stop)
+    } else if (digging) {
+      // Without a fresh arrival the cast was interrupted
+      if (!arrived) digs.get(a.id)?.()
+      digs.delete(a.id)
+    }
+  }
   if (s.refused > last.refused) play('error', ERROR_GAP)
   if (
     s.items.length !== last.items.length ||
@@ -159,7 +186,7 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     (s.gold - last.gold > Math.max(8, s.income + 1) && s.me && !s.hunter)
   )
     play('gold', 0.45)
-  if (s.spells.some((k) => (s.cooldown[k] ?? 0) > (last.cooldown[k] ?? 0))) play('magic')
+  if (s.spells.some((k) => k !== 'Recall' && (s.cooldown[k] ?? 0) > (last.cooldown[k] ?? 0))) play('magic')
   for (const a of s.units) {
     if (a.owner !== s.me || a.id < 10) continue
     const prev = last.units.find((b) => b.id === a.id)

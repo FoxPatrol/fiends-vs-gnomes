@@ -114,6 +114,7 @@ export const TEXT = {
     carts:
       '<h3>Carts</h3><p>Train one at a Digsite. Select the cart to enter it or take all nearby allies aboard. Right-click ground to drive. Fly over crosses obstacles and Drop all releases everyone. Try these roles and carts from Menu during a solo match.</p>',
     end: '<p>Hover over commands for requirements and ability details. The match ends when the Fiend or all Gnomes die.</p>',
+    credits: '<p>Some sound effects are made with ElevenLabs (elevenlabs.io).</p>',
   },
   hud: {
     hunt: 'Hunt',
