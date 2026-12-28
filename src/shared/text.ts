@@ -26,6 +26,7 @@ export const TEXT = {
     buildBurrow: 'Build a Burrow closer to crystals',
   },
   combat: {
+    bounty: (gold: number) => '+' + gold + 'g',
     refund: (gold: number, crystal: number) =>
       [gold && '+' + gold + 'g', crystal && '+' + crystal + 'c'].filter(Boolean).join(' '),
   },

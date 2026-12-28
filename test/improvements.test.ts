@@ -150,6 +150,19 @@ test('Damage and Pit healing produce scrolling events for the correct player', (
   assert.ok(g.view(r.id).events.some((event) => event.kind === 'heal' && event.text.startsWith('+')))
 })
 
+test('A Gnome kill shows its gold over the body to the Fiend only', () => {
+  const { g, r, p } = arena(2)
+  const bounties = (id: number) => g.view(id).events.filter((event) => event.kind === 'bounty')
+  const { x, y } = mid(p.unit)
+  g.defeat(p)
+  g.revive(p, 'Hound', true)
+  assert.deepEqual(bounties(r.id).map((e) => [e.x, e.y, e.text]), [[x, y, '+200g']])
+  assert.equal(bounties(p.id).length, 0, 'a Hound earns nothing, so he sees nothing')
+  assert.equal(bounties(2).length, 0)
+  g.defeat(g.players[2])
+  assert.equal(bounties(r.id).length, 1, 'the last kill pays nothing')
+})
+
 test('Market transaction records signed gold and crystal changes', () => {
   const { g, p, run } = arena(2)
   p.gold = 1000

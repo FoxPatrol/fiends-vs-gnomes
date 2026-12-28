@@ -494,7 +494,7 @@ export class Board {
       ctx.globalAlpha = Math.min(1, (1 - age) * 2.8)
       ctx.font = 'bold 15px system-ui'
       ctx.strokeStyle = '#172027'
-      ctx.fillStyle = n.kind === 'heal' ? '#9affbf' : n.kind === 'buy' || n.kind === 'sell' ? '#ffe18a' : '#ffae91'
+      ctx.fillStyle = n.kind === 'heal' ? '#9affbf' : n.kind === 'buy' || n.kind === 'sell' || n.kind === 'bounty' ? '#ffe18a' : '#ffae91'
       ctx.strokeText(n.label, pt.x, y)
       ctx.fillText(n.label, pt.x, y)
     }

@@ -72,7 +72,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 - Each unit has a health bar and a label. Labels show countdowns, `Stunned`, `Hexed`, `Haste`, `Warded`, `Surge`, stealth names, `Removing` and `Upgrading`.
 - Timed effects get a bar for each key in the `bars` list: stun, hidden, ward, surge, hex, haste, cast, build and ready. A bar shrinks from its start time to its end time and shows the seconds left. The start is `stealthStart` when the sim sets it. Otherwise it is a fixed guess (for example `stun - 4`), see Gotchas.
 - A Mint with `incomePenalty` shows a `-N% income` line under its bar.
-- `damageText` draws building damage from `Snapshot.hits`, stacked upward. It also draws `Snapshot.events` with kinds `damage`, `heal`, `buy` and `sell`. Both last 1.8 s. Their age uses the wall clock (`performance.now()`), so they keep moving while the game is paused.
+- `damageText` draws building damage from `Snapshot.hits`, stacked upward. It also draws `Snapshot.events` with kinds `damage`, `heal`, `buy`, `sell` and `bounty`. Both last 1.8 s. Their age uses the wall clock (`performance.now()`), so they keep moving while the game is paused.
 
 ### Spells, projectiles and previews
 

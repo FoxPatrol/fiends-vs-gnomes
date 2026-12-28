@@ -78,9 +78,9 @@ export type CombatEvent = Point & {
   id: number
   t: number
   text: string
-  kind: 'damage' | 'heal' | 'buy' | 'sell'
+  kind: 'damage' | 'heal' | 'buy' | 'sell' | 'bounty'
   entityId?: number
-  team?: 'gnomes' | 'hunters'
+  team?: 'gnomes' | 'fiend'
 }
 export type BuildingHit = Point & { id: number; t: number; amount: number; lift: number }
 export type Shot = { a: Point; b: Point; hunt: boolean; t: number; fiend?: boolean; spell?: string; speed?: number; impactAt?: number }

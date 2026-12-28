@@ -310,6 +310,7 @@ export class Game {
         if (this.t >= start && this.players.some((q) => q.id && !q.death && q.active) && reward) {
           const bounty = eliminationGold(this.players.length - 1)
           this.fiend.credit(bounty)
+          this.event('bounty', mid(p.unit), TEXT.combat.bounty(bounty), undefined, 'fiend')
           this.fiend.tell(TEXT.game.eliminated(bounty), this.t, true)
         }
       }
@@ -1133,7 +1134,7 @@ export class Game {
       events: this.events.filter((e) => {
         if (this.t - e.t >= 2) return false
         if (e.team === 'gnomes') return !p.hunter
-        if (e.team === 'hunters') return p.hunter
+        if (e.team === 'fiend') return p === this.fiend
         if (!seenOn(e, e.entityId)) return false
         const target = e.entityId === undefined ? undefined : this.units.find((a) => a.id === e.entityId) ?? this.players.find((a) => a.id === e.entityId)?.unit
         return !target || this.visible(p, target, sight)
