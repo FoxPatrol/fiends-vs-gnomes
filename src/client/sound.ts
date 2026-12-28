@@ -1,5 +1,6 @@
 import { start } from '../shared/balance.ts'
 import { distance, mid, type Snapshot, type Point } from '../shared/model.ts'
+import { deal, trained } from './deal.ts'
 import {
   BREAK_GAP,
   CLAW_GAP,
@@ -39,6 +40,10 @@ const gains = {
   error: PACK_GAIN,
   recall_dig: PACK_GAIN,
   recall_rise: PACK_GAIN,
+  ui_open: PACK_GAIN,
+  ui_select: PACK_GAIN,
+  buy: PACK_GAIN,
+  sell: PACK_GAIN,
 }
 type Cue = keyof typeof gains
 const cueOf = (file: string) =>
@@ -183,11 +188,9 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     }
   }
   if (s.refused > last.refused) play('error', ERROR_GAP)
-  if (
-    s.items.length !== last.items.length ||
-    s.price !== last.price ||
-    (s.gold - last.gold > Math.max(8, s.income + 1) && s.me && !s.hunter)
-  )
+  const dealt = deal(s, last)
+  if (dealt) play(dealt)
+  else if (s.price !== last.price || (s.gold - last.gold > Math.max(8, s.income + 1) && s.me && !s.hunter))
     play('gold', 0.45)
   if (s.spells.some((k) => k !== 'Recall' && (s.cooldown[k] ?? 0) > (last.cooldown[k] ?? 0))) play('magic')
   for (const a of s.units) {
@@ -195,7 +198,8 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     const prev = last.units.find((b) => b.id === a.id)
     if (a.kind === 'Cart') {
       if (!prev || prev.jumpAt !== a.jumpAt || a.passengers?.length !== prev.passengers?.length) play('cart', 0.6)
-    } else if (!prev) play('build', 0.32)
-    else if (a.level > prev.level) play('upgrade_done', UPGRADE_GAP)
+    } else if (!prev) {
+      if (!trained(a)) play('build', 0.32)
+    } else if (a.level > prev.level) play('upgrade_done', UPGRADE_GAP)
   }
 }

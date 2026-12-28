@@ -1,0 +1,614 @@
+{
+ "schema": "sound-effects/1",
+ "title": "Interface",
+ "sounds": [
+  {
+   "id": "ui_open_a",
+   "category": "ui",
+   "notes": "The tray opens: a wooden drawer slides out and stops.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "319635",
+      "offset": 0.175,
+      "cents": 200
+     },
+     "start": 0.0,
+     "length": 0.26,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.004,
+       1
+      ],
+      [
+       0.14,
+       0.8
+      ],
+      [
+       0.26,
+       0
+      ]
+     ],
+     "gain_db": 4,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1100,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "137084",
+        "offset": 0.555
+       },
+       {
+        "file": "137084",
+        "offset": 0.291,
+        "gain_db": 2.2
+       },
+       {
+        "file": "137084",
+        "offset": 0.02,
+        "gain_db": 5.4
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.13,
+     "length": 0.12,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "gain_db": 1,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 140,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.1
+    },
+    "eq": {
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -10,
+   "variants": 1
+  },
+  {
+   "id": "ui_select_a",
+   "category": "ui",
+   "notes": "Any option is chosen: one soft tap on wood.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "137084",
+        "offset": 0.555
+       },
+       {
+        "file": "137084",
+        "offset": 0.291,
+        "gain_db": 2.2
+       },
+       {
+        "file": "137084",
+        "offset": 0.02,
+        "gain_db": 5.4
+       }
+      ],
+      "cents": 300
+     },
+     "start": 0.0,
+     "length": 0.07,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.07,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "highpass",
+      "cutoff": 140,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 5,
+      "hardness": 0.45,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.0,
+     "length": 0.05,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.034999999999999996,
+       1,
+       "cos"
+      ],
+      [
+       0.05,
+       0
+      ]
+     ],
+     "gain_db": -19,
+     "pitch": 620
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.1
+    },
+    "eq": {
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -13,
+   "variants": 3,
+   "vary": {
+    "pitch_cents": 40,
+    "time_pct": 4,
+    "cutoff_cents": 100,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "buy_a",
+   "category": "ui",
+   "notes": "Bought: coins go down on a wooden counter, and a knock closes the deal.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "391951",
+        "offset": 0.227
+       },
+       {
+        "file": "391951",
+        "offset": 1.698,
+        "gain_db": 0.8
+       },
+       {
+        "file": "391951",
+        "offset": 2.815
+       }
+      ]
+     },
+     "start": 0.0,
+     "length": 0.11,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1
+      ],
+      [
+       0.05,
+       0.7
+      ],
+      [
+       0.11,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 200,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "349281",
+        "offset": 0.142
+       },
+       {
+        "file": "349278",
+        "offset": 0.097,
+        "gain_db": -6
+       },
+       {
+        "file": "349280",
+        "offset": 0.11
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.055,
+     "length": 0.16,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.16,
+       0
+      ]
+     ],
+     "gain_db": -3,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 5000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "137084",
+        "offset": 0.555
+       },
+       {
+        "file": "137084",
+        "offset": 0.291,
+        "gain_db": 2.2
+       },
+       {
+        "file": "137084",
+        "offset": 0.02,
+        "gain_db": 5.4
+       }
+      ],
+      "cents": -500
+     },
+     "start": 0.15,
+     "length": 0.13,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.13,
+       0
+      ]
+     ],
+     "gain_db": 1,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 140,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 6,
+      "hardness": 0.4,
+      "detune_cents": 15.0,
+      "modes": 4
+     },
+     "start": 0.15,
+     "length": 0.12,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.08399999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "gain_db": -17,
+     "pitch": 210
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.1
+    },
+    "eq": {
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -8,
+   "variants": 3,
+   "vary": {
+    "pitch_cents": 40,
+    "time_pct": 4,
+    "cutoff_cents": 100,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "sell_i",
+   "category": "ui",
+   "notes": "Sold, ka-ching: a wooden clunk, then a small bright bell and coins.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "137084",
+        "offset": 0.555
+       },
+       {
+        "file": "137084",
+        "offset": 0.291,
+        "gain_db": 2.2
+       },
+       {
+        "file": "137084",
+        "offset": 0.02,
+        "gain_db": 5.4
+       }
+      ],
+      "cents": -300
+     },
+     "start": 0.0,
+     "length": 0.075,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.075,
+       0
+      ]
+     ],
+     "gain_db": 12,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 140,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "386204",
+      "cents": -500
+     },
+     "start": 0.0,
+     "length": 0.03,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.02,
+       1
+      ],
+      [
+       0.03,
+       0
+      ]
+     ],
+     "gain_db": 3,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1800,
+      "q": 0.6
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": "433596",
+      "offset": 0.028,
+      "cents": -107
+     },
+     "start": 0.08,
+     "length": 0.23,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.08,
+       0.8
+      ],
+      [
+       0.16,
+       0.4
+      ],
+      [
+       0.22999999999999998,
+       0
+      ]
+     ],
+     "gain_db": 5,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 5000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "349281",
+        "offset": 0.142
+       },
+       {
+        "file": "349278",
+        "offset": 0.097,
+        "gain_db": -6
+       },
+       {
+        "file": "349280",
+        "offset": 0.11
+       }
+      ],
+      "cents": 200
+     },
+     "start": 0.08,
+     "length": 0.1,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.1,
+       0
+      ]
+     ],
+     "gain_db": 3,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 1500,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.1,
+     "mix": 0.06
+    }
+   },
+   "trim_db": -8,
+   "variants": 3,
+   "vary": {
+    "pitch_cents": 40,
+    "time_pct": 4,
+    "cutoff_cents": 100,
+    "gain_db": 1
+   }
+  }
+ ],
+ "flows": [
+  {
+   "name": "Open, choose, buy",
+   "sounds": [
+    "ui_open_a",
+    "ui_select_a",
+    "ui_select_a",
+    "buy_a"
+   ],
+   "gap": 0.4
+  },
+  {
+   "name": "Buy, then sell",
+   "sounds": [
+    "buy_a",
+    "sell_i"
+   ],
+   "gap": 0.6
+  }
+ ],
+ "seed": 1207,
+ "level": {
+  "mode": "match",
+  "ceiling_dbtp": -1,
+  "limit_db": 4,
+  "target_lufs": -15
+ },
+ "style": {
+  "tilt_db": -1.5
+ }
+}

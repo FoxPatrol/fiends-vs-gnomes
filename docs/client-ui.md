@@ -79,11 +79,12 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 5. `hud()` builds the HTML for each region: `top` (from `topBar()`, see [Top bar](#top-bar)), `objective`, `notice` and `deck` (from `tray()` and `dock()`, see [Dock and tray](#dock-and-tray)). Each region goes through `update(id, html)`. That function skips the region when its HTML is unchanged since the last render. Otherwise `patch()` diffs the old DOM against the new one, so buttons, tooltips and focus survive each tick.
 6. The HTML comes from the snapshot plus local UI state (`panel`, `levels`, `selling`, `inspectionOpen`, `inspectedTile`, `board.build`, `board.skill`, `board.selected`). The server validates every command, so local state only shapes what the player sees.
 
-`holding` is set while a pointer is down on a button, and it stops step 4 from rebuilding the HUD under the cursor. `act()` calls `hud()` at its end.
+`holding` is set while a pointer is down on a button, and it stops step 4 from rebuilding the HUD under the cursor. `act()` calls `hud()` at its end. `hud()` also notes in `ui.trayOpen` whether the tray is open, and plays the tray's cue when it opens. Aiming a spell or a building only hides the tray, so its return is silent.
 
 ### Clicks, hotkeys and commands
 
 - One document-level click listener finds the nearest `button` and reads its `data-act`. The value has the form `action` or `action:key`. It goes to `act()`, which splits it with `split(':')`.
+- Every key and button press goes through `actions.ts::select`, which plays the shared selection cue. Send a new key through it too.
 - `act()` is the only dispatcher for buttons. It handles the room-only and solo-only early returns, then runs one branch per action, then calls `hud()`. Buttons built with `onclick` instead (for example `#play`, `#create`, `#join`) bypass it.
 - `btn(id, label, hint, key, cls)` builds the markup of a top bar or dialog button. The tray and dock build their own in `tray.ts`.
 - Keys are handled in `window.onkeydown`. The keys are listed under [Controls](../README.md#controls). It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Held arrow keys live in `board.keys`. Every letter and digit goes through `views.ts::keyAct`, which returns the act of the button drawn on that key, so a key and a click cannot disagree. It reads `event.code`, so the keys keep their place on any keyboard layout. Only Space, Escape, P, Enter and S (stop, while the tray is closed) are fixed. Right-clicks are blocked globally.

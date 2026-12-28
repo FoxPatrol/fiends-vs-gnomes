@@ -1,7 +1,7 @@
 import { landscape } from './art.ts'
 import { DOUBLE_CLICK_MS, DRAG_PIXELS } from './consts.ts'
 import { el, dialog } from './dom.ts'
-import { act, cancel, cart, hud, move, selectGroup, sendGroup } from './actions.ts'
+import { act, cancel, cart, hud, move, select, selectGroup, sendGroup } from './actions.ts'
 import { send } from './connection.ts'
 import { keyAct, view } from './views.ts'
 import { boxed, nextSelection, sameType } from './selection.ts'
@@ -34,8 +34,11 @@ const shiftFrom = (e: PointerEvent) => {
 }
 export function listenInput() {
   document.addEventListener('click', (event) => {
-    const id = (event.target as Element).closest('button')?.dataset.act
-    if (id) act(id)
+    const button = (event.target as Element).closest('button')
+    const id = button?.dataset.act
+    if (id) select(() => act(id))
+    // Outside the tray and dock, a button without an act has its own handler. Inside, it does nothing.
+    else if (button && !button.closest('#deck')) select()
   })
   document.addEventListener('pointerdown', (e) => (ui.holding = !!(e.target as Element).closest('button')))
   document.addEventListener('pointerdown', shiftFrom)
@@ -66,11 +69,11 @@ export function listenInput() {
     if (ui.confirmSell && keyAct(e.code) !== 'sell') {
       e.preventDefault()
       ui.confirmSell = false
-      return hud()
+      return select(hud)
     }
     if (multi.playing && e.key === 'Enter') {
       e.preventDefault()
-      if (!e.repeat) act('chat')
+      if (!e.repeat) select(() => act('chat'))
       return
     }
     if (multi.playing && e.key === 'Escape' && !el('team-chat').hidden) {
@@ -88,11 +91,11 @@ export function listenInput() {
       id = keyAct(e.code)
     if (k === ' ') {
       e.preventDefault()
-      act('center')
-    } else if (k === 'escape') act('escape')
-    else if (k === 'p') act('pause')
-    else if (id) act(id)
-    else if (k === 's' && !view() && !dead()) cartSelected() ? cart('stop') : send('stop')
+      select(() => act('center'))
+    } else if (k === 'escape') select(() => act('escape'))
+    else if (k === 'p') select(() => act('pause'))
+    else if (id) select(() => act(id))
+    else if (k === 's' && !view() && !dead()) select(() => (cartSelected() ? cart('stop') : send('stop')))
   }
   const overlay = el('overlay')
   overlay.onpointermove = (e) => {

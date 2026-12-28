@@ -6,7 +6,8 @@ import { btn } from './format.ts'
 import { topBar } from './topbar.ts'
 import { tray, dock } from './tray.ts'
 import { maxLevel, view } from './views.ts'
-import { BULK_TIER } from './consts.ts'
+import { BULK_TIER, SELECT_GAP } from './consts.ts'
+import { play } from './sound.ts'
 import { cartSelected, grouped, hero, nextLevel, ownBuildings, selected, ui, config } from './state.ts'
 import { gear, isBuilding, isSpell, scans, spells, type ItemName } from '../shared/balance.ts'
 import { mid, type Action, type CartOrder, type Entity, type Fields, type Point } from '../shared/model.ts'
@@ -51,11 +52,21 @@ export function selectGroup(units: Entity[]) {
   ui.inspectedTile = undefined
 }
 export function hud() {
-  const { s } = ui
+  const { s, board } = ui
+  if (view()) {
+    if (!ui.trayOpen) play('ui_open')
+    ui.trayOpen = true
+  } else if (!board.build && !board.skill) ui.trayOpen = false // aiming only hides it
   update('top', topBar())
   update('objective', s.speed ? objective() : 'Paused ' + btn('pause', 'Resume'))
   update('notice', s.message)
   update('deck', tray() + dock())
+}
+// The cue of any key or button. A press that opens the tray already sounds like the tray.
+export function select(press?: () => void) {
+  const before = ui.trayOpen
+  press?.()
+  if (before || !ui.trayOpen) play('ui_select', SELECT_GAP)
 }
 export function act(id: string) {
   const [action, key] = id.split(':')

@@ -17,6 +17,8 @@ export const ui = {
   holding: false,
   openHelp: false,
   inspectionOpen: false,
+  // Whether the tray was open at the last redraw
+  trayOpen: false,
   inspectedTile: undefined as Point | undefined,
   lastHero: undefined as Entity | undefined,
   multi: undefined as unknown as Multiplayer,
