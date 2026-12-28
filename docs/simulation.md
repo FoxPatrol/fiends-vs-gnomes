@@ -15,6 +15,22 @@ covers:
 
 The simulation is the authoritative state of one match. It lives in `src/sim/` and imports no sockets, DOM or timers, so the server runs it and the tests run it headless with a seed. Clients send commands and receive filtered snapshots from `Game.view`. They never compute results. The rules are in [game-design.md](../game-design.md) and the numbers are in [balance.md](../balance.md). This doc explains how the code enforces them.
 
+`game.ts` holds the match state, routes each command and runs the tick. The rules sit in one file per domain, as functions that take the `Game`:
+
+| File | Holds |
+|---|---|
+| `player.ts` | `Player` (a seat), `entity` |
+| `movement.ts` | orders, patrols, `walk` |
+| `spells.ts` | `startCast`, `finishCast` |
+| `economy.ts` | gifts, Pit shop, building, upgrades, market, training, drops |
+| `combat.ts` | damage, shots, healing, tower fire |
+| `units.ts` | one tick of buildings, Moles, Sellswords and Carts |
+| `afterlife.ts` | `defeat`, `revive` |
+| `transport.ts` | Carts |
+| `view.ts` | sight, visibility and the snapshot |
+| `rules.ts` | formulas that both the tick and the snapshot use |
+| `map.ts`, `bots.ts` | grid and pathing, bot decisions |
+
 ## How it works
 
 Time is counted in ticks. `hz` is 20 ticks per second, `Game.t` is `tick / hz`, and `dt` is `1 / hz`. The match starts at `start` (40 seconds). The Fiend joins `Game.units` at tick `start * hz`, so before that it does not exist in the world.
@@ -23,14 +39,14 @@ Each server tick calls `Game.step`. It runs these phases in order:
 
 1. Expire old hits (0.8 s) and shots. Resolve Snare impacts that have reached their point.
 2. Respawn dead Spirits and Hounds. Let bots revive dead Gnomes.
-3. For each player: resolve finished casts, regenerate, let bots think (every 0.5 s), let an idle Fiend attack a Gnome within 12 tiles, and move (`Game.move`). Then pick up drops.
+3. For each player: resolve finished casts, regenerate, let bots think (every 0.5 s), let an idle Fiend attack a Gnome within 12 tiles, and move (`followOrder`). Then pick up drops.
 4. Work out whether the Fiend is detected (not hidden, or a ready Lantern within 10 tiles). Then process each unit in `Game.units` order: demolition, construction, cart driving, Barrier expiry, upgrades, patrols, Mole mining, income, and tower or Sellsword fire.
-5. For each player: call `Game.defeat` if HP is 0, and credit income once per second (when `tick % hz === 0`). Remove dead units.
+5. For each player: call `defeat` if HP is 0, and credit income once per second (when `tick % hz === 0`). Remove dead units.
 6. Set the winner.
 
 Order matters in three places:
 
-- Damage lands when a shot fires, inside `Game.hurt`, which runs in phase 4. The shot object only draws the projectile. Fiend hits and tower hits are instant. Snare is the exception: it hits at impact time.
+- Damage lands when a shot fires, inside `hurt`, which runs in phase 4. The shot object only draws the projectile. Fiend hits and tower hits are instant. Snare is the exception: it hits at impact time.
 - Death is resolved at the end of the tick (phase 5), not when HP reaches 0. `hurt` ignores any unit whose HP is already 0, so nothing lands twice.
 - The win check runs last. If the Fiend and the last Gnome die on the same tick, the Fiend is checked first, so the Gnomes win. This matches [game-design.md](../game-design.md) section 2.2.
 
@@ -65,14 +81,14 @@ Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or 
 - **Clearance.** `Grid.fits(x, y, size)` checks every tile of a square, so a 2-wide Fiend needs a 2x2 open area. `Grid.mark` records a building or unit in `Grid.occupancy` and increments `Grid.version`, which invalidates cached paths.
 - **Diagonal rule.** A diagonal step needs both orthogonal corners to fit at the unit's size. `Grid.blockedStep` checks both swept edges, and `Grid.path` applies the same rule while searching. A unit therefore cannot cut a corner between two blocked tiles.
 - **Straight lines.** `Grid.clearLine` tells whether a body can slide from any point, also between tiles, to a tile at any angle. It checks every tile the body covers on the way, so it follows the diagonal rule too.
-- **Pathing.** `Grid.path` is A* over eight directions, and `Game.walk` straightens the result (see Movement). Diagonals cost 14 and straight steps cost 10. When no route exists, the path ends at the closest reachable tile, and `score` is the distance left over. A Fiend with a non-zero `score` searches again with `ignore = true`, which lets the path pass through buildings. `Game.move` then finds the structure in the way and attacks it once the Fiend is adjacent.
-- **Placement.** `legalGround` allows only plain `.` tiles and needs a gap of at least 2 tiles from the Pit. `Game.free` adds a check for overlapping units and `Game.rubble`: the footprints of destroyed buildings, which `Game.hurt` adds and `Game.step` drops after `rebuildDelay`. Sold buildings and expired Barriers leave none. `view` sends `rubble` to Gnomes only.
+- **Pathing.** `Grid.path` is A* over eight directions, and `walk` straightens the result (see Movement). Diagonals cost 14 and straight steps cost 10. When no route exists, the path ends at the closest reachable tile, and `score` is the distance left over. A Fiend with a non-zero `score` searches again with `ignore = true`, which lets the path pass through buildings. `followOrder` then finds the structure in the way and attacks it once the Fiend is adjacent.
+- **Placement.** `legalGround` allows only plain `.` tiles and needs a gap of at least 2 tiles from the Pit. `Game.free` adds a check for overlapping units and `Game.rubble`: the footprints of destroyed buildings, which `hurt` adds and `Game.step` drops after `rebuildDelay`. Sold buildings and expired Barriers leave none. `view` sends `rubble` to Gnomes only.
 - **Elevation.** `heightAt` returns 1 for `H` tiles and `R` tiles (ramps), and 0 for everything else. `loadMap` marks mines and plot rooms as `H`. A viewer sees every tile up to its own height, so a unit on a ramp sees the whole plot within its radius. A viewer also sees a higher tile that touches (sides or corners) open ground at or below its height. So low ground sees the first ramp row. Walls do not count as open ground, because they have height 0 and would reveal the plot edge behind them. The rule is `seesTile` in `src/shared/model.ts`, and the client fog uses the same function. Line of sight is never blocked.
 
 ## Vision and fog
 
-- `Game.sight(p)` returns circles. A hunter gets a circle around each active Fiend or Hound. Its radius is 16 on maps wider than 160 tiles and 9 otherwise, plus the Ring bonus and the boots bonus. A hunter also gets a circle of radius 7 around the Pit before `start`, and a circle for each active scan. A Gnome gets a circle around each non-hunter unit. The default radius is 8, a Lantern gets 20, and a Tower gets the larger of 8 and its range.
-- `Game.visible(p, u)` is true for units on the viewer's side. For other units it requires `sees`: a circle that covers the target's center, and at least one tile under the target that passes `seesTile`. A hidden unit (`hidden > t`) is invisible to hunters. An uphill Tower that fires at the Fiend is revealed to hunters for 2 seconds (`revealedUntil`), so they can see what is hitting them. Gnomes can see a hidden hunter only while a ready Lantern is within 10 tiles.
+- `sightOf` returns circles. A hunter gets a circle around each active Fiend or Hound. Its radius is 16 on maps wider than 160 tiles and 9 otherwise, plus the Ring bonus and the boots bonus. A hunter also gets a circle of radius 7 around the Pit before `start`, and a circle for each active scan. A Gnome gets a circle around each non-hunter unit. The default radius is 8, a Lantern gets 20, and a Tower gets the larger of 8 and its range.
+- `visible(g, p, u)` is true for units on the viewer's side. For other units it requires `sees`: a circle that covers the target's center, and at least one tile under the target that passes `seesTile`. A hidden unit (`hidden > t`) is invisible to hunters. An uphill Tower that fires at the Fiend is revealed to hunters for 2 seconds (`revealedUntil`), so they can see what is hitting them. Gnomes can see a hidden hunter only while a ready Lantern is within 10 tiles.
 - Blink accepts only ground that `sees` passes for one of the caster's sight circles, checked when the cast starts. Low ground therefore cannot Blink up onto a plot its side does not see. The fog refusal comes before the open-ground check, so it does not reveal hidden buildings. Long Blink and Rally ignore fog.
 - `Game.view(seat)` is the only filter for what a player receives. It keeps the visible units, drops, shots and events. Hits are sent to Gnomes always, and to hunters only when seen. Text over a standing building shows whenever the building is seen. Team events go to their side. Market trades use `team: 'gnomes'`, and the kill bounty uses `team: 'fiend'`, which reaches the Fiend's seat only, not the Hounds.
 - **Enemy casts.** `view` sends an enemy's `cast` without its `target`, and without its spot and radius unless the viewer can see that spot. Otherwise Rally, Long Blink and Scan would tell the enemy where someone is or what they look at.
@@ -86,21 +102,21 @@ Sides are decided by unit kind, not by seat. `hunter(a)` is true for a Fiend or 
 
 ## Movement
 
-`Game.move` follows `Player.order`. An order has a goal, an action label (`Moving`, `Attacking`, `Repairing` or `Boarding`), an optional target id and a cached path. The path is recalculated when `Grid.version` changes or when the goal moves more than one tile.
+`followOrder` follows `Player.order`. An order has a goal, an action label (`Moving`, `Attacking`, `Repairing` or `Boarding`), an optional target id and a cached path. The path is recalculated when `Grid.version` changes or when the goal moves more than one tile.
 
-Every unit walks through `Game.walk`, in straight lines at any angle. Each tick it drops the next path tile while `Grid.clearLine` can reach the one after it, so only the corners around obstacles remain. Players' units reach it from `Game.move`. Moles, Sellswords and Carts reach it from `Game.followPatrol`: `Game.sendTo` stores their goal in `Game.patrol`, and they also find a new path when `Grid.version` changes. The entry goes away when the walk ends. A Mole that ended away from its crystal tries again every 3 seconds.
+Every unit walks through `walk`, in straight lines at any angle. Each tick it drops the next path tile while `Grid.clearLine` can reach the one after it, so only the corners around obstacles remain. Players' units reach it from `followOrder`. Moles, Sellswords and Carts reach it from `followPatrol`: `sendTo` stores their goal in `Game.patrol`, and they also find a new path when `Grid.version` changes. The entry goes away when the walk ends. A Mole that ended away from its crystal tries again every 3 seconds.
 
 `Entity.motion` is the exact centre of a unit between tiles, and `x` and `y` are the nearest tile. Combat, sight, placement and `Grid.path` use the tile. A new order or a recalculated path keeps `motion`, or repeated right clicks would pull the unit back to its tile. If a new wall leaves no clear line, the unit first lines up with its own tile, which is always safe. Stun and casts also keep `motion`. Code that teleports or stops a unit must clear it, or the unit walks on from the old place.
 
-`Game.moveSpeed` sets the speed in tiles per second. A Gnome or Spirit moves at 3 (plus 2 before `start`). A Hound moves at 3.5. A Fiend moves at `fiendSpeed.base` on every map, plus his boots. A hunter within 6 tiles of another hunter gets 10% more. Prowl multiplies the whole speed by `fiendSpeed.prowl / fiendSpeed.base`. Fleet, Veil, Haste and Silent Claws give a single multiplier (1.5 for Gnomes, 1.2 for hunters), so they do not stack. A Spirit's spawn stealth gives no speed. Stun and an active cast stop movement. The speeds of Moles, Sellswords and Carts are in `ownedSpeed`.
+`moveSpeed` sets the speed in tiles per second. A Gnome or Spirit moves at 3 (plus 2 before `start`). A Hound moves at 3.5. A Fiend moves at `fiendSpeed.base` on every map, plus his boots. A hunter within 6 tiles of another hunter gets 10% more. Prowl multiplies the whole speed by `fiendSpeed.prowl / fiendSpeed.base`. Fleet, Veil, Haste and Silent Claws give a single multiplier (1.5 for Gnomes, 1.2 for hunters), so they do not stack. A Spirit's spawn stealth gives no speed. Stun and an active cast stop movement. The speeds of Moles, Sellswords and Carts are in `ownedSpeed`.
 
 ## Combat
 
 - **Hunters** attack a target in reach. Damage is `5 + Claw`. The delay between attacks is `1.5 / (1 + Bracers / 100)`, and Hex makes it longer while it lasts. An attack reveals a hidden unit unless Silent Claws is active.
 - **Gnomes** repair a structure. The first repairer heals 2.5% of max HP per second and the second heals 1.25%. A third repairer adds nothing.
 - **Towers and Sellswords** fire at the nearest valid hunter in range. A hidden Fiend that is not detected cannot be targeted. Towers fire once per second, or every 0.2 seconds at tier 13. Sellswords use the same timing at level 10. A building that is being upgraded does not fire.
-- **Damage** goes through `Game.hurt`. A hunter's Armour item reduces damage, and walls have their own armour value. A unit with `ward` active takes no damage. The damage dealt is capped at the target's remaining HP.
-- **Spells** put a `cast` object on the unit, which `step` resolves when it ends. Its length is `spells[key].cast`: 3 s for Rally, 1 s for the others. Veil, Prowl and Silent Claws have 0 and act at once in `Game.command`. A stun or boarding a cart cancels the cast. The cooldown starts when the cast ends. The target or ground is checked again then, and a cast that fails tells the player and leaves the cooldown free. A Snare always launches. Rally lands where the ally stands at that moment. Snare creates a shot that impacts after distance divided by speed. Hunters within 2 tiles of the impact point are stunned for 4 seconds. Hex is applied when its cast ends, if the target is still visible.
+- **Damage** goes through `hurt`. A hunter's Armour item reduces damage, and walls have their own armour value. A unit with `ward` active takes no damage. The damage dealt is capped at the target's remaining HP.
+- **Spells** put a `cast` object on the unit, which `finishCast` resolves when it ends. Its length is `spells[key].cast`: 3 s for Rally, 1 s for the others. Veil, Prowl and Silent Claws have 0 and act at once in `startCast`. A stun or boarding a cart cancels the cast. The cooldown starts when the cast ends. The target or ground is checked again then, and a cast that fails tells the player and leaves the cooldown free. A Snare always launches. Rally lands where the ally stands at that moment. Snare creates a shot that impacts after distance divided by speed. Hunters within 2 tiles of the impact point are stunned for 4 seconds. Hex is applied when its cast ends, if the target is still visible.
 - **Stealth.** Prowl and Veil set `hidden`. Silent Claws also sets `Player.silent`, so attacking does not break stealth. A new Spirit spawns hidden for 10 seconds.
 
 ## Economy
@@ -111,24 +127,24 @@ Every unit walks through `Game.walk`, in straight lines at any angle. Each tick 
 - **Damage to gold.** `hurt` credits the attacker with the HP actually removed. This happens only when the target is a structure. The Fiend also gets 1 gold per second from `Player.income`.
 - **Build.** `Game.command` checks the footprint, the limit and the tiers. It pays the whole cost up front with `Player.pay`, then sets `ready` to now plus the build time.
 - **Upgrade.** The next tier's cost is paid up front and `finish` is set. When `finish` passes, `step` raises `level`, and raises `max` and `hp` by the difference.
-- **Sell.** `Game.command` sets `demolishAt` to now plus 2 seconds. `Game.demolish` then refunds every tier that was paid, including an upgrade in progress, sends the refund to the Gnomes as a `sell` event, and drops a gold cache for each Mint above level 1. A building destroyed before then gets no refund.
+- **Sell.** `manage` sets `demolishAt` to now plus 2 seconds. `demolish` then refunds every tier that was paid, including an upgrade in progress, sends the refund to the Gnomes as a `sell` event, and drops a gold cache for each Mint above level 1. A building destroyed before then gets no refund.
 - **Market.** `Game.price` starts at 155. Buying 10 crystal raises the price by 5, and selling lowers it. A 200-crystal lot runs 20 steps. Each trade sends a `buy` or `sell` event to the Gnomes.
 - **Fiend items.** Items are bought at the Pit, and crystal is bought there with gold at `crystalPrice` (64,000 gold). Claw, Pauldron and Helmet stack by sum. Every other item uses its highest value, so a lower tier alongside a higher one adds nothing. Items sell back at full price. Ring, Cloak and Boots cannot be bought twice.
 
 ## Carts
 
-`src/sim/transport.ts` handles carts. A Gnome boards from within reach. The rider's unit is removed from `Game.units` and listed in `cart.passengers`, so riders cannot be targeted. `drive` moves the cart with `Game.followPatrol` and carries the riders with it. `disembark` puts riders on free tiles around the cart. `Game.remove` disembarks the riders when a cart dies. `cartOrder` handles boarding, loading, unloading, driving, stopping and jumping (10 tiles, 15 seconds).
+`src/sim/transport.ts` handles carts. A Gnome boards from within reach. The rider's unit is removed from `Game.units` and listed in `cart.passengers`, so riders cannot be targeted. `drive` moves the cart with `followPatrol` and carries the riders with it. `disembark` puts riders on free tiles around the cart. `Game.remove` disembarks the riders when a cart dies. `cartOrder` handles boarding, loading, unloading, driving, stopping and jumping (10 tiles, 15 seconds).
 
 ## Death, Spirits and Hounds
 
-- `Game.defeat` clears the order and removes every unit the player owns. That includes the Gnome's buildings, and nothing is refunded ([game-design.md](../game-design.md) section 4.1). A Gnome is then marked with `death`. A Spirit or Hound instead gets `respawn` set to 60 seconds ahead.
+- `defeat` clears the order and removes every unit the player owns. That includes the Gnome's buildings, and nothing is refunded ([game-design.md](../game-design.md) section 4.1). A Gnome is then marked with `death`. A Spirit or Hound instead gets `respawn` set to 60 seconds ahead.
 - A Gnome killed after `start` pays the Fiend a bounty (`eliminationGold`) if another Gnome is still alive, and sends him a `bounty` event at the body. A practice shortcut pays nothing. Killing a Spirit or Hound pays nothing either.
-- `Game.revive` creates the new entity. A waiting Gnome chooses a side from 300 seconds on. A Hound starts with 40 gold and the Recall spell. A Spirit starts with Hex, Veil, Surge and Haste. A dead Spirit or Hound comes back as the same kind, if a living Gnome is still on the team. `spirits.maxHounds` caps the Hounds. A new Hound gets a random `look` (0 to 2) that no other Hound has, drawn with `Game.random()`. He keeps it when he respawns, so no two Hounds look the same.
+- `revive` creates the new entity. A waiting Gnome chooses a side from 300 seconds on. A Hound starts with 40 gold and the Recall spell. A Spirit starts with Hex, Veil, Surge and Haste. A dead Spirit or Hound comes back as the same kind, if a living Gnome is still on the team. `spirits.maxHounds` caps the Hounds. A new Hound gets a random `look` (0 to 2) that no other Hound has, drawn with `Game.random()`. He keeps it when he respawns, so no two Hounds look the same.
 - `Player.death` stays set after the Gnome becomes a Spirit or Hound. Both win checks and the "remaining" count read it, so Spirits and Hounds never count as living Gnomes.
 
 ## Bots
 
-`think` in `src/sim/bots.ts` runs from `step` every 0.5 seconds for each bot. It calls only `Game.command` with actions a human can send (move, target, spell, build, buy, sellItem, upgrade and trade). Before it acts on an enemy, it checks `Game.visible` or `Game.sight`. A hunter bot ranks walls last as targets, because its path already breaks the walls in its way. If it sees only walls, or nothing, it goes home to shop once it has 500 gold and has earned 300 since the last visit. Without these two rules it hits a gate from outside tower range for the whole match. Difficulty sets the retreat HP: 32% on Standard, 18% on Relaxed and 44% on Veteran. In a solo match, a bot on the human's side plays at Standard. Other bots use the room's difficulty.
+`think` in `src/sim/bots.ts` runs from `step` every 0.5 seconds for each bot. It calls only `Game.command` with actions a human can send (move, target, spell, build, buy, sellItem, upgrade and trade). Before it acts on an enemy, it checks `visible` or `sightOf`. A hunter bot ranks walls last as targets, because its path already breaks the walls in its way. If it sees only walls, or nothing, it goes home to shop once it has 500 gold and has earned 300 since the last visit. Without these two rules it hits a gate from outside tower range for the whole match. Difficulty sets the retreat HP: 32% on Standard, 18% on Relaxed and 44% on Veteran. In a solo match, a bot on the human's side plays at Standard. Other bots use the room's difficulty.
 
 ## Seeded random
 
@@ -157,10 +173,10 @@ Names are union types: `SpellKey`, `BuildingKind`, `ItemName` in `balance.ts`, a
 
 - Gifts are refused in the first 10 seconds (`Game.command`).
 - A Mole's mine must lie within 26 tiles of its Burrow (`Game.command`).
-- A Mint cache is worth 25 times 2 to the power of (level minus 2) (`Game.demolish`).
+- A Mint cache is worth 25 times 2 to the power of (level minus 2) (`demolish`).
 - Moles check their mine every 3 seconds (`Game.step`), and a Hound is picked 65% of the time at revive.
 - Bots think every 0.5 seconds (`Game.step`). Heal text is sent at most every 0.5 seconds, once 0.5 HP has built up (`Game.recordHeal`).
-- Hit marker lift is 0.43 times the size plus 1.72 for a Tower or 1.04 otherwise (`Game.hurt`). Armour divides by 100 (`Game.hurt` and `Game.view`).
+- Hit marker lift is 0.43 times the size plus 1.72 for a Tower or 1.04 otherwise (`hurt`). Armour divides by 100 (`hurt` and `Game.view`).
 
 **Shared maths.** `src/sim/rules.ts` holds the attack delay, Claw damage, aura, regen and crowding that `Game.step` and `Game.view` both use. Put any new copy there, or the snapshot will report a value the game does not use.
 

@@ -56,7 +56,7 @@ Legend for `maps/*.txt` (from the module docstring): `.` ground, `T` forest, `#`
 
 `loadMap` derives the following on its own, from the door and outward direction:
 
-- **Heights.** Crystal tiles and plot interiors are `H`. The 3 by 4 ramp in front of each door is `R`. `R` is written after `H`, so it wins. `heightAt` in `src/shared/model.ts` turns both into 1 and everything else into 0, so a ramp counts as high ground for vision. The simulation uses it for vision (`game.ts`) and the client uses the same grid for terrain.
+- **Heights.** Crystal tiles and plot interiors are `H`. The 3 by 4 ramp in front of each door is `R`. `R` is written after `H`, so it wins. `heightAt` in `src/shared/model.ts` turns both into 1 and everything else into 0, so a ramp counts as high ground for vision. The simulation uses it for vision (`src/sim/view.ts`) and the client uses the same grid for terrain.
 - **Plot points.** `gate` is a corner tile in the door's wall, `stand` is a tile two steps inside the plot from the door, and `towers` (two 2 by 2 spots), `home` (4 by 4) and `market` (4 by 4) are found by `spot`. `spot` only accepts ground that passes `legalGround` and sits inside the room flooded from `stand`. If no spot fits, `loadMap` throws `Missing build spot`.
 
 ### Map index to file

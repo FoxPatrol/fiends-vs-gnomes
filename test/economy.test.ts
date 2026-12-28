@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { limits, market, moleCap, buildings, carts, start } from '../src/shared/balance.ts'
 import { type Command } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
+import { hurt } from '../src/sim/combat.ts'
 
 test('A group upgrade starts only the own Walls, each once, and charges each once', () => {
   const { g, p, site, build, run } = match(2)
@@ -159,7 +160,7 @@ test('Demolition stays solid for two seconds and cannot refund a building lost i
   g.command(p, { action: 'sell', id: wall.id })
   assert.equal(wall.demolishAt, 2)
   assert.equal(g.grid.fits(wall.x, wall.y, 1), false)
-  g.hurt(r, wall, 500)
+  hurt(g, r, wall, 500)
   run(1.5)
   assert.equal(g.grid.fits(wall.x, wall.y, 1), true)
   assert.equal(p.gold, gold)

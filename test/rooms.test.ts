@@ -5,6 +5,7 @@ import type { Snapshot } from '../src/shared/model.ts'
 import type { RoomInfo, ChatLine } from '../src/shared/rooms.ts'
 import { hz } from '../src/shared/balance.ts'
 import { worlds } from './setup.ts'
+import { defeat } from '../src/sim/afterlife.ts'
 
 const settings = { map: 0, seats: 4, fill: true, difficulty: 'Standard' }
 const profile = (name: string, role = 'Gnome') => ({ name, role, support: 'Ward', mobility: 'Blink' })
@@ -180,7 +181,7 @@ test('Lobby chat becomes two team channels, and Hounds lose Gnome history on con
   )
   const g = room.game!
   g.tick = 301 * hz
-  g.defeat(g.players[b.state.me])
+  defeat(g, g.players[b.state.me])
   server.receive(b, { action: 'revive', key: 'Hound' })
   server.tick()
   assert.equal(b.state.role, 'Hound')
@@ -267,7 +268,7 @@ test('A match ends for everyone, the host reopens the lobby and can change maps 
   launch()
   const g = room.game!
   chat(b, 'team only')
-  g.defeat(g.fiend)
+  defeat(g, g.fiend)
   server.tick()
   assert.equal(b.info.phase, 'finished')
   assert.equal(a.state.winner, 'Gnomes')

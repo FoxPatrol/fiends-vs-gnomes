@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { gear, start } from '../src/shared/balance.ts'
 import { distance, mid } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
+import { visible } from '../src/sim/view.ts'
+import { hurt } from '../src/sim/combat.ts'
 
 const HIDDEN_SECONDS = 10
 
@@ -30,8 +32,8 @@ test('Low ground cannot see a higher Gnome while an observer above can see below
   Object.assign(r.unit, { x: 15, y: 20 })
   for (let y = 19; y < 22; y++) g.w.heights[y] = '.'.repeat(19) + 'HHH' + '.'.repeat(18)
   assert.ok(distance(mid(r.unit), mid(p.unit)) < 9)
-  assert.equal(g.visible(r, p.unit), false)
-  assert.equal(g.visible(p, r.unit), true)
+  assert.equal(visible(g, r, p.unit), false)
+  assert.equal(visible(g, p, r.unit), true)
 })
 
 test('Low ground sees only the foot of a ramp and a gate across it, and the ramp sees all the high ground', () => {
@@ -42,7 +44,7 @@ test('Low ground sees only the foot of a ramp and a gate across it, and the ramp
   const sees = (from: number, to: number) => {
     Object.assign(r.unit, { x: from, y: 19 })
     Object.assign(p.unit, { x: to, y: 20 })
-    return g.visible(r, p.unit)
+    return visible(g, r, p.unit)
   }
   assert.deepEqual([15, 16, 17, 18, 19].map((x) => sees(13, x)), [true, true, false, false, false])
   assert.deepEqual([13, 16, 18, 19, 20, 22].map((x) => sees(16, x)), [true, true, true, true, true, true])
@@ -50,13 +52,13 @@ test('Low ground sees only the foot of a ramp and a gate across it, and the ramp
   // The wall beside the ramp does not reveal the high ground behind it.
   Object.assign(r.unit, { x: 13, y: 15 })
   Object.assign(p.unit, { x: 19, y: 15 })
-  assert.equal(g.visible(r, p.unit), false)
+  assert.equal(visible(g, r, p.unit), false)
   // A gate across the ramp is seen from below, with its damage, whichever tile holds its middle.
   Object.assign(r.unit, { x: 13, y: 19 })
   p.gold = 100
   g.command(p, { action: 'build', key: 'Wall', x: 16, y: 18 })
   const wall = g.own(p, 'Wall')[0]
-  g.hurt(r, wall, 1)
+  hurt(g, r, wall, 1)
   const view = g.view(r.id)
   assert.ok(view.units.some((u) => u.id === wall.id && !u.ghost))
   assert.equal(view.hits.length, 1)
@@ -72,10 +74,10 @@ test('An uphill tower stays hidden until it fires at a hunter below', () => {
   for (let y = 16; y < 20; y++) g.w.heights[y] = '.'.repeat(19) + 'HHHH' + '.'.repeat(17)
   Object.assign(r.unit, { x: 16, y: 18 })
   r.unit.stun = g.t + 10
-  assert.equal(g.visible(r, tower), false)
+  assert.equal(visible(g, r, tower), false)
   run(5)
   assert.ok(r.unit.hp < r.unit.max)
-  assert.equal(g.visible(r, tower), true)
+  assert.equal(visible(g, r, tower), true)
 })
 
 test('Watch Lantern reveals Prowl to a tower and the Gnome', () => {
@@ -178,7 +180,7 @@ test("A Hound's items reach only the players who see him", () => {
   Object.assign(p.unit, p.plot.stand)
   assert.deepEqual(hound()?.items?.map((i) => i.name), ['Claw', 'Bracers'])
   Object.assign(p.unit, g.players[3].plot.stand)
-  assert.ok(!g.visible(q, p.unit))
+  assert.ok(!visible(g, q, p.unit))
   assert.equal(hound(), undefined)
   assert.ok(!JSON.stringify(g.view(q.id)).includes('"Claw"'))
   Object.assign(p.unit, p.plot.stand)

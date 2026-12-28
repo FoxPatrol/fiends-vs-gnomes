@@ -5,6 +5,7 @@ import { hz, rebuildDelay } from '../src/shared/balance.ts'
 import { mid } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
 import { config, worlds } from './setup.ts'
+import { hurt } from '../src/sim/combat.ts'
 test('Every high plot slopes down through a four-wide ramp to the lane', () => {
   for (const w of worlds) {
     const ground = new Terrain(w)
@@ -61,7 +62,7 @@ test('A destroyed building blocks its spot for one second, in the preview and on
     return fitsBuilding(w, [...s.units, ...s.rubble], mid(p.unit), 8, box)
   }
   build()
-  game.hurt(game.fiend, game.own(p, 'Wall')[0], Infinity)
+  hurt(game, game.fiend, game.own(p, 'Wall')[0], Infinity)
   for (let i = 0; i < rebuildDelay * hz - 1; i++) game.step()
   build()
   assert.equal(game.own(p, 'Wall').length, 0)

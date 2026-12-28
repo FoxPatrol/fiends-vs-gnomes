@@ -4,6 +4,9 @@ import { gear, hz, scans, start } from '../src/shared/balance.ts'
 import { distance, type Command } from '../src/shared/model.ts'
 import { TEXT } from '../src/shared/text.ts'
 import { arena, match } from './setup.ts'
+import { hurt } from '../src/sim/combat.ts'
+import { makeCart } from '../src/sim/economy.ts'
+import { defeat } from '../src/sim/afterlife.ts'
 
 test('Snare channels, travels, and misses a Fiend that leaves the impact area', () => {
   const { g, r, p, run } = arena()
@@ -100,7 +103,7 @@ test('Ward protects for six seconds, Surge multiplies income, Barrier expires', 
   p.spells = ['Ward', 'Surge', 'Barrier']
   g.command(p, { action: 'spell', key: 'Ward', id: h.id })
   run(1)
-  g.hurt(r, h, 50)
+  hurt(g, r, h, 50)
   assert.equal(h.hp, h.max)
   g.command(p, { action: 'spell', key: 'Surge', id: h.id })
   run(1)
@@ -111,7 +114,7 @@ test('Ward protects for six seconds, Surge multiplies income, Barrier expires', 
   run(6)
   assert.equal(g.own(p, 'Barrier').length, 0)
   assert.equal(p.income, 1)
-  g.hurt(r, h, 5)
+  hurt(g, r, h, 5)
   assert.equal(h.hp, 5)
 })
 
@@ -134,7 +137,7 @@ test('A cast that loses its target or ground keeps the cooldown free and says so
   p.spells.push('Rally', 'Barrier')
   g.command(p, { action: 'spell', key: 'Rally', id: friend.id })
   run(1)
-  g.defeat(friend)
+  defeat(g, friend)
   g.units = g.units.filter((u) => u !== friend.unit)
   run(2)
   assert.deepEqual([p.unit.x, p.unit.y], [20, 20])
@@ -180,7 +183,7 @@ test('Scan reveals after its cast with the radius and cooldown of the Boots, and
 test('Boarding a cart stops a cast', () => {
   const { g, p, run } = arena(2)
   p.spells.push('Rally')
-  g.makeCart(p, p.unit, 1, true)
+  makeCart(g, p, p.unit, 1, true)
   const cart = g.own(p, 'Cart')[0]
   g.command(p, { action: 'spell', key: 'Rally', id: g.players[2].id })
   assert.ok(p.unit.cast)

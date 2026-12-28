@@ -1,7 +1,9 @@
 import { carts, jump } from '../shared/balance.ts'
 import { distance, gap, inside, type Entity, type Point } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
-import type { Game, Player } from './game.ts'
+import type { Game } from './game.ts'
+import type { Player } from './player.ts'
+import { followPatrol, sendTo } from './movement.ts'
 
 // A rider keeps their player slot, but only the cart can be targeted in the world.
 export function boardCart(g: Game, cart: Entity, p: Player) {
@@ -77,7 +79,7 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: CartOrder, dest
     g.patrol.delete(cart.id)
     cart.motion = undefined
   }
-  if (key === 'drive' && dest) g.sendTo(cart, dest)
+  if (key === 'drive' && dest) sendTo(g, cart, dest)
   if (key === 'jump' && dest) {
     if ((cart.jumpAt ?? 0) > g.t) return p.tell('Jump is recharging', g.t)
     if (
@@ -96,7 +98,7 @@ export function cartOrder(g: Game, p: Player, cart: Entity, key: CartOrder, dest
 }
 
 export function drive(g: Game, cart: Entity) {
-  g.followPatrol(cart)
+  followPatrol(g, cart)
   for (const id of cart.passengers ?? []) {
     const u = g.players[id].unit
     u.x = cart.x

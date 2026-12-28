@@ -1,3 +1,7 @@
+import { hz } from '../shared/balance.ts'
+
+// Seconds per tick.
+export const dt = 1 / hz
 // Seconds each kind of effect stays in the snapshots, so a client that missed a tick still draws it.
 export const EVENT_SECONDS = 2
 export const HIT_SECONDS = 0.8

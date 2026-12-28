@@ -1,6 +1,8 @@
 import { hunter, distance, mid, gap, inside, sees, type Entity, type Point } from '../shared/model.ts'
 import { buildReach, buildings, gear, start, type BuildingKind, type ItemName, type SpellKey } from '../shared/balance.ts'
-import type { Game, Player } from './game.ts'
+import type { Game } from './game.ts'
+import type { Player } from './player.ts'
+import { sightOf, visible } from './view.ts'
 
 export function think(g: Game, p: Player) {
   const u = p.unit,
@@ -17,12 +19,12 @@ export function think(g: Game, p: Player) {
     easy = difficulty === 'Relaxed'
   if (u.kind === 'Spirit') {
     const towers = g.units.filter((a) => a.kind === 'Tower')
-    const visible = g.visible(p, g.fiend.unit)
-    const threat = visible ? g.fiend.unit : u
+    const spotted = visible(g, p, g.fiend.unit)
+    const threat = spotted ? g.fiend.unit : u
     const tower = towers.sort((a, b) => distance(a, threat) - distance(b, threat))[0]
     const anchor = tower ?? g.units.find((a) => a.kind === 'Gnome')
     if (!anchor) return
-    if (visible && distance(u, g.fiend.unit) < 6) {
+    if (spotted && distance(u, g.fiend.unit) < 6) {
       spell('Hex', g.fiend.unit.id)
       if (tower) spell('Surge', tower.id)
       if (u.hp < 20) spell('Veil')
@@ -35,9 +37,9 @@ export function think(g: Game, p: Player) {
   }
   if (p.hunter) {
     const hound = u.kind === 'Hound'
-    const sight = g.sight(p)
+    const sight = sightOf(g, p)
     const enemies = g.units.filter(
-      (a) => !hunter(a) && a.hp > 0 && a.kind !== 'Barrier' && g.visible(p, a, sight),
+      (a) => !hunter(a) && a.hp > 0 && a.kind !== 'Barrier' && visible(g, p, a, sight),
     )
     // Walls come last: the path breaks the ones in the way, and Gnomes rebuild the rest forever.
     const score = (a: Entity) =>
@@ -188,7 +190,7 @@ export function think(g: Game, p: Player) {
     p.spells.includes('Snare') &&
     !u.cast &&
     (p.cooldown.Snare ?? 0) <= t &&
-    g.visible(p, g.fiend.unit) &&
+    visible(g, p, g.fiend.unit) &&
     distance(mid(g.fiend.unit), mid(u)) <= 6
   ) {
     g.command(p, { action: 'spell', key: 'Snare', x: Math.floor(g.fiend.unit.x), y: Math.floor(g.fiend.unit.y) })
@@ -199,11 +201,11 @@ export function think(g: Game, p: Player) {
     p.spells.includes('Blink') &&
     (p.cooldown.Blink ?? 0) <= t &&
     !u.cast &&
-    g.visible(p, g.fiend.unit) &&
+    visible(g, p, g.fiend.unit) &&
     distance(mid(g.fiend.unit), mid(u)) <= 4.5 &&
     u.hp < u.max * 0.9
   ) {
-    const threat = mid(g.fiend.unit), sight = g.sight(p), candidates: Point[] = []
+    const threat = mid(g.fiend.unit), sight = sightOf(g, p), candidates: Point[] = []
     for (let y = Math.max(0, Math.floor(u.y) - 8); y <= Math.min(g.w.h - u.size, Math.floor(u.y) + 8); y++)
       for (let x = Math.max(0, Math.floor(u.x) - 8); x <= Math.min(g.w.w - u.size, Math.floor(u.x) + 8); x++) {
         const destination = { x, y, size: u.size }

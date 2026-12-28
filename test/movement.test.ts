@@ -4,6 +4,8 @@ import { Grid } from '../src/sim/map.ts'
 import { fiendSpeed, gnomeSpeed, hz, ownedSpeed, quick, start } from '../src/shared/balance.ts'
 import { distance, mid, overlaps, type Command } from '../src/shared/model.ts'
 import { arena, match, worlds } from './setup.ts'
+import { moveSpeed } from '../src/sim/rules.ts'
+import { makeCart } from '../src/sim/economy.ts'
 
 test('Every marked gate seals its plot for a two-tile hunter and leaves a back door', () => {
   for (const w of worlds) {
@@ -29,20 +31,20 @@ test('Every marked gate seals its plot for a two-tile hunter and leaves a back d
 test('Prowl, Haste, Fleet and the head start set the speed, and end with it', () => {
   const { g, r, p, skipTo } = arena()
   const walk = gnomeSpeed.base
-  assert.equal(g.moveSpeed(r), fiendSpeed.base)
+  assert.equal(moveSpeed(g, r), fiendSpeed.base)
   Object.assign(r.unit, { hidden: g.t + 10, stealthKind: 'Prowl' })
-  assert.equal(g.moveSpeed(r), fiendSpeed.prowl)
+  assert.equal(moveSpeed(g, r), fiendSpeed.prowl)
   r.unit.hidden = 0
-  assert.equal(g.moveSpeed(r), fiendSpeed.base)
-  assert.equal(g.moveSpeed(p), walk)
+  assert.equal(moveSpeed(g, r), fiendSpeed.base)
+  assert.equal(moveSpeed(g, p), walk)
   p.unit.haste = g.t + 10
-  assert.equal(g.moveSpeed(p), walk * quick.gnome)
+  assert.equal(moveSpeed(g, p), walk * quick.gnome)
   p.unit.haste = 0
   p.spells.push('Fleet')
-  assert.equal(g.moveSpeed(p), walk * quick.gnome)
+  assert.equal(moveSpeed(g, p), walk * quick.gnome)
   p.spells.pop()
   skipTo(start / 2)
-  assert.equal(g.moveSpeed(p), walk + gnomeSpeed.headStart)
+  assert.equal(moveSpeed(g, p), walk + gnomeSpeed.headStart)
 })
 
 test('Diagonals follow a direct line without crossing corners, for both sizes', () => {
@@ -157,7 +159,7 @@ test('Moles, Sellswords and Carts glide like players, and go around a wall built
   for (const [kind, speed] of Object.entries(ownedSpeed)) {
     const { g, p } = arena()
     if (kind === 'Mole') g.w.rows[22] = '.'.repeat(31) + '*' + '.'.repeat(8)
-    g.makeCart(p, p.unit, 1, true)
+    makeCart(g, p, p.unit, 1, true)
     const u = g.own(p, 'Cart')[0]
     if (kind !== 'Cart') Object.assign(u, { kind, passengers: undefined })
     Object.assign(u, { x: 20, y: 22 })
@@ -183,7 +185,7 @@ test('Moles, Sellswords and Carts glide like players, and go around a wall built
 
 test('A Cart stopped or jumping between two tiles does not keep its old spot', () => {
   const { g, p, run } = arena()
-  g.makeCart(p, p.unit, 1, true)
+  makeCart(g, p, p.unit, 1, true)
   const cart = g.own(p, 'Cart')[0]
   const order: Command = { action: 'cart', id: cart.id, x: 30, y: 30 }
   g.command(p, { ...order, key: 'drive' })

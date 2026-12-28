@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { start } from '../src/shared/balance.ts'
 import { mid } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
+import { hurt } from '../src/sim/combat.ts'
+import { defeat, revive } from '../src/sim/afterlife.ts'
 
 test('Fiend is absent for 40s and auto-attacks a gate blocking an order', () => {
   const { g, r, site, run, build } = match(1, true)
@@ -35,11 +37,11 @@ test('Overkill and armour only pay actual damage, killing a Gnome pays nothing',
   const { g, r, p, site, build } = match()
   const b = build('Wall', site.gate)
   b.level = 6
-  g.hurt(r, b, 10)
+  hurt(g, r, b, 10)
   assert.equal(r.gold, 49.8)
-  g.hurt(r, b, 100)
+  hurt(g, r, b, 100)
   assert.equal(r.gold, 90)
-  g.hurt(r, p.unit, 99)
+  hurt(g, r, p.unit, 99)
   g.step()
   assert.equal(r.gold, 90)
   assert.equal(g.winner, 'Fiend')
@@ -92,7 +94,7 @@ test('Towers go silent throughout their upgrade and attack at the new level on c
 test('Damage and Pit healing produce scrolling events for the correct player', () => {
   const { g, r, p, run } = arena()
   const previous = r.unit.hp
-  g.hurt(p, r.unit, 30)
+  hurt(g, p, r.unit, 30)
   assert.equal(r.unit.hp, previous - 30)
   assert.ok(g.view(r.id).events.some((event) => event.kind === 'damage' && event.text === '-30'))
   run(0.5)
@@ -104,12 +106,12 @@ test('A Gnome kill shows its gold over the body to the Fiend only', () => {
   const { g, r, p } = arena(2)
   const bounties = (id: number) => g.view(id).events.filter((event) => event.kind === 'bounty')
   const { x, y } = mid(p.unit)
-  g.defeat(p)
-  g.revive(p, 'Hound', true)
+  defeat(g, p)
+  revive(g, p, 'Hound', true)
   assert.deepEqual(bounties(r.id).map((e) => [e.x, e.y, e.text]), [[x, y, '+200g']])
   assert.equal(bounties(p.id).length, 0, 'a Hound earns nothing, so he sees nothing')
   assert.equal(bounties(2).length, 0)
-  g.defeat(g.players[2])
+  defeat(g, g.players[2])
   assert.equal(bounties(r.id).length, 1, 'the last kill pays nothing')
 })
 
@@ -119,8 +121,8 @@ test('Damage numbers report damage after armour, stack and survive a lethal blow
   wall.level = 6
   run(start)
   r.unit.hidden = g.t + 10
-  g.hurt(r, wall, 10)
-  g.hurt(r, wall, 500)
+  hurt(g, r, wall, 10)
+  hurt(g, r, wall, 500)
   g.step()
   const hits = g.view(p.id).hits
   assert.equal(hits.length, 2)

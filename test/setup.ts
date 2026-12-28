@@ -2,6 +2,7 @@ import { Game } from '../src/sim/game.ts'
 import { loadMap } from '../src/sim/map.ts'
 import { hz, spirits, start, type BuildingKind } from '../src/shared/balance.ts'
 import type { Config, Point, Role, World } from '../src/shared/model.ts'
+import { hurt } from '../src/sim/combat.ts'
 
 export const worlds = [0, 1, 2].map(loadMap)
 export const config: Config = { map: 0, gnomes: 1, hunt: false, support: 'Snare', mobility: 'Blink' }
@@ -40,7 +41,7 @@ export function match(gnomes = 1, hunt = false) {
   // Kills p once Spirits and Hounds are open, and brings him back as one.
   const enter = (role: Role) => {
     skipTo(spirits.unlock)
-    g.hurt(r, p.unit, 99)
+    hurt(g, r, p.unit, 99)
     g.step()
     g.command(p, { action: 'revive', key: role })
   }

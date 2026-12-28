@@ -1,6 +1,23 @@
 import { distance, inside, mid, type Entity, type Point } from '../shared/model.ts'
-import { attack, buildings, crowding, immunity, isBuilding, moles, regen, richSeam, spirits, swords } from '../shared/balance.ts'
-import type { Game, Player } from './game.ts'
+import {
+  attack,
+  buildings,
+  crowding,
+  fiendSpeed,
+  gnomeSpeed,
+  immunity,
+  isBuilding,
+  moles,
+  pack,
+  quick,
+  regen,
+  richSeam,
+  spirits,
+  start,
+  swords,
+} from '../shared/balance.ts'
+import type { Game } from './game.ts'
+import type { Player } from './player.ts'
 
 // Maths shared by step (what happens) and view (what a player sees), so the two cannot drift apart.
 export function stat(u: Entity) {
@@ -31,6 +48,19 @@ export function attackDamage(p: Player) {
 export function attackDelay(p: Player, u: Entity, t: number) {
   const delay = attack.delay / (1 + p.bonus('Bracers') / 100)
   return delay + Math.min(delay, Math.max(0, ((u.hex ?? 0) - t) / 2))
+}
+
+// Tiles per second of a player's unit.
+export function moveSpeed(g: Game, p: Player) {
+  const u = p.unit
+  let speed = !p.hunter
+    ? gnomeSpeed.base + (g.t < start ? gnomeSpeed.headStart : 0)
+    : (p.id ? spirits.houndSpeed : fiendSpeed.base) + p.bonus('Boots')
+  if (p.hunter && g.players.some((q) => q !== p && q.hunter && q.active && distance(q.unit, u) <= pack.range))
+    speed *= pack.speed
+  if (u.hidden > g.t && u.stealthKind === 'Prowl') speed *= fiendSpeed.prowl / fiendSpeed.base
+  else if (p.spells.includes('Fleet') || (u.hidden > g.t && u.stealthKind !== 'Spawn') || (u.haste ?? 0) > g.t) speed *= p.hunter ? quick.hunter : quick.gnome
+  return speed
 }
 
 // Hunter HP per second: Helmet, plus a share of max HP at the Pit. max is the unit's max HP.
