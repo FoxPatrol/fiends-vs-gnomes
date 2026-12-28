@@ -28,6 +28,7 @@ export const TEXT = {
     needCrystal: 'Need more crystal',
     blockedPit: 'Blocked ground or too close to the Pit',
     trainBurrow: 'Train a shaft builder at the Burrow',
+    moveToBuild: (range: number) => 'Move within ' + range + ' tiles to build',
     buildBurrow: 'Build a Burrow closer to crystals',
   },
   spells: {
@@ -51,6 +52,9 @@ export const TEXT = {
     bounty: (gold: number) => '+' + gold + 'g',
     refund: (gold: number, crystal: number) =>
       [gold && '+' + gold + 'g', crystal && '+' + crystal + 'c'].filter(Boolean).join(' '),
+  },
+  build: {
+    hint: (range: number) => 'Build within ' + range + ' tiles. Walls snap to the centre of entrances.',
   },
   help: {
     findPlot: 'Right-click the white square on the minimap to walk to your plot.',

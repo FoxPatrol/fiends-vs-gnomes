@@ -5,7 +5,7 @@ import { Models, UNIT_MODELS, type Place } from './models.ts'
 import { AIM_SLACK, DRAG_PIXELS, FIEND_BAR_LIFT, GNOME_COLORS } from './consts.ts'
 import { Terrain, paintRamp, rampPoint, buildGrid, fitsBuilding } from './terrain.ts'
 import { spellTarget } from './selection.ts'
-import { buildings, start, jump, spells, spirits } from '../shared/balance.ts'
+import { buildReach, buildings, durations, start, jump, spells, spirits } from '../shared/balance.ts'
 import {
   hunter,
   distance,
@@ -780,7 +780,7 @@ export class Board {
     if (mine && (this.build || this.skill === 'Barrier')) {
       const b = this.ghost(),
         center = mid(mine),
-        reach = this.build ? 8 : spells.Barrier.range!,
+        reach = this.build ? buildReach : spells.Barrier.range!,
         obstacles = [...s.units, ...s.rubble]
       const key = [s.t, s.me, reach, b.size, center.x, center.y].join(',')
       if (key !== this.gridKey) {
@@ -893,10 +893,10 @@ export class Board {
       else if (a.finish > s.t && buildings[a.kind]) label = 'Upgrading · ' + Math.ceil(a.finish - s.t) + 's'
       if (label) text(p.x, yy - 7, label, wait > 0 ? gold : a.kind === 'Gnome' ? GNOME_COLORS[a.owner - 1] : col)
       const bars: [string, number, string, number?][] = [
-        ['stun', a.stun, '#ff8177', a.stun - 4],
-        ['hidden', Math.max(a.hidden, a.stealthUntil ?? 0), '#aebcff', a.stealthStart ?? (Math.max(a.hidden, a.stealthUntil ?? 0) - (a.stealthKind === 'Silent Claws' ? 15 : 10))],
-        ['ward', a.ward, '#6ee9ff', a.ward - 6], ['surge', a.surge, '#ffe47a', a.surge - 4],
-        ['hex', a.hex ?? 0, '#d4a0ff', (a.hex ?? 0) - 6], ['haste', a.haste ?? 0, '#83ffd2', (a.haste ?? 0) - 10],
+        ['stun', a.stun, '#ff8177', a.stun - durations.Snare],
+        ['hidden', Math.max(a.hidden, a.stealthUntil ?? 0), '#aebcff', a.stealthStart ?? (Math.max(a.hidden, a.stealthUntil ?? 0) - durations[a.stealthKind ?? 'Prowl'])],
+        ['ward', a.ward, '#6ee9ff', a.ward - durations.Ward], ['surge', a.surge, '#ffe47a', a.surge - durations.Surge],
+        ['hex', a.hex ?? 0, '#d4a0ff', (a.hex ?? 0) - durations.Hex], ['haste', a.haste ?? 0, '#83ffd2', (a.haste ?? 0) - durations.Haste],
       ]
       if (a.cast && a.cast.end > s.t) bars.push(['cast', a.cast.end, '#c6a5ff', a.cast.start])
       if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (buildings[a.kind]?.[a.level]?.seconds ?? 6)])

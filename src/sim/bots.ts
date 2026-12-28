@@ -1,5 +1,5 @@
 import { hunter, distance, mid, gap, inside, sees, type Entity, type Point } from '../shared/model.ts'
-import { buildings, gear, start } from '../shared/balance.ts'
+import { buildReach, buildings, gear, start } from '../shared/balance.ts'
 import type { Game, Player } from './game.ts'
 
 export function think(g: Game, p: Player) {
@@ -23,7 +23,7 @@ export function think(g: Game, p: Player) {
     const anchor = tower ?? g.units.find((a) => a.kind === 'Gnome')
     if (!anchor) return
     if (visible && distance(u, g.fiend.unit) < 6) {
-      if (visible) spell('Hex', g.fiend.unit.id)
+      spell('Hex', g.fiend.unit.id)
       if (tower) spell('Surge', tower.id)
       if (u.hp < 20) spell('Veil')
     }
@@ -162,7 +162,7 @@ export function think(g: Game, p: Player) {
     const spec = buildings[key][0]
     if (p.gold < spec.g) return
     const box = { ...pt, size: spec.size }
-    if (distance(mid(u), mid(box)) > 8 || inside(u, box)) {
+    if (distance(mid(u), mid(box)) > buildReach || inside(u, box)) {
       // Approach the nearest reachable construction position, never the footprint itself.
       const route = g.grid.path(u, box, true).path
       const step = route.find((v) => !inside(v, box) && distance(mid({ ...v, size: 1 }), mid(box)) <= 7.9)

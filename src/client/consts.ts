@@ -15,7 +15,7 @@ export const SELLSWORD_SHOT_RANGE = 1
 export const MODEL_FILES: Record<string, string> = { 'pit-pillar': 'den-pillar' }
 // A Hound's look is an index into this list. Each body has a <name>-claws file with his worn items.
 export const HOUND_MODELS = ['hellhound', 'mastiff', 'two-heads']
-// Each Gnome's own color, by seat from 1. The logos in the top bar are drawn with these: tools/player-logos.mjs.
+// Each Gnome's own color, by seat from 1. The logos in the top bar are drawn with these: tools/player-logos.ts.
 export const GNOME_COLORS = ['#4bddab', '#5b8def', '#f2c83f', '#a873e8', '#f08a3c', '#f07fb4', '#e8ecec']
 // Levels before a worn item changes its look.
 export const LEVELS_PER_FORM = 6

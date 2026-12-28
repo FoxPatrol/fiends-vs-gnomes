@@ -20,6 +20,6 @@ export const unitIcon = (a: Entity) =>
 export const logoImages = Object.entries(urls)
   .filter(([file]) => file.includes('/logo-'))
   .map(([, url]) => Object.assign(new Image(), { src: url }))
-// Drawn from the worn models by tools/item-icons.mjs, one for each form.
+// Drawn from the worn models by tools/item-icons.ts, one for each form.
 export const itemIcon = (item: Item) =>
   img(item.name.toLowerCase() + '-' + Math.ceil(item.level / LEVELS_PER_FORM) + '.png', 'item-icon')

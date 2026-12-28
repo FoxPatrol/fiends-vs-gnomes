@@ -136,7 +136,9 @@ Every unit walks through `Game.walk`, in straight lines at any angle. Each tick 
 
 ## Balance data
 
-`src/shared/balance.ts` holds the data rows: `buildings`, `spells`, `moles`, `swords`, `gear`, `gnomeHP` (Gnomes and Spirits), `spirits`, `carts`, `ownedSpeed`, `jump`, `start`, `hz` and `eliminationGold`. The simulation reads them through `stat(u)` (the current tier of an entity), `spells[key][0]` (a cooldown) and `gear[name][n]` (a purchase). Numbers that are not in these rows are listed under Gotchas.
+`src/shared/balance.ts` holds the data rows: `buildings`, `spells`, `moles`, `swords`, `gear`, `gnomeHP` (Gnomes and Spirits), `spirits`, `carts`, `ownedSpeed`, `jump`, `start`, `hz` and `eliminationGold`. The timed effects are in `durations`, and the Spirit's Veil cooldown is in `cooldownOf(role, key)`. The simulation reads the rows through `stat(u)` (the current tier of an entity), `cooldownOf(u.kind, key)` (a cooldown) and `gear[name][n]` (a purchase).
+
+`src/sim/rules.ts` holds the maths that both `step` and `view` need (`stat`, `crowd`, `auraOf`, `attackDelay`, `attackDamage`, `regenRate`, `immuneUntil`, `seamRate`, `freeTilesAround`), so the snapshot cannot drift from the rules. `src/sim/consts.ts` holds values that are not gameplay balance: how long effects stay in the snapshots, and the practice tool amounts. Numbers that are not in these rows are listed under Gotchas.
 
 ## Invariants and contracts
 
@@ -149,22 +151,18 @@ Every unit walks through `Game.walk`, in straight lines at any angle. Each tick 
 
 ## Gotchas
 
-**Hardcoded numbers in `src/sim/`** (not in `balance.ts`):
+**Numbers still inline in `src/sim/`** (not in `balance.ts` yet):
 
-- `Game.fiendHP` is 500, and `balance.md` has the same value. It is not a balance row.
-- Market start price 155, a price floor of 30, a per-sale floor of 20, the 20-lot size, and the 5-gold steps are all in `Game.command`.
-- Starting gold is 40 for the Fiend and 30 for a Gnome (`Player` constructor).
-- The transfer amounts (100 gold, 10 crystal, or 1 crystal between hunters) are in `Game.command`.
-- Build reach is 8 tiles. The limits are Mint 1, Burrow 1, Granary 3, Moles 15 plus 5 per Granary, Sellswords 10, and builders 5 with 5-second training. The item cap is `itemSlots` in `src/shared/balance.ts`.
-- Spell numbers: Snare stun 4 s, and projectile speed 10. Hex and Snare immunity 6 s. Ward and Barrier last 6 s. Surge lasts 4 s and boosts 1.5 times. Spirit Veil cooldown is 45. Haste lasts 10 s. Prowl and Veil last 10 s. A Scan lasts 12 s. Cooldowns, cast times, ranges and radii are in `spells` and `scans` in `src/shared/balance.ts`.
-- Combat: Fiend base damage 5, base attack delay 1.5, repair 2.5% and 1.25%, and the level thresholds for fast fire (tier 13 for towers, level 10 for Sellswords).
-- Movement: the Gnome and Hound base speeds (the Fiend's are in `fiendSpeed`), the 1.1 pack bonus within 6 tiles, the 1.5 and 1.2 sprint multipliers.
-- Vision: the 9 and 16 radii, the Pit radius 7, the Lantern radii 20 and 10, and the default 8.
-- Crowding uses 5% and 12 tiles. The Spirit aura is 1.1 and is written in both `step` and `view`. The Pit heals 10%. Drops are 12 per Gnome worth 10 each. A Mint cache is worth 25 times 2 to the power of (level minus 2).
+- Gifts are refused in the first 10 seconds (`Game.command`).
+- A Mole's mine must lie within 26 tiles of its Burrow (`Game.command`).
+- A Mint cache is worth 25 times 2 to the power of (level minus 2) (`Game.demolish`).
+- Moles check their mine every 3 seconds (`Game.step`), and a Hound is picked 65% of the time at revive.
+- Bots think every 0.5 seconds (`Game.step`). Heal text is sent at most every 0.5 seconds, once 0.5 HP has built up (`Game.recordHeal`).
+- Hit marker lift is 0.43 times the size plus 1.72 for a Tower or 1.04 otherwise (`Game.hurt`). Armour divides by 100 (`Game.hurt` and `Game.view`).
 
-**Duplicated formulas.** The attack delay, the Claw damage and the aura are written in both `Game.move` or `Game.step` and `Game.view`. Changing one copy without the other makes the snapshot report a value the game does not use.
+**Shared maths.** `src/sim/rules.ts` holds the attack delay, Claw damage, aura, regen and crowding that `Game.step` and `Game.view` both use. Put any new copy there, or the snapshot will report a value the game does not use.
 
-**Map-width switch.** Fiend vision depends on `this.w.w > 160`. In practice this selects Drowned Reach. A future map wider than 160 tiles would silently get those values. Blackbriar Basin is exactly 160 tiles wide and is not affected. This is a limitation, not a planned feature.
+**Map-width switch.** Fiend vision depends on `sightRange.wideMap` (160 tiles). In practice this selects Drowned Reach. A future map wider than 160 tiles would silently get those values. Blackbriar Basin is exactly 160 tiles wide and is not affected. This is a limitation, not a planned feature.
 
 **Relative map paths.** `loadMap` reads `maps/<name>` relative to the working directory. The server works because the Dockerfile sets `WORKDIR /app` and `npm start` runs from the project root. Starting from another folder fails. This is a limitation.
 
@@ -172,7 +170,6 @@ Every unit walks through `Game.walk`, in straight lines at any angle. Each tick 
 
 - Market lots: "sell for `20 * price - 950`" means the sell price, which is `Game.price - 10`. In terms of `Game.price` the code pays `20 × price − 1150`.
 - Market floor: the 20 g floor is the sell price. `Game.price`, the buy price, stops at 30.
-- Wall upgrades: `balance.md` says "upgrade 4 to 5 s". The code gives every upgrade 4 s and the first build 5 s.
 - Surge: `balance.md` says "+50% speed of one building". The spell text and the code boost income or fire rate.
 
 Everything else I checked matches, including the Mint, Wall, Tower, Mole, Shaft, Sellsword, item, boots, cart, Spirit and Hound rows.

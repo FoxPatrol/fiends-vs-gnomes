@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { buildings, carts, swords } from '../shared/balance.ts'
+import { buildings, carts, durations, swords } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
 import { GNOME_COLORS, HOUND_MODELS, LEVELS_PER_FORM, LEVELS_PER_MODEL, MODEL_FILES, RECOIL_LIFTS, RECOIL_TIMES, SHAFT_LIFT } from './consts.ts'
 import { equip, wear } from './gear.ts'
@@ -159,7 +159,7 @@ export class Models {
     } else if (name === 'lantern') {
       root.getObjectByName('Lens')!.rotation.y = s.t
     } else if (name === 'barrier') {
-      const age = 6 - (a.ward - s.t)
+      const age = durations.Barrier - (a.ward - s.t)
       for (const [part, delay] of [['Center', 0], ['Inner', 0], ['Outer', 2 / 24]] as const)
         root.getObjectByName(part)!.scale.y = clamp(Math.min(age - delay, a.ward - s.t) * 4, 0.05, 1)
     } else if (a.kind === 'Shaft') {

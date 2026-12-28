@@ -32,6 +32,23 @@ export const spells: Record<string, Spell> = {
 }
 // Scan by Boots level, from the first level that has it.
 export const scans = { boots: 8, radius: [13, 14, 15, 16, 19, 22, 25], cooldown: [30, 30, 30, 30, 25, 20, 15] }
+// How long each timed effect lasts, in seconds.
+export const durations: Record<string, number> = {
+  Snare: 4,
+  Hex: 6,
+  Haste: 10,
+  Veil: 10,
+  Prowl: 10,
+  Spawn: 10,
+  'Silent Claws': 15,
+  Surge: 4,
+  Ward: 6,
+  Barrier: 6,
+  Scan: 12,
+}
+// Cooldown in seconds for a spell a role casts. A Spirit's Veil has a longer cooldown.
+export const cooldownOf = (role: string, key: string) =>
+  role === 'Spirit' && key === 'Veil' ? spirits.veilCooldown : spells[key].cooldown
 export type Tier = {
   g: number
   c: number
@@ -154,15 +171,94 @@ line('Cloak', [3], 's immunity', 1)
 export const fiendSpeed = { base: 5.25, prowl: 7 }
 // Tiles per second for the units a Gnome owns.
 export const ownedSpeed: Record<string, number> = { Cart: 5, Mole: 10 / 3, Sellsword: 10 / 3 }
-// Health of a Gnome and of a Spirit, who shares all of a Gnome's base stats.
+// Health of a Gnome and of a Spirit, who shares all of a Gnome's base stats. Units: HP.
 export const gnomeHP = 10
-export const spirits = { unlock: 300, respawn: 60, maxHounds: 3, houndHP: 350, aura: 3 }
+// Health of the Fiend. Units: HP.
+export const fiendHP = 500
+// Gold a role starts with. A Spirit has none.
+export const startGold = { Fiend: 40, Gnome: 30, Hound: 40 }
+// Gnome walk speed in tiles per second. headStart adds tiles per second until the match start time.
+export const gnomeSpeed = { base: 3, headStart: 2 }
+// The afterlife. unlock is when a dead Gnome may choose a side, respawn how long each later death lasts,
+// both in seconds. aura is a Spirit's reach in tiles, auraBonus its multiplier on Towers and Moles inside.
+export const spirits = {
+  unlock: 300,
+  respawn: 60,
+  maxHounds: 3,
+  houndHP: 350,
+  houndSpeed: 3.5,
+  aura: 3,
+  auraBonus: 1.1,
+  veilCooldown: 45,
+}
 export const carts = [
   { g: 1024, c: 0, hp: 100, seats: 5 },
   { g: 4096, c: 0, hp: 1000, seats: 10 },
   { g: 20480, c: 0, hp: 10000, seats: 15 },
 ]
 export const jump = { range: 10, cooldown: 15 }
+// Hunter attacks. damage in HP, delay in seconds between blows before Bracers.
+export const attack = { damage: 5, delay: 1.5 }
+// Shot speed in tiles per second, and the speed of a Snare shot.
+export const shotSpeed = 20
+export const snareSpeed = 10
+// Pack speed: hunters within range tiles of another hunter move at speed times their speed.
+export const pack = { range: 6, speed: 1.1 }
+// Speed multipliers while Fleet, Haste, Veil or Silent Claws is up, for hunters and for Gnomes.
+export const quick = { hunter: 1.2, gnome: 1.5 }
+// Regen: delay in seconds after a hit, gnome HP per second, and the share of max HP per second at the Pit.
+export const regen = { delay: 5, gnome: 1, pit: 0.1 }
+// Repair: share of max HP per second for the first and second helper, and the most helpers per target.
+export const repair = { first: 0.025, second: 0.0125, workers: 2 }
+// Seconds of immunity after a Snare or Hex, plus perBoots for each Boots level above 1.
+export const immunity = { base: 6, perBoots: 0.5 }
+// Output multiplier while a Surge is up.
+export const surgeBoost = 1.5
+// Crowding: other owners' Mints or living Gnomes within range tiles cut output by loss each.
+export const crowding = { range: 12, loss: 0.05 }
 
 // A raid has to fund a trip back to the Pit before the next base upgrades.
 export const eliminationGold = (gnomes: number) => (gnomes >= 3 ? 700 : gnomes === 2 ? 200 : 0)
+
+// Tiles from a building to the builder who places it.
+export const buildReach = 8
+// Most of each kind a player may own. Units: count.
+export const limits: Record<string, number> = { Mint: 1, Burrow: 1, Granary: 3, Sellsword: 10, Builder: 5 }
+// One builder costs g gold and c crystal, and seconds to train.
+export const builder = { g: 0, c: 1, seconds: 5 }
+// Seconds to demolish a building.
+export const demolishSeconds = 2
+// Gold per second a hunter earns on its own.
+export const passiveIncome = 1
+// Mining output multiplier on a rich seam ('$').
+export const richSeam = 2
+// Crystal market. price, step (per lot traded) and spread are gold per lot, lot is crystal per lot.
+// bulk is the lots in a big order, minSell the least a lot sells for, floor the lowest price.
+export const market = { price: 155, step: 5, spread: 10, lot: 10, bulk: 20, minSell: 20, floor: 30 }
+// Gold to buy and gold to get for selling a number of lots at the current price.
+export const tradePrice = (price: number, lots: number) => {
+  let buy = 0,
+    sell = 0
+  for (let i = 0; i < lots; i++) {
+    buy += price + market.step * i
+    sell += Math.max(market.minSell, price - market.spread - market.step * i)
+  }
+  return { buy, sell }
+}
+
+// Sight radius in tiles. Hunters see wider on maps wider than wideMap tiles.
+export const sightRange = { pit: 7, hunter: 9, hunterWide: 16, wideMap: 160, own: 8, Lantern: 20, detect: 10 }
+// Extra sight from high Boots, in tiles.
+export const bootsSight = (boots: number) => (boots >= 9 ? 7 : boots === 8 ? 3.5 : 0)
+// First Tower or Sellsword level that fires fast. Others fire once a second.
+const rapidFire: Record<string, number> = { Tower: 13, Sellsword: 10 }
+// Seconds between shots. A fast-firing level reloads in 0.2 s.
+export const fireDelay = (kind: string, level: number) => (level >= (rapidFire[kind] ?? Infinity) ? 0.2 : 1)
+// Gnome drops: perGnome drops per Gnome at start, value in gold, reach in tiles to pick one up.
+export const drops = { perGnome: 12, value: 10, reach: 1.6 }
+// Tiles within which a unit acquires a Gnome or a defender.
+export const acquireRange = 12
+// Gifts a player may send a friend: gold, crystal, and crystal for a hunter.
+export const gifts = { gold: 100, crystal: 10, hunterCrystal: 1 }
+// Seconds a Tower stays revealed to the Fiend after it fires at the Fiend.
+export const towerReveal = 2

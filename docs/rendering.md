@@ -168,7 +168,7 @@ Limitations and traps:
 
 - `Models.finish` clones every drop asset and removes the old drop meshes on every frame.
 - Building hits (`Snapshot.hits`) reach Gnomes even outside their sight. That is intended: only Gnomes own buildings, and no attacker position is sent. `buy` and `sell` text goes to Gnomes only, because hunters do not use the market or own buildings.
-- Hard-coded status start times duplicate sim durations: stun 4, hidden 10 or 15, ward 6, surge 4, hex 6, haste 10. They match the sim now (`game.ts`: stun, ward, surge, hex and haste). They are only used as a fallback when the sim sets no start.
+- Status bar start times come from `durations` in `src/shared/balance.ts`: stun uses `durations.Snare` (4 s), hidden uses the key in `stealthKind`, ward uses `Ward`, a Barrier wall uses `Barrier`, surge, hex and haste use their own keys. They are only used as a fallback when the sim sets no start.
 - The Fiend and other GLBs use two loading paths (`Models.load` and `loadFiend`), so a cache or retry change must cover both.
 - The 2D fallback has no models, no tints and no Fiend. Its ground comes from the floor canvas.
 - Shown numbers and rings use wall-clock time, while unit animation uses sim time, so the two drift apart when paused.
