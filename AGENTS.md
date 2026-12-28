@@ -6,7 +6,7 @@ When trading off: correct and fair simulation first (no fog or stealth leaks), t
 
 ## Docs (the project's knowledge base)
 
-- **Read `INDEX.md` first** when you need to know how something works. Then open the one doc in `docs/` that owns it, before searching the code. Give the scout that doc's path too, so it can start there.
+- **Read `INDEX.md` first** when you need to know how something works. Then open the one doc in `docs/` that owns it, before searching the code. If you use a scout, give it that doc's path too, so it can start there.
 - Each doc's `covers:` frontmatter lists the code it describes. **When you change covered code, update that doc in the same task, before committing.** Follow `.claude/skills/update-docs/SKILL.md`, which holds the template and the writing rules. Codex: read that file directly.
 - The design files at the root are the source of truth for what the game should be: `game-design.md` (rules), `balance.md` (numbers), `maps.md` (map rules), `art/BLENDER.md` (asset workflow). When you change a rule or a number, update them in the same task, because `docs/` links to them and doesn't repeat them.
 - Never build anything from `suggestions.md` unless the user first moves it into `game-design.md` or `balance.md`. Those ideas are not adopted.
@@ -16,7 +16,15 @@ When trading off: correct and fair simulation first (no fog or stealth leaks), t
 
 ## Agent workflow
 
-The main session is the orchestrator. It runs on the model the user chose, and it plans, makes design decisions, writes the test case lists and reviews results. Work that needs no heavy reasoning goes to the subagents: Claude Code ones in `.claude/agents/`, Codex ones in `.codex/agents/`. Do small work inline (a few lines in one known file, or git status, add, commit and push), because delegating it costs more than it saves.
+**On an OpenAI model (Codex, any GPT), never spawn subagents.** Do all the work in the main session, on the session's model: search, plan, build, write tests, run checks and review. The rest of this section is for Claude models, except these rules, which you follow yourself:
+
+- Plan big work in slices, and finish each one before the next: build it, write its tests, run the checks, review it with the `ponytail-review` skill (or by hand if it isn't installed), then fix what you find. Skip the review in the same cases as below.
+- For a 3D asset, follow `art/BLENDER.md`. If the user gave no image, ask for one first, and never pick or draw one yourself.
+- Talk and think tersely, as below.
+
+### Subagents (Claude models only)
+
+The main session is the orchestrator. It runs on the model the user chose, and it plans, makes design decisions, writes the test case lists and reviews results. Work that needs no heavy reasoning goes to the subagents in `.claude/agents/`. Do small work inline (a few lines in one known file, or git status, add, commit and push), because delegating it costs more than it saves.
 
 - **scout**: find files, functions and call sites before planning. Use it instead of reading many files yourself.
 - **implementer**: carry out one planned slice. Give it the target files, the exact change, the new names and text, and the check to run.
@@ -25,9 +33,9 @@ The main session is the orchestrator. It runs on the model the user chose, and i
 - **asset-maker**: make one 3D asset in Blender from an image draft, still or with a skeleton and clips. Give it a slug, the image's path (and which picture, on a sheet of several) and the size in tiles. When they apply, add a triangle limit, the clips with their lengths, the named nodes and material slots the game needs, and the place or reference model for a part that is worn or attached. If the user gave no image, ask them for one first. It returns `NEEDS IMAGE` when the image is missing: pass that question on, and never pick or draw an image yourself. Skip the implementer, tests and ponytail review for its builders; the user judges the result in the asset world.
 - **ponytail-reviewer**: review one finished slice with the `/ponytail:ponytail-review` skill. Give it the slice's files and what the slice was meant to do.
 
-**Never run a subagent on the main session's model**, except asset-maker. Claude Code subagents run on Haiku 5.5 at high effort (asset-maker: Opus at medium effort, because shaping a model needs a better eye), and Codex subagents on gpt-6.2-sol at medium reasoning. Use the specific agent above whenever one fits: implementation always goes to **implementer**. Only when none fits, spawn a general-purpose agent on the same small model (Claude: `model: "haiku"`, `effort: "high"`).
+**Never run a subagent on the main session's model**, except asset-maker. Subagents run on Haiku 5.5 at high effort (asset-maker: Opus at medium effort, because shaping a model needs a better eye). Use the specific agent above whenever one fits: implementation always goes to **implementer**. Only when none fits, spawn a general-purpose agent on the same small model (`model: "haiku"`, `effort: "high"`).
 
-### Planning in slices
+### Planning in slices (Claude models only)
 
 Subagents work best, and cost least, under about 100k tokens of context. Above that, usage costs about 5x. So the plan is a list of slices, and each slice is sized to fit one subagent run in about 100k tokens.
 
