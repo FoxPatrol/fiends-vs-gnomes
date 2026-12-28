@@ -27,7 +27,7 @@ Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulati
 
 ### Unit tests
 
-`npm test` runs `node --test test/*.test.ts`. Node 22 runs the TypeScript directly, so there is no build step. `npm run check` type-checks `src`, `test` and `tools/*.ts` (see `tsconfig.json`), and so the browser scripts too. It then runs Biome, which fails on lint warnings and on unformatted files.
+`npm test` runs every `test/*.test.ts` with the `dot` reporter: one dot for each test that passes, then each failure in full. It prints no count, so read the exit code. For names and times, run `node --test test/<file>.test.ts`. Node 22 runs the TypeScript directly, so there is no build step. `npm run check` type-checks `src`, `test` and `tools/*.ts` (see `tsconfig.json`), and so the browser scripts too. It then runs Biome, which fails on lint warnings and on unformatted files.
 
 `npm run test:bots` runs `test/long/`: whole seeded bot matches, which take longer than all other unit tests together. Keep slow tests there, so `npm test` stays at about two seconds.
 
