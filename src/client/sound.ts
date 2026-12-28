@@ -12,6 +12,7 @@ import {
   STUN_GAP,
   UPGRADE_GAP,
 } from './consts.ts'
+import { struckFlesh } from './struck.ts'
 
 // Files are named cue.ext or cue_NN.ext; the _NN suffix makes a variant of the same cue
 const urls = import.meta.glob('./sounds/*.{mp3,wav}', {
@@ -30,6 +31,7 @@ const gains = {
   win: PACK_GAIN,
   lose: PACK_GAIN,
   claw_hit: PACK_GAIN,
+  claw_flesh: PACK_GAIN,
   building_break: PACK_GAIN,
   tower_shot: PACK_GAIN,
   upgrade_done: PACK_GAIN,
@@ -146,7 +148,8 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
     play('building_break', BREAK_GAP)
   for (const shot of s.shots)
     if (shot.t > last.t && distance(shot.b, cam) < HEARING_RANGE) {
-      if (shot.hunt) play('claw_hit', CLAW_GAP)
+      // A killed Gnome is only in the last snapshot
+      if (shot.hunt) play(struckFlesh(shot.b, [...last.units, ...s.units]) ? 'claw_flesh' : 'claw_hit', CLAW_GAP)
       else
         play(
           shot.spell || s.units.some((a) => a.kind === 'Sellsword' && distance(mid(a), shot.a) < SELLSWORD_SHOT_RANGE)

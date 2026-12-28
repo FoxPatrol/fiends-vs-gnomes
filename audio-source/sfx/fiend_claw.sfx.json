@@ -528,16 +528,488 @@
     "cutoff_cents": 120,
     "gain_db": 1
    }
+  },
+  {
+   "id": "flesh_c_wet",
+   "category": "impact",
+   "notes": "The same claws in a Gnome: a dull punch, clothes tear, a short low squelch, and the beast grunts.",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "346692",
+        "offset": 0.53
+       },
+       {
+        "file": "346693",
+        "offset": 0.872
+       },
+       {
+        "file": "346694",
+        "offset": 0.575
+       },
+       {
+        "file": "346695",
+        "offset": 0.655
+       }
+      ],
+      "cents": 100
+     },
+     "start": 0.006,
+     "length": 0.17,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.13,
+       1,
+       "cos"
+      ],
+      [
+       0.17,
+       0
+      ]
+     ],
+     "gain_db": -5,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 90,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "348244",
+      "offset": 0.003,
+      "cents": 200
+     },
+     "start": 0.006,
+     "length": 0.13,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.09,
+       1,
+       "cos"
+      ],
+      [
+       0.13,
+       0
+      ]
+     ],
+     "gain_db": -8,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 120,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "326954",
+        "offset": 0.847
+       },
+       {
+        "file": "326954",
+        "offset": 4.086
+       },
+       {
+        "file": "326954",
+        "offset": 7.441
+       },
+       {
+        "file": "326954",
+        "offset": 0.847
+       }
+      ],
+      "cents": -900
+     },
+     "start": 0.006,
+     "length": 0.08,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.04,
+       1,
+       "cos"
+      ],
+      [
+       0.08,
+       0
+      ]
+     ],
+     "gain_db": -7,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 2400,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "221678",
+        "offset": 0.555,
+        "gain_db": 6
+       },
+       {
+        "file": "221678",
+        "offset": 0.628
+       },
+       {
+        "file": "221678",
+        "offset": 0.8,
+        "gain_db": 6
+       },
+       {
+        "file": "221678",
+        "offset": 0.7,
+        "gain_db": 6
+       }
+      ],
+      "cents": -700
+     },
+     "start": 0.012,
+     "length": 0.09,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.004,
+       1
+      ],
+      [
+       0.045,
+       0.6
+      ],
+      [
+       0.09,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1700,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "221678",
+        "offset": 0.555,
+        "gain_db": 6
+       },
+       {
+        "file": "221678",
+        "offset": 0.628
+       },
+       {
+        "file": "221678",
+        "offset": 0.8,
+        "gain_db": 6
+       },
+       {
+        "file": "221678",
+        "offset": 0.7,
+        "gain_db": 6
+       }
+      ],
+      "cents": -1000
+     },
+     "start": 0.034,
+     "length": 0.1,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.004,
+       1
+      ],
+      [
+       0.05,
+       0.6
+      ],
+      [
+       0.1,
+       0
+      ]
+     ],
+     "gain_db": -7,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1300,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "221678",
+        "offset": 0.555,
+        "gain_db": 6
+       },
+       {
+        "file": "221678",
+        "offset": 0.628
+       },
+       {
+        "file": "221678",
+        "offset": 0.8,
+        "gain_db": 6
+       },
+       {
+        "file": "221678",
+        "offset": 0.7,
+        "gain_db": 6
+       }
+      ],
+      "cents": -1300
+     },
+     "start": 0.058,
+     "length": 0.13,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.004,
+       1
+      ],
+      [
+       0.065,
+       0.6
+      ],
+      [
+       0.13,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1000,
+      "q": 0.7
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": "159663",
+      "offset": 0.131,
+      "cents": -700
+     },
+     "start": 0.008,
+     "length": 0.12,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.07999999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "gain_db": 11,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 2600,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "361030",
+        "offset": 0.025
+       },
+       {
+        "file": "360942",
+        "offset": 0.02
+       },
+       {
+        "file": "361030",
+        "offset": 0.03
+       },
+       {
+        "file": "360942",
+        "offset": 0.025
+       }
+      ],
+      "cents": -600
+     },
+     "start": 0.012,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.01,
+       1
+      ],
+      [
+       0.09,
+       0.5
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "gain_db": 5,
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 900,
+      "q": 0.5
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "420447",
+        "offset": 0.105
+       },
+       {
+        "file": "420448",
+        "offset": 0.135
+       },
+       {
+        "file": "420449",
+        "offset": 0.06
+       },
+       {
+        "file": "420450",
+        "offset": 0.09
+       }
+      ],
+      "cents": -1500
+     },
+     "start": 0.012,
+     "length": 0.34,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.04,
+       1
+      ],
+      [
+       0.16,
+       0.7
+      ],
+      [
+       0.34,
+       0
+      ]
+     ],
+     "gain_db": -8,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 2200,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.6,
+     "decay": 0.16,
+     "mix": 0.08
+    },
+    "eq": {
+     "high_shelf": {
+      "hz": 5000,
+      "gain_db": -4
+     }
+    }
+   },
+   "trim_db": -8,
+   "variants": 4,
+   "vary": {
+    "pitch_cents": 50,
+    "time_pct": 4,
+    "cutoff_cents": 120,
+    "gain_db": 1
+   }
   }
  ],
  "flows": [
   {
-   "name": "Four hits",
+   "name": "Wall, then Gnome",
    "sounds": [
     "claw_i_grunt",
+    "flesh_c_wet",
     "claw_i_grunt",
-    "claw_i_grunt",
-    "claw_i_grunt"
+    "flesh_c_wet"
    ],
    "gap": 0.5
   }

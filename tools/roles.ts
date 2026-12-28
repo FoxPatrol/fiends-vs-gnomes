@@ -104,7 +104,7 @@ try {
   assert.match(houndShop, /Wraps/)
   assert.doesNotMatch(houndShop, /Blade|Gloves/)
   assert.ok(await page.evaluate(() => (window as RoleWindow).audioStarts! >= 4))
-  assert.equal(sounds.size, 24)
+  assert.equal(sounds.size, 28)
   assert.ok(await page.evaluate(() => (window as RoleWindow).loopLength! > 59))
   assert.deepEqual(errors, [])
   console.log('Roles, cart and audio checks passed')
