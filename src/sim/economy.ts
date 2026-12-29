@@ -204,7 +204,7 @@ export function demolish(g: Game, obj: Entity) {
   }
   p.gold += gold
   p.crystal += crystal
-  g.event('sell', mid(obj), TEXT.combat.refund(gold, crystal), undefined, 'gnomes')
+  g.event('sell', mid(obj), TEXT.combat.refund(gold, crystal), obj.id, 'gnomes')
   if (obj.kind === 'Mint' && obj.level > 1) g.drops.push({ ...mid(obj), value: mintCache(obj.level), cache: true })
   g.remove(obj)
 }

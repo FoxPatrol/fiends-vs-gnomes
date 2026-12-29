@@ -1,14 +1,24 @@
 import { distance, hunter, mid, type BuildingHit, type Snapshot } from '../shared/model.ts'
+import { TEXT } from '../shared/text.ts'
 import { incomeTexts } from './income.ts'
 import { ctx } from './paint.ts'
-import { EVENT_COLOR, EVENT_COLORS, HIT_FLASH_COLOR } from './consts.ts'
+import { EVENT_COLOR, EVENT_COLORS, HIT_FLASH_COLOR, WORK } from './consts.ts'
 import { contactDelay } from './struck.ts'
 import type { Board } from './board.ts'
 
 // Floating damage and event numbers. They live on one Board, so a new map starts empty.
 export class Numbers {
   numbers: (BuildingHit & { born: number })[] = []
-  eventNumbers: { id: number; x: number; y: number; label: string; kind: string; born: number; payer?: number }[] = []
+  eventNumbers: {
+    id: number
+    x: number
+    y: number
+    label: string
+    kind: string
+    entityId?: number
+    born: number
+    payer?: number
+  }[] = []
   private seenEvents = new Set<number>()
   // Queues the hits and events that are new since the previous snapshot.
   impacts(previous: Snapshot | undefined, s: Snapshot) {
@@ -89,6 +99,18 @@ export class Numbers {
       ctx.fillStyle = EVENT_COLORS[n.kind] ?? EVENT_COLOR
       ctx.strokeText(n.label, pt.x, y)
       ctx.fillText(n.label, pt.x, y)
+      // Only a completed demolition has a building ID on its refund.
+      if (n.kind === 'sell' && n.entityId !== undefined) {
+        const size = WORK.signSize + WORK.signPop * Math.max(0, 1 - age * WORK.popSpeed)
+        const baseline = pt.y + WORK.signOffset - age * WORK.signRise
+        ctx.save()
+        ctx.font = '900 ' + Math.round(size) + 'px system-ui'
+        ctx.lineWidth = WORK.outline
+        ctx.strokeStyle = '#512d11'
+        ctx.strokeText(TEXT.board.saleSymbol, pt.x, baseline)
+        ctx.fillText(TEXT.board.saleSymbol, pt.x, baseline)
+        ctx.restore()
+      }
     }
     ctx.restore()
   }

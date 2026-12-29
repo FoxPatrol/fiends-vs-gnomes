@@ -25,7 +25,7 @@ const geometries = {
   gem: new T.OctahedronGeometry(0.55),
 }
 type Shape = keyof typeof geometries
-export type Part = [Shape, number, number, number, number, number, number, string, number?]
+export type Part = [Shape, number, number, number, number, number, number, string, number?, number?]
 const material = new T.MeshLambertMaterial({ flatShading: true })
 const matrix = new T.Object3D()
 // Instanced meshes, one per shape, so many units draw in few calls.
@@ -34,7 +34,7 @@ export class Batch {
   meshes = new Map<Shape, T.InstancedMesh>()
   counts = new Map<Shape, number>()
   add(parts: Part[]) {
-    for (const [shape, x, y, z, w, h, d, col, turn = 0] of parts) {
+    for (const [shape, x, y, z, w, h, d, col, turn = 0, tilt = 0] of parts) {
       let mesh = this.meshes.get(shape)
       const n = this.counts.get(shape) || 0
       if (!mesh || n >= mesh.instanceMatrix.count) {
@@ -52,7 +52,7 @@ export class Batch {
         this.group.add(mesh)
       }
       matrix.position.set(x, z, y)
-      matrix.rotation.set(0, turn, 0)
+      matrix.rotation.set(0, turn, tilt)
       matrix.scale.set(w, h, d)
       matrix.updateMatrix()
       mesh.setMatrixAt(n, matrix.matrix)

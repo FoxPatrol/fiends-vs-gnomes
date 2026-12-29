@@ -589,11 +589,11 @@ export function view(): View | undefined {
 export function dockCells(): DockCells {
   const { s, board, panel } = ui
   const cells: DockCells = {}
-  if (s.hunter && !dead()) cells.B = { act: 'shop', icon: 'glyph:Shop', name: TEXT.tray.shop, hot: panel === 'shop' }
+  if (s.hunter && !dead()) cells.B = { act: 'shop', icon: 'spell:Buy', name: TEXT.tray.shop, hot: panel === 'shop' }
   else if (s.role === 'Gnome' && !dead())
     cells.B = s.riding
-      ? { icon: 'glyph:Build', name: TEXT.tray.build, hint: TEXT.game.leaveCart, state: 'off' }
-      : { act: 'build', icon: 'glyph:Build', name: TEXT.tray.build, hot: panel === 'build' }
+      ? { icon: 'spell:Build', name: TEXT.tray.build, hint: TEXT.game.leaveCart, state: 'off' }
+      : { act: 'build', icon: 'spell:Build', name: TEXT.tray.build, hot: panel === 'build' }
   if (dead()) return cells
   const boots = s.items.find((i) => i.name === 'Boots')?.level ?? 0
   SPELL_KEYS.forEach((letter, i) => {

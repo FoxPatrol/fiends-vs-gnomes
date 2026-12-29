@@ -20,11 +20,6 @@ export const GLYPHS: Record<string, [string, string]> = {
       F('#a8701f', 'M8 12.5h2v6H8z') +
       L('#ff9f8a', 'M14 8l6-6M20 7V2h-5'),
   ],
-  Build: [
-    '#8a5a1e',
-    F('#fff0c8', 'M9.8 10.2l3 3-8 8.3-3.3-3.3z') + F('#fff0c8', 'M8 5.5L13 2l9 9-3.2 3.5-2.8-2.6-2.5 2.4-4-4 2.3-2.3z'),
-  ],
-  Shop: ['#8a5a1e', F('#fff0c8', 'M4 9h16l1 12H3z') + L('#fff0c8', 'M8 9V7a4 4 0 018 0v2')],
   Stop: ['#5a2a2a', F('#ff9f8a', 'M8 3h8l5 5v8l-5 5H8l-5-5V8z')],
   Board: ['#1f4a6b', L('#9fe3ff', 'M12 3v10M7.5 9l4.5 4.5L16.5 9M4 16v4h16v-4')],
   Load: [

@@ -128,7 +128,7 @@ Commands sent by the UI, grouped by purpose. The server accepts game actions onl
 
 ### Dock and tray
 
-The bottom bar is one centred column with a fixed width. The **dock** is always there: health, `B` (Build or Shop) and the spells on `Z X C V`. The **tray** opens above it with whatever is open: the build menu, the shop, the thing you selected, a crystal seam, or the choice of a side after death.
+The bottom bar is one centred column with a fixed width. The **dock** is always there: health, `B` (Build or Shop) and the spells on `Z X C V`. The B button uses the spell frame with `spell:Build` for Gnomes and `spell:Buy` for hunters. The **tray** opens above it with whatever is open: the build menu, the shop, the thing you selected, a crystal seam, or the choice of a side after death.
 
 - `views.ts::view` picks what the tray shows and returns it as plain data: a title, a cell per key, and the left part (portrait, bag or group). `undefined` means closed. `tray.ts::tray` only draws that data. A key always sits in the same place, and an unused key leaves an empty slot.
 - Names, costs in words and requirements show only on hover, in `.tip`. Each button also has an `aria-label` with its name and key.

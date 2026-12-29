@@ -1,5 +1,5 @@
 import { atWell, mid, hunter, type Snapshot } from '../shared/model.ts'
-import { builder, durations, isBuilding, tiersOf } from '../shared/balance.ts'
+import { builder, demolishSeconds, durations, isBuilding, tiersOf } from '../shared/balance.ts'
 import { DEN_ART, BOLA, SPELL_COLOR, FIEND_BAR_LIFT, FIEND_MODEL_BAR_LIFT, GNOME_COLORS } from './consts.ts'
 import { nameOf, TEXT } from '../shared/text.ts'
 import { clamp, blue, ctx, gold, green, red, type Paint } from './paint.ts'
@@ -93,8 +93,10 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       ['haste', a.haste ?? 0, '#83ffd2', (a.haste ?? 0) - durations.Haste],
     ]
     if (a.cast && a.cast.end > s.t) bars.push(['cast', a.cast.end, SPELL_COLOR[a.cast.key], a.cast.start])
-    if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (tiersOf(a.kind)?.[a.level]?.seconds ?? 6)])
-    if (a.ready > s.t)
+    if (a.demolishAt) bars.push([TEXT.board.demolition, a.demolishAt, '#ff926b', a.demolishAt - demolishSeconds])
+    else if (a.finish > s.t)
+      bars.push(['build', a.finish, '#ffc477', a.finish - (tiersOf(a.kind)?.[a.level]?.seconds ?? 6)])
+    if (!a.demolishAt && a.ready > s.t)
       bars.push([
         'ready',
         a.ready,

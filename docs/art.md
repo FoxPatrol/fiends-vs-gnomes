@@ -36,6 +36,7 @@ Run `tools/build_den.py` in Blender to rebuild the Imp Bazaar, Heartwell, Claw R
 ### Clockwork spells
 
 The spell buttons in `src/client/icons/spell-*.png` are 256 x 256 pictures painted to the edges, with no frame: the client's CSS draws the edge and corners. The background color tells what the spell does, as set in brief A1 of [the Moonlit plan](../art/moonlit-plan.md). Shared spells use the same picture for every caster. Use lowercase names and replace spaces with hyphens. The Pack Speed, Spell Immunity and Spirit aura pictures use the shorter names `pack`, `immunity` and `aura`.
+The Build hammer and Shop purse use the same format. Copy `build.png` and `buy.png` from `art/icons/drafts/` to `src/client/icons/spell-build.png` and `src/client/icons/spell-buy.png`.
 
 The stealth smoke builder exports a single vertex-painted mesh named `Billow` in `stealth-smoke.glb`. The client reuses it for each puff and adds small octahedral dust particles in `stealth.ts`.
 

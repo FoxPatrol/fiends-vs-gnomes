@@ -5,6 +5,7 @@ covers:
   - src/client/board.ts
   - src/client/paint.ts
   - src/client/shapes.ts
+  - src/client/buildingFx.ts
   - src/client/scenery.ts
   - src/client/pit.ts
   - src/client/unitLight.ts
@@ -118,24 +119,29 @@ Gaps against AGENTS.md feedback rules:
 | Stun | `Entity.stun` | Rotation wobble, and the Team tint flashes (Models only) |
 | Stealth | `hidden` or `stealthUntil` after `s.t` | Allies and detected enemies fade near 0.34 opacity |
 | Construction | `ready` after `s.t` | Upper, Granary_Upper, WallBody and Frame parts squash to 0.38 height |
-| Upgrade | `finish` after `s.t`; a level change | Scale pulse, for 0.42 s after a level change |
+| Upgrade | `finish` after `s.t`; a level change | A scaffold rises with sparks, then retracts. The new level pulses for 0.42 s. |
+| Sale | `demolishAt` | The building tilts and sinks in stages through dust and rubble. Sale replaces any construction or upgrade bar. |
 | Cart jump | `jumpAt` | Jump clip and a parabolic arc peaking at 2.5 world units |
 | Shaft hoist | `ready` and `s.t` | `hoist` moves the bucket, rope and spool |
+
+`buildingFx.ts` draws only for visible buildings. The scaffold and debris share the primitive batch so they stay out of picking. `Models.update` restores the building pose each frame before the collapse is applied. Without WebGL, the marker gets a rising frame or shrinks into rubble.
 
 Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed`, so a paused game stops animating.
 
 ### Overhead bars, labels and floating text
 
 - Each unit has a health bar and a label. A building at full health shows no health bar, so the bar appears only once it takes damage. Labels show countdowns, `Stunned`, `Hexed`, `Haste`, `Warded`, `Surge`, stealth names, `Removing` and `Upgrading`. The Gnome's cap and Spirit's hat use the seat color from `GNOME_COLORS` on their `Team` material. The living Gnome's label also uses that color. The health bar keeps its own color.
-- Timed effects get a bar for each key in the `bars` list: stun, hidden, ward, surge, hex, haste, cast, build and ready. A bar shrinks from its start time to its end time and shows the seconds left. The start is `stealthStart` when the sim sets it. Otherwise it is a fixed guess (for example `stun - 4`), see Gotchas.
+- Timed effects get a bar for each key in the `bars` list: stun, hidden, ward, surge, hex, haste, cast, build, selling and ready. A bar shrinks from its start time to its end time and shows the seconds left. The start is `stealthStart` when the sim sets it. Otherwise it is a fixed guess (for example `stun - 4`), see Gotchas.
 - A Mint with `incomePenalty` shows a `-N% income` line under its bar.
 - `Numbers.draw` draws building damage from `Snapshot.hits`, stacked upward. It also draws `Snapshot.events` with kinds `damage`, `heal`, `buy`, `sell`, `bounty` and `gold`. `EVENT_COLORS` in `consts.ts` colors them: gold is yellow, and damage is the default red. A hunter's hits show no gold text, because the damage number is the gold earned. Both last 1.8 s. Their age uses the wall clock (`performance.now()`), so they keep moving while the game is paused.
+- A `sell` event with an `entityId` makes a gold dollar sign rise below the refund. Only the Gnome side receives it. A disappearing building alone could mean lost sight or destruction.
 - Income text (`+4g`, or `+0.25c` over a digging Mole) comes from `incomeTexts`, not from an event. Each full second the simulation pays, it reads every unit's `incomeRate` from the snapshot, which is the paid amount, so it costs no network. Only the Gnomes' side sees it, because a hunter's snapshot holds old rates of remembered buildings. Moles that share a tile get one text with their sum. It does not stack, or the older number would jump every second.
 
 ### Spells, projectiles and previews
 
 - `Recall.draw` in `src/client/recall.ts` layers three digging strokes over the idle rig. `DIG` in `consts.ts` sets contact times, separate Fiend and Hound poses, the dive, displaced soil and dust. The hole follows terrain height. The terrain hides the model as it dives. `Board` restores the pose after rendering so equipment, facing and the next animation stay aligned. The saved rotations must be Euler angles: a body facing up the screen comes back from a quaternion as `x = z = PI`, and the next frame's `rotation.z = 0` would leave it upside down under the ground. `Snare` restores the same way.
-- Only a successful `arrival` starts the emergence at the Pit. An interrupted Recall restores the hunter and collapses the hole. The client eases between snapshots by at most one tick and freezes when paused.
+- At match time `start`, `Recall.draw` uses `DIG.entrance` for the Fiend's first two claw strokes. The hole stays where the visible Fiend first appeared. Moving away speeds up the rise without delaying orders. Only `Snapshot.units` can start the effect, and seeing him later never restarts the clock.
+- For Recall, only a successful `arrival` starts the emergence at the Pit. An interrupted Recall restores the hunter and collapses the hole. The client eases between snapshots by at most one tick and freezes when paused.
 
 - `Board.draw` draws the viewer's route as a dashed line from the hero through `Snapshot.goal` and each stop in `Snapshot.queue`, with a gold cross on every stop. A selected building with a waypoint gets the same line, ending in a flag.
 - For a visible Tower, `TowerSpells.draw` plays Gale Blade (levels 1-6), Fork Bolt (7-12) or Ice Lance (13). It poses the cast on the recoiling SpinSocket, aims the flight at the shot endpoint and fades the burst during the shot's final 0.15 s. It uses snapshot time plus up to one tick of interpolation. Fork Bolt advances one short link at a time. Each bend depends on the tower, shot time and link index. Links fade over 0.13 s behind the tip. The other projectiles travel along the path. Only shots drawn in 3D skip the overlay.
@@ -194,7 +200,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 | A new timed effect | `Entity` timer field | `bars` list and label in `drawUnits` (`status.ts`); tint slot in `Models.paint` |
 | A new spell cue | `Entity.cast` or `Snapshot.shots` (`spell`, `speed`) | `channel` and `active` in `spellFx.ts`, `SPELL_COLOR`, and `drawShots` (`shots.ts`) |
 | Combat or trade text | `Snapshot.hits` or `Snapshot.events` (`kind`) | `Numbers` (`numbers.ts`) |
-| Build or upgrade progress | `Entity.ready` or `Entity.finish` | `Models.update` squash or pulse, and the `build` and `ready` bars |
+| Building progress | `Entity.ready`, `Entity.finish` or `Entity.demolishAt` | `Models.update`, `buildingFx` and the bars in `drawUnits` |
 | A new placement rule | Same as the simulation's rule | `fitsBuilding` and `buildGrid` in `terrain.ts`, and the reach in `drawAim` (`aim.ts`) |
 | New fog behaviour | `Snapshot.sight` | `Fog.draw` (`fog.ts`) |
 
@@ -224,6 +230,7 @@ Animation timing uses `s.t`, the simulation clock. Mixers advance by `dt * speed
 | `src/client/numbers.ts::Numbers` | Floating damage, healing and trade text |
 | `src/client/minimap.ts::drawMinimap` | The minimap |
 | `src/client/paint.ts::Paint` | Shared overlay strokes: ring and area (no WebGL), cross, text, outline, box. Also the colors and the camera tilt |
+| `src/client/buildingFx.ts` | Scaffolding, collapse and their flat markers |
 | `src/client/shapes.ts::Batch`, `parts` | Primitive fallback shapes, instanced by shape |
 | `src/client/models.ts::Models` | GLB loading, per-unit clones, animation, paint, fade, scenery |
 | `src/client/fiend.ts::Fiend` | Single Fiend model with its own clips and stealth fade |

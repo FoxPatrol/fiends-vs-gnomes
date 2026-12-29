@@ -33,6 +33,7 @@ import { PitGlow } from './pit.ts'
 import { UnitLight } from './unitLight.ts'
 import { Fog } from './fog.ts'
 import { Numbers } from './numbers.ts'
+import { buildingFx, flatWork } from './buildingFx.ts'
 import { HitFx } from './hitFx.ts'
 import { Circles } from './circles.ts'
 import { drawAim, drawCircles } from './aim.ts'
@@ -380,6 +381,7 @@ export class Board {
     for (const a of units) {
       const masked = s.silhouettes?.some((v) => v.id === a.id)
       const pos = this.positions.get(a.id)!
+      const working = !a.ghost && (a.demolishAt || a.finish > s.t) && isBuilding(a.kind)
       if (this.renderer) {
         if (a.kind === 'Fiend' && (a.hex ?? 0) > s.t) {
           if (!this.ram) {
@@ -407,18 +409,21 @@ export class Board {
         const shake = isBuilding(a.kind) ? this.hitFx?.shake(a.id, this.last) : undefined
         const drawn = shake ? { x: pos.x + shake.x, y: pos.y + shake.y } : pos
         if (this.models.update(a, s, drawn, base, delta, this.w, jumping)) {
+          if (working) buildingFx(a, pos, base, s.t, this.models, this.actors)
           modelled.add(a.id)
           continue
         }
         if (masked) continue
         const model = parts(a, pos, s.t, s.me)
+        if (working) buildingFx(a, pos, base, s.t, this.models, this.actors, model)
         if (height) for (const part of model) part[3] += height
         this.actors.add(model)
       } else {
         const p = this.screen(pos)
         ctx.globalAlpha = masked ? STEALTH.fallbackAlpha : a.hidden > s.t || (a.stealthUntil ?? 0) > s.t ? 0.38 : 1
         ctx.fillStyle = masked ? 'black' : a.ghost ? rock : color[a.kind] || (hunter(a) ? red : green)
-        ctx.fillRect(p.x - z * a.size * 0.44, p.y - z * a.size * 0.4, z * a.size * 0.88, z * a.size * 0.8)
+        if (working) flatWork(a, p, z, s.t)
+        else ctx.fillRect(p.x - z * a.size * 0.44, p.y - z * a.size * 0.4, z * a.size * 0.88, z * a.size * 0.8)
         ctx.globalAlpha = 1
       }
     }

@@ -170,7 +170,6 @@ export class Models {
     root.visible = true
     const [wide, tall] = a.kind === 'Shaft' ? shaftSize[a.size] : [1, 1]
     root.scale.set(wide, tall, wide)
-    if (a.finish > s.t) root.scale.y *= 1 + Math.sin(s.t * 19) * 0.025
     this.paint(actor, a, s)
     if (a.kind === 'Hound') equip(root, a.items ?? [])
     const stealth = a.hidden > s.t || (a.stealthUntil ?? 0) > s.t

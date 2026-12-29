@@ -1,6 +1,6 @@
-import { hz } from '../shared/balance.ts'
+import { hz, start } from '../shared/balance.ts'
 import * as T from 'three'
-import { hunter, type Entity, type Point, type Snapshot } from '../shared/model.ts'
+import { distance, hunter, type Entity, type Point, type Snapshot } from '../shared/model.ts'
 import type { Board } from './board.ts'
 import { DIG } from './consts.ts'
 import { ctx, tilt } from './paint.ts'
@@ -14,7 +14,15 @@ function grain(i: number) {
 }
 
 type Profile = typeof DIG.fiend
-type Opening = { point: Point; yaw: number; profile: Profile; time: number; arrival: boolean; closed?: number }
+type Opening = {
+  point: Point
+  yaw: number
+  profile: Profile
+  time: number
+  arrival: boolean
+  entrance?: boolean
+  closed?: number
+}
 type Joint = { object: T.Object3D; rotation: T.Euler; position: T.Vector3 }
 
 // A layer over the idle pose. Restore every changed joint after the render,
@@ -34,15 +42,16 @@ class DigPose {
   }
   apply(root: T.Object3D, hole: Opening) {
     const { profile: d, time: t, arrival } = hole
+    const { surface, settle, contacts } = hole.entrance ? DIG.entrance : DIG
     const dive = arrival ? 0 : smooth(t, DIG.plunge, DIG.gone)
-    const emerge = arrival ? smooth(t, 0, DIG.surface) : 1
-    const fold = arrival ? 1 - smooth(t, 0, DIG.settle) : smooth(t, 0, DIG.brace)
+    const emerge = arrival ? smooth(t, 0, surface) : 1
+    const fold = arrival ? 1 - smooth(t, 0, settle) : smooth(t, 0, DIG.brace)
     const depth = arrival ? (1 - emerge) ** 2 : dive ** 2
-    const hop = arrival ? Math.sin(Math.PI * smooth(t, DIG.surface / 2, DIG.settle)) * DIG.rise : 0
+    const hop = arrival ? Math.sin(Math.PI * smooth(t, surface / 2, settle)) * DIG.rise : 0
     const pull = [0, 0],
       lift = [0, 0]
-    if (!arrival)
-      for (const [i, contact] of DIG.contacts.entries()) {
+    if (!arrival || hole.entrance)
+      for (const [i, contact] of contacts.entries()) {
         const age = t - contact,
           hand = i % 2
         lift[hand] += smooth(age, -DIG.reach, -DIG.reach / 2) * (1 - smooth(age, -DIG.reach / 2, 0))
@@ -133,7 +142,9 @@ function openingSize(h: Opening) {
   const dug = arrival
     ? 1
     : DIG.contacts.reduce((r, at) => r + smooth(t, at - DIG.lift, at + DIG.pull), 0) / DIG.contacts.length
-  const close = closed !== undefined ? smooth(closed, 0, DIG.collapse) : arrival ? smooth(t, DIG.surface, DIG.close) : 0
+  const timing = h.entrance ? DIG.entrance : DIG
+  const close =
+    closed !== undefined ? smooth(closed, 0, DIG.collapse) : arrival ? smooth(t, timing.surface, timing.close) : 0
   return h.profile.radius * Math.sqrt(dug) * (1 - close)
 }
 function offset(p: Point, yaw: number, side: number, forward: number) {
@@ -186,6 +197,8 @@ export class Recall {
     const p = h.point
     if (!board.renderer) {
       const q = board.screen(p)
+      ctx.save()
+      if (h.entrance) ctx.globalAlpha = 1 - smooth(h.time, 0, DIG.entrance.surface)
       ctx.fillStyle = '#160f16'
       ctx.strokeStyle = '#99542f'
       ctx.lineWidth = r * board.zoom * DIG.rim
@@ -193,6 +206,7 @@ export class Recall {
       ctx.ellipse(q.x, q.y, r * board.zoom, r * board.zoom * tilt, 0, 0, circle)
       ctx.fill()
       ctx.stroke()
+      ctx.restore()
       return
     }
     let shaft = this.shafts[this.count++]
@@ -229,11 +243,12 @@ export class Recall {
     // Clods shoot out on alternating sides and land under gravity. At the Pit
     // the same material is pushed radially outward by the surfacing hunter.
     if (h.closed !== undefined) return
-    const hits = h.arrival ? [0] : DIG.contacts
-    for (const [stroke, contact] of (h.arrival ? [0] : [...DIG.contacts, DIG.plunge + DIG.pull]).entries()) {
+    const burst = h.arrival && !h.entrance
+    const hits = burst ? [0] : (h.entrance ? DIG.entrance : DIG).contacts
+    for (const [stroke, contact] of (h.arrival ? hits : [...hits, DIG.plunge + DIG.pull]).entries()) {
       const life = (h.time - contact) / DIG.dustLife
       if (life <= 0 || life >= 1) continue
-      const radial = h.arrival || stroke === DIG.contacts.length
+      const radial = burst || stroke === DIG.contacts.length
       for (let i = 0; i < DIG.dust; i++) {
         const angle = radial
           ? (circle * i) / DIG.dust
@@ -255,7 +270,7 @@ export class Recall {
         const seed = i + stroke * DIG.clods
         const u = age / (DIG.flight * (DIG.release + grain(seed) * (1 - DIG.release)))
         if (u >= 1) continue
-        const angle = h.arrival
+        const angle = burst
           ? (circle * i) / DIG.clods
           : h.yaw + (stroke % 2 ? -1 : 1) * (1 + DIG.toss + grain(seed + 1) * DIG.divePitch)
         const dist = h.profile.radius * (DIG.shard + u * (DIG.spread + grain(seed + 2)))
@@ -282,8 +297,10 @@ export class Recall {
       if (!hunter(a) || a.ghost) continue
       const d = a.kind === 'Fiend' ? DIG.fiend : DIG.hound
       const cast = a.cast?.key === 'Recall' ? a.cast : undefined
-      const landed = a.arrival?.key === 'Recall' ? now - a.arrival.t : Infinity
-      if (!cast && landed >= DIG.close && !this.holes.has(a.id)) continue
+      const entrance = a.kind === 'Fiend' && now >= start && now < start + DIG.entrance.close
+      const timing = entrance ? DIG.entrance : DIG
+      const landed = entrance ? now - start : a.arrival?.key === 'Recall' ? now - a.arrival.t : Infinity
+      if (!cast && landed >= timing.close && !this.holes.has(a.id)) continue
       const root = model(a)
       const pos = board.positions.get(a.id)!
       const yaw = root?.rotation.y ?? Math.atan2(a.facing?.x ?? 0, a.facing?.y ?? 1)
@@ -292,9 +309,10 @@ export class Recall {
       if (cast) {
         const time = Math.min(1, (now - cast.start) / (cast.end - cast.start))
         h = { point: offset(pos, yaw, 0, d.offset), time, profile: d, yaw, arrival: false }
-      } else if (landed < DIG.close) {
+      } else if (landed < timing.close) {
         if (h && !h.arrival) this.closing.push({ ...h, closed: 0 })
-        if (!h?.arrival || landed < h.time) h = { point: { ...pos }, time: landed, profile: d, yaw, arrival: true }
+        if (!h?.arrival || landed < h.time)
+          h = { point: { ...pos }, time: landed, profile: d, yaw, arrival: true, entrance }
         h.time = landed
       } else if (h && !h.arrival) {
         h.closed = (h.closed ?? 0) + elapsed
@@ -305,7 +323,13 @@ export class Recall {
         continue
       }
       this.holes.set(a.id, h)
-      if (root && h.closed === undefined && (!h.arrival || h.time < DIG.settle)) this.pose.apply(root, h)
+      // Walking away leaves the dirt behind. Finish the rise sooner so the feet clear the rim.
+      if (root && h.closed === undefined && (!h.arrival || h.time < timing.settle)) {
+        if (h.entrance) {
+          const walked = smooth(distance(pos, h.point), 0, d.radius)
+          this.pose.apply(root, { ...h, time: T.MathUtils.lerp(h.time, timing.settle, walked) })
+        } else this.pose.apply(root, h)
+      }
       this.drawHole(board, h)
     }
     this.closing = this.closing.filter((h) => {

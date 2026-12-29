@@ -89,6 +89,7 @@ test('Costs, prerequisites, delayed upgrades, income, refunds and Mint cache', (
   assert.equal(g.byId(a.id), undefined)
   assert.equal(p.gold, gold + 50)
   assert.deepEqual(refunds(p.id), ['+50g'])
+  assert.equal(g.view(p.id).events.find((e) => e.kind === 'sell')?.entityId, a.id)
   assert.deepEqual(refunds(r.id), [])
   assert.ok(g.drops.some((d) => d.cache && d.value === 25))
 })
@@ -280,6 +281,7 @@ test('Demolition stays solid for two seconds and cannot refund a building lost i
   run(1.5)
   assert.equal(g.grid.fits(wall.x, wall.y, 1), true)
   assert.equal(p.gold, gold)
+  assert.ok(!g.view(p.id).events.some((e) => e.kind === 'sell'))
 })
 
 test('Pit purchases use six slots and fully refund, crystal is one-way', () => {

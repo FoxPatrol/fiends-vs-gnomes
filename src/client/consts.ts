@@ -182,6 +182,8 @@ export const SPELL_COLOR = {
 
 // Recall choreography in normalized cast time, followed by game seconds at the Pit.
 export const DIG = {
+  // The Fiend hauls himself out with two strokes on first release.
+  entrance: { contacts: [0.36, 0.59], surface: 0.62, settle: 0.82, close: 1.05 },
   contacts: [0.19, 0.39, 0.59],
   reach: 0.16,
   pull: 0.14,
@@ -712,4 +714,45 @@ export const FINALE = {
   shadowDepth: 0.63,
   segments: 48,
   half: 0.5,
+}
+
+// Building work, in tiles and fractions of the action duration.
+export const WORK = {
+  markerWidth: 0.88,
+  markerHeight: 0.8,
+  half: 0.5,
+  circle: Math.PI * 2,
+  radius: 0.46,
+  beam: 0.1,
+  overhang: 0.22,
+  rail: 0.24,
+  plank: '#efa852',
+  post: '#a65b30',
+  minHeight: 1.15,
+  startHeight: 0.44,
+  retract: 0.12,
+  deckDepth: 0.26,
+  sparkCount: 6,
+  strikes: 3,
+  spread: 0.56,
+  arc: 0.46,
+  sparkSize: 0.13,
+  stages: 3,
+  crush: 0.48,
+  shake: 0.04,
+  frequency: 39,
+  lean: 0.09,
+  chips: 15,
+  chipSize: 0.24,
+  dustSize: 0.65,
+  reach: 0.36,
+  lift: 0.78,
+  rubble: ['#aa7854', '#e0ba8a', '#726359'],
+  dust: '#baab98',
+  signSize: 32,
+  signPop: 15,
+  popSpeed: 6,
+  signRise: 30,
+  signOffset: 9,
+  outline: 5,
 }

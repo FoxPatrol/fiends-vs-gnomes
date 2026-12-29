@@ -285,6 +285,8 @@ export const TEXT = {
     waitHost: 'Waiting for the host',
   },
   board: {
+    demolition: 'selling',
+    saleSymbol: '$',
     pit: 'THE PIT',
     gnome: (owner: number) => 'Gnome ' + owner,
   },
