@@ -1,5 +1,5 @@
 import type { Kind, Role } from './model.ts'
-import { nameOf } from './text.ts'
+import { nameOf, TEXT } from './text.ts'
 export const maps = ['Cinder Hollow', 'Blackbriar Basin', 'Drowned Reach']
 // Fewest and most players each map suits, as in maps.md. A hint for the menu: any number may play any map.
 export const mapPlayers = [
@@ -128,7 +128,7 @@ export const buildings: Record<BuildingKind, Tier[]> = {
         seconds: 4,
         dmg,
         range: [6, 6, 6, 6, 6, 7, 7, 7, 7, 8, 9, 10, 11][i],
-        need: i >= 9 ? ['Library', 1] : i >= 2 ? ['Market', i >= 6 ? 3 : i >= 4 ? 2 : 1] : undefined,
+        need: i >= 9 ? ['Library', 1] : undefined,
       },
     ),
   ),
@@ -146,7 +146,7 @@ export const descriptions: Record<BuildingKind, string> = {
   Mint: 'Produces gold. Build one first.',
   Wall: 'Seal the middle of a four-tile entrance.',
   Tower: 'Fires automatically. Place behind a wall.',
-  Market: 'Trade crystal and unlock higher tiers.',
+  Market: TEXT.game.marketHint,
   Burrow: `Train ${nameOf('Mole')}s to mine crystal and ${nameOf('Builder')}s to dig shafts.`,
   Library: `Unlock advanced towers and ${nameOf('Lantern')}s.`,
   Lantern: 'Reveal invisible enemies within 10 tiles. Sight 20.',

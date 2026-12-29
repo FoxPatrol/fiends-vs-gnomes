@@ -250,7 +250,7 @@ export function think(g: Game, p: Player) {
   if (hard && towers.length < 2) return build('Tower', site.towers[1])
   if (up(towers[0], 4) || up(mint, 4) || up(wall, 6) || up(mint, 5)) return
   if (towers.length < 2) return build('Tower', site.towers[1])
-  if (up(towers[1], 4) || up(market, 2) || up(towers[0], 6) || up(towers[1], 6) || up(wall, 9) || up(market, 3)) return
+  if (up(towers[1], 4) || up(market, 2) || up(towers[0], 6) || up(towers[1], 6) || up(wall, 9)) return
   if (p.crystal < (mint!.level < 7 ? 64 : 256) && p.gold >= g.price)
     g.command(p, { action: 'trade', key: 'buy', id: market.id })
   if (up(mint, 7) || up(towers[0], 9) || up(towers[1], 9) || up(wall, 12)) return

@@ -105,7 +105,7 @@ Gnomes may give each other gold or crystal from 10 seconds into the match. Holdi
 | **Mint** | 4x4 | 1 | Gold income, 10 levels. |
 | **Wall** | 2x2 | none | 18 tiers. From tier 6 it also reduces damage taken. |
 | **Tower** | 2x2 | none | Shoots the Fiend and Hounds. 13 tiers. Very low health at every tier. |
-| **Market** | 4x4 | | 3 tiers. Unlocks towers and Mint levels, trades gold and crystal. |
+| **Market** | 4x4 | | 3 tiers. Unlocks Mint levels, trades gold and crystal. |
 | **Library** | 4x4 | | Unlocks the last towers and the Watch Lantern. |
 | **Mole Burrow** | 4x4 | 1 | Trains Moles, shaft builders and carts. |
 | **Deep Shaft** | 1x1 to 4x4 | by space | Automated gold income, 8 levels, bought with crystal. |
@@ -114,7 +114,7 @@ Gnomes may give each other gold or crystal from 10 seconds into the match. Holdi
 | **Watch Lantern** | 2x2 | | Reveals a stealthed Fiend. Sees far. |
 
 - **Defence gates income:** higher Mint levels need a wall of a certain tier or a certain market.
-- **Markets gate firepower:** tower tiers 3+ need a Market, 5+ the second tier, 7+ the third, 10+ the Library.
+- **The Library gates top firepower:** tower tiers 10+ need it. Lower tiers cost only gold and crystal.
 - Upgrades happen in place and take a few seconds.
 - **Income floats up** every second from each building that makes gold and each Mole that digs crystal. Only the Gnomes' side sees it.
 - **Gold gained floats up in yellow** from whatever gave it: gold on the ground, a cache, a sold item or a friend's gift. Only the player who gets it sees it. Damage floats up in red. A hunter's hits on buildings show only the damage.
