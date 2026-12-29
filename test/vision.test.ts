@@ -1,12 +1,37 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildings, drops, durations, gear, scans, spells, start } from '../src/shared/balance.ts'
+import { builder, buildings, drops, durations, gear, scans, spells, start } from '../src/shared/balance.ts'
 import { distance, mid, type Command } from '../src/shared/model.ts'
 import { arena, match } from './setup.ts'
 import { visible } from '../src/sim/view.ts'
 import { hurt } from '../src/sim/combat.ts'
 
 const HIDDEN_SECONDS = 10
+
+test('Only witnesses still in sight see a dig, with no Shaft coordinates', () => {
+  for (const witnessed of [true, false]) {
+    const { g, p, build, run } = arena()
+    p.gold = buildings.Burrow[0].g
+    p.crystal = builder.c + buildings.Shaft[0].c
+    const burrow = build('Burrow', p.plot.home)
+    run(buildings.Burrow[0].seconds)
+    g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
+    run(builder.seconds)
+    const armadillo = g.own(p, 'Builder')[0]
+    const far = { ...g.pit() }
+    const near = { x: armadillo.x, y: armadillo.y }
+    Object.assign(g.fiend.unit, witnessed ? near : far)
+    const cue = { id: armadillo.id, t: g.t }
+    g.command(p, { action: 'build', key: 'Shaft', tier: 1, id: armadillo.id, ...p.plot.towers[0] })
+    assert.deepEqual(g.view(p.id).digs, [cue])
+    Object.assign(g.fiend.unit, near)
+    assert.deepEqual(g.view(g.fiend.id).digs, witnessed ? [cue] : [])
+    Object.assign(g.fiend.unit, far)
+    assert.deepEqual(g.view(g.fiend.id).digs, [])
+    run(builder.seconds)
+    assert.deepEqual(g.view(p.id).digs, [])
+  }
+})
 
 test('Fog hides an unseen base, remembers only its last sighting and forgets on a revisit', () => {
   const { g, p, r, site, run, build } = match(1, true)

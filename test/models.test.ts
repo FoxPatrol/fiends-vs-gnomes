@@ -118,6 +118,69 @@ test('every unit and building model draws, animates and is removed again', async
   models.dispose()
 })
 
+function teamColors(scene: T.Scene) {
+  const colors: string[] = []
+  scene.traverse((node) => {
+    if (node instanceof T.Mesh && node.material.name === 'Team') colors.push('#' + node.material.color.getHexString())
+  })
+  return colors
+}
+
+test('Armadillo wears its seat color and plants its feet again after walking', async () => {
+  const scene = new T.Scene()
+  const models = new Models(scene)
+  const game = newGame()
+  const s = game.view()
+  const unit = { ...unitAt(s, 'Builder', 1), owner: 2 }
+  await ensure(models, unit)
+  draw(models, unit, snap(s, 1), game.w)
+  assert.deepEqual(teamColors(scene), [GNOME_COLORS[unit.owner - 1]])
+  const foot = scene.getObjectByName('ForeL')!
+  const rest = foot.position.clone()
+  unit.x++
+  draw(models, unit, snap(s, 1 + FRAME), game.w)
+  assert.ok(foot.position.distanceTo(rest) > WEAR_TOLERANCE)
+  draw(models, unit, snap(s, 1 + SETTLED), game.w)
+  assert.ok(foot.position.distanceTo(rest) < WEAR_TOLERANCE)
+  models.dispose()
+})
+
+test('Only a confirmed dig keeps the unselectable Armadillo until it sinks', async () => {
+  const scene = new T.Scene()
+  const models = new Models(scene)
+  const game = newGame()
+  const s = game.view()
+  const unit = { ...unitAt(s, 'Builder', 1), owner: 1 }
+  await ensure(models, unit)
+  const duration = models.assets.get('armadillo')!.animations.find((clip) => clip.name === 'Dig')!.duration
+  const digs = [{ id: unit.id, t: s.t }]
+  const finish = (age: number, cues = digs) => models.finish({ ...s, t: s.t + age, digs: cues }, new Set(), () => 0)
+  draw(models, unit, s, game.w)
+  finish(0, [])
+  assert.equal(scene.children.length, 0)
+  finish(0)
+  assert.equal(scene.children.length, 0)
+  draw(models, unit, s, game.w)
+  const root = models.actorRoot(unit.id)!
+  const top = () => {
+    root.updateMatrixWorld(true)
+    return new T.Box3().setFromObject(root, true).max.y
+  }
+  const standing = top()
+  finish(duration / 2)
+  assert.equal(models.actorRoot(unit.id), undefined)
+  assert.equal(root.parent, scene)
+  const halfway = top()
+  assert.ok(halfway < standing)
+  finish(duration / 2)
+  assert.equal(top(), halfway)
+  finish(duration - FRAME / 2)
+  assert.ok(top() < 0)
+  finish(duration)
+  assert.equal(root.parent, null)
+  models.dispose()
+})
+
 test('Lantern Keeper wears the seat color, glides, raises the lantern and returns to idle', async () => {
   const scene = new T.Scene(),
     models = new Models(scene)
@@ -126,11 +189,7 @@ test('Lantern Keeper wears the seat color, glides, raises the lantern and return
   const spirit = { ...unitAt(s, 'Spirit', 1), owner: 2 }
   await ensure(models, spirit)
   draw(models, spirit, snap(s, 1), game.w)
-  const colors: string[] = []
-  scene.traverse((node) => {
-    if (node instanceof T.Mesh && node.material.name === 'Team') colors.push('#' + node.material.color.getHexString())
-  })
-  assert.deepEqual(colors, [GNOME_COLORS[spirit.owner - 1]])
+  assert.deepEqual(teamColors(scene), [GNOME_COLORS[spirit.owner - 1]])
   const body = scene.getObjectByName('Float')!,
     handle = scene.getObjectByName('Handle')!
   const height = (node: T.Object3D) => node.getWorldPosition(new T.Vector3()).y
@@ -282,6 +341,7 @@ test('modelName picks the file of each form, look and kind', () => {
     { id: 'Market 3', unit: { kind: 'Market', level: 3 }, file: 'market-3' },
     { id: 'Cart 2', unit: { kind: 'Cart', level: 2 }, file: 'cart-2' },
     { id: 'Mole 8', unit: { kind: 'Mole', level: 8 }, file: 'mole' },
+    { id: 'Armadillo', unit: { kind: 'Builder', level: 1 }, file: 'armadillo' },
     { id: 'Hound look 1', unit: { kind: 'Hound', level: 1, look: 1 }, file: 'mastiff' },
     { id: 'Hound without look', unit: { kind: 'Hound', level: 1 }, file: 'hellhound' },
   ]

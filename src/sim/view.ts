@@ -198,9 +198,12 @@ export function snapshot(g: Game, seat: number): Snapshot {
     rubble: p.hunter ? [] : g.rubble,
     drops: g.drops.filter((d) => seen(d)),
     hits: g.hits.filter((hit) => !p.hunter || seenOn(hit, hit.id)),
+    digs: g.digs
+      .filter(({ unit, witnesses }) => witnesses.includes(p.id) && visible(g, p, unit, sight))
+      .map(({ unit, t }) => ({ id: unit.id, t })),
     events: g.events.filter((e) => {
-      if (e.team === 'gnomes') return !p.hunter
-      if (e.team === 'fiend') return p === g.fiend
+      if (e.to === 'gnomes') return !p.hunter
+      if (e.to !== undefined) return e.to === p.id
       if (!seenOn(e, e.entityId)) return false
       const target =
         e.entityId === undefined

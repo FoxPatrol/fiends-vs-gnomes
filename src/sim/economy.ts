@@ -25,11 +25,12 @@ import {
   mineReach,
   mintCache,
 } from '../shared/balance.ts'
-import { type Kind, type Action, type Point, type Entity, mid, distance } from '../shared/model.ts'
+import { type Kind, type Action, type Point, type Entity, mid, distance, shopCounter } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
 import { freeTilesAround } from './rules.ts'
 import { entity, type Player } from './player.ts'
 import { sendMole, sendTo, sendToMine } from './movement.ts'
+import { visible } from './view.ts'
 import type { Game } from './game.ts'
 
 // Sends gold or crystal to a friend on the same side.
@@ -43,13 +44,16 @@ export function give(g: Game, p: Player, id: number | undefined, key: string, ti
   const amount =
     (key === 'gold' ? gifts.gold : key === 'resource' ? (p.hunter ? gifts.hunterCrystal : gifts.crystal) : 0) * times
   if (!amount || !p.pay({ g: key === 'gold' ? amount : 0, c: key === 'resource' ? amount : 0 }, t)) return
-  if (key === 'gold') friend.gold += amount
-  else friend.crystal += amount
+  if (key === 'gold') {
+    friend.gold += amount
+    g.event('gold', mid(u), TEXT.combat.gold(amount), undefined, friend.id)
+  } else friend.crystal += amount
   p.tell(TEXT.game.sentSupplies(friend.unit.kind, friend.id), t, true)
 }
 // What a hunter buys and sells at the Pit.
-export function shop(p: Player, action: Action, key: string, tier: number, t: number, nearWell: boolean) {
-  const u = p.unit
+export function shop(g: Game, p: Player, action: Action, key: string, tier: number, nearWell: boolean) {
+  const t = g.t,
+    u = p.unit
   const fail = (msg: string) => p.tell(msg, t)
   if (action === 'crystal') {
     const times = tier === 2 ? bulk : 1
@@ -78,6 +82,7 @@ export function shop(p: Player, action: Action, key: string, tier: number, t: nu
     p.items = p.items.filter((i) => i !== item)
     p.gold += item.g
     p.crystal += item.c
+    g.event('sell', shopCounter(g.w.pit), TEXT.combat.refund(item.g, item.c), undefined, p.id)
   }
   u.max = (p.id ? spirits.houndHP : fiendHP) + p.bonus('Pauldron')
   u.hp = nearWell && action === 'buy' && key === 'Pauldron' ? u.max : Math.min(u.hp, u.max)
@@ -107,6 +112,8 @@ export function build(g: Game, p: Player, key: BuildingKind, tier: number, pos: 
   if (!buyTier(g, p, b)) return
   const a = entity(g.nextId++, p.id, key, pos, b.size, b.hp)
   if (key === 'Shaft') {
+    const witnesses = g.players.filter((viewer) => visible(g, viewer, digger)).map((viewer) => viewer.id)
+    g.digs.push({ unit: digger, t, witnesses })
     g.remove(digger)
     a.level = tier
   }
@@ -218,8 +225,10 @@ export function makeCart(g: Game, p: Player, source: Entity, tier: number, free 
 export function pickUp(g: Game, p: Player) {
   const u = p.unit
   g.drops = g.drops.filter((d) => {
-    if (u.kind !== 'Spirit' && d.cache === p.hunter && distance(mid(u), { x: d.x + 0.5, y: d.y + 0.5 }) < drops.reach) {
+    const spot = { x: d.x + 0.5, y: d.y + 0.5 }
+    if (u.kind !== 'Spirit' && d.cache === p.hunter && distance(mid(u), spot) < drops.reach) {
       p.credit(d.value)
+      g.event('gold', spot, TEXT.combat.gold(d.value), undefined, p.id)
       return false
     }
     return true

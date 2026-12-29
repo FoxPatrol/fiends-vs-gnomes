@@ -32,7 +32,7 @@ export function stepUnits(g: Game) {
       if (a.ward <= t) a.hp = 0
       continue
     }
-    // An Apprentice only walks: it has no stat, income or fire.
+    // An Armadillo only walks: it has no stat, income or fire.
     if (a.kind === 'Builder') {
       followPatrol(g, a)
       continue

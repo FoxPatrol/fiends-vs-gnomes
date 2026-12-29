@@ -280,7 +280,7 @@ export const limits: Partial<Record<BuildingKind, number>> & Record<'Sellsword' 
   Sellsword: 10,
   Builder: 5,
 }
-// One Apprentice costs g gold and c crystal, and seconds to train. Health matches a Mole.
+// One Armadillo costs g gold and c crystal, and seconds to train. Health matches a Mole.
 export const builder = { g: 0, c: 1, hp: 8, seconds: 5 }
 // Seconds to demolish a building.
 export const demolishSeconds = 2

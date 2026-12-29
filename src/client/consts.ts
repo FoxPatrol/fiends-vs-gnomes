@@ -26,8 +26,6 @@ export const MODEL_FILES: Record<string, string> = { 'pit-pillar': 'den-pillar' 
 export const HOUND_MODELS = ['hellhound', 'mastiff', 'two-heads']
 // Each Gnome's own color, by seat from 1. The logos in the top bar are drawn with these: tools/player-logos.ts.
 export const GNOME_COLORS = ['#4bddab', '#5b8def', '#f2c83f', '#a873e8', '#f08a3c', '#f07fb4', '#e8ecec']
-// The Builder is drawn smaller than a Gnome, with the Gnome's model until it has its own.
-export const APPRENTICE_SCALE = 0.75
 // Levels before a worn item changes its look.
 export const LEVELS_PER_FORM = 6
 // Levels that share one model file. Kinds not listed have one file.
@@ -64,16 +62,19 @@ export const RECOIL_TIMES = [0, 0.083, 0.167, 0.292, 0.417]
 export const RECOIL_LIFTS = [0, 0.08, -0.05, 0.015, 0]
 // Head start seconds left at which the top bar clock turns orange
 export const URGENT_SECONDS = 10
-// Floating text color of each kind. Damage and other events use the default.
+// Floating text color of each kind: gold is yellow. Damage and other events use the default, red.
 export const EVENT_COLORS: Record<string, string> = {
   heal: '#9affbf',
   buy: '#ffe18a',
   sell: '#ffe18a',
   bounty: '#ffe18a',
+  gold: '#ffe18a',
   goldIncome: '#ffe18a',
   crystalIncome: '#8fd3ff',
 }
-export const EVENT_COLOR = '#ffae91'
+export const EVENT_COLOR = '#ff5a4d'
+// The first moment of a building's damage number
+export const HIT_FLASH_COLOR = '#ffc9c2'
 // From this value on, the top bar shortens numbers so they fit their box
 export const SHORT_FROM = 10_000
 // The same for per-second rates

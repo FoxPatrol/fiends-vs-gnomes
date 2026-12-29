@@ -26,7 +26,7 @@ export function defeat(g: Game, p: Player, reward = true) {
       if (g.t >= start && g.players.some((q) => q.id && !q.death && q.active) && reward) {
         const bounty = eliminationGold(g.players.length - 1)
         g.fiend.credit(bounty)
-        g.event('bounty', mid(p.unit), TEXT.combat.bounty(bounty), undefined, 'fiend')
+        g.event('bounty', mid(p.unit), TEXT.combat.gold(bounty), undefined, g.fiend.id)
         g.fiend.tell(TEXT.game.eliminated(bounty), g.t, true)
       }
     }

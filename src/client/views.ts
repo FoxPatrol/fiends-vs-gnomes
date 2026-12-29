@@ -175,7 +175,6 @@ function titleOf(a: Entity) {
 }
 
 function iconOf(a: Entity) {
-  if (a.kind === 'Builder') return `logo:Gnome:${a.owner}:0`
   return isRole(a.kind) ? `logo:${a.kind}:${a.owner}:${a.look ?? 0}` : `unit:${a.kind}:${a.level}`
 }
 
@@ -244,9 +243,9 @@ function burrowCells(): Slots {
     badge,
   })
   const trained = count('Builder')
-  const apprentice: Cell = {
+  const armadillo: Cell = {
     act: 'train:Builder:1',
-    icon: `logo:Gnome:${ui.s.me}:0`,
+    icon: 'unit:Builder:1',
     name: nameOf('Builder'),
     ...priced(builderCost),
     badge: TEXT.tray.count(trained, limits.Builder),
@@ -254,8 +253,8 @@ function burrowCells(): Slots {
   return {
     A:
       trained >= limits.Builder
-        ? { ...apprentice, mark: 'done', state: 'off' }
-        : { ...apprentice, state: pick(builderCost) },
+        ? { ...armadillo, mark: 'done', state: 'off' }
+        : { ...armadillo, state: pick(builderCost) },
     D: grid('Mole', String(count('Mole'))),
     F: grid('Cart', TEXT.tray.count(count('Cart'), carts.length)),
   }
@@ -498,7 +497,7 @@ function buildCell(kind: BuildingKind, level = 1): Cell {
   return { ...cell, state: pick(tier) }
 }
 
-// The Apprentice's grid: one Shaft per level, from Q on.
+// The Armadillo's grid: one Shaft per level, from Q on.
 function shaftCells(): Slots {
   return Object.fromEntries(
     buildings.Shaft.map((_, i) => [

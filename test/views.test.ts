@@ -174,6 +174,8 @@ test('burrow: A trains a Builder, D and F open a grid, and each grid buys tier 1
   look(g, p.id, [burrow.id])
   const acts = (keys: string) => keys.split('').map((key) => keyAct('Key' + key))
   assert.deepEqual(acts('ASDF'), ['train:Builder:1', undefined, 'grid:Mole', 'grid:Cart'])
+  assert.equal(shown('A')?.name, 'Armadillo')
+  assert.equal(shown('A')?.icon, 'unit:Builder:1')
   const tiers = { Mole: 8, Cart: 3 }
   for (const kind of ['Mole', 'Cart'] as const) {
     ui.grid = kind
@@ -185,7 +187,7 @@ test('burrow: A trains a Builder, D and F open a grid, and each grid buys tier 1
 
 test('every Mole tier has a key in its grid', () => assert.ok(moles.length <= 8))
 
-test('builder: a trained Apprentice gives one Shaft per tier on Q to F', () => {
+test('builder: a trained Armadillo gives one Shaft per tier on Q to F', () => {
   const { g, p, build, run } = arena()
   p.gold = p.crystal = FUNDS
   const burrow = build('Burrow', HOME)
@@ -200,7 +202,7 @@ test('builder: a trained Apprentice gives one Shaft per tier on Q to F', () => {
   )
 })
 
-test('builder: an Apprentice still training gives no key', () => {
+test('builder: an Armadillo still training gives no key', () => {
   const { g, p, build, run } = arena()
   p.gold = p.crystal = FUNDS
   const burrow = build('Burrow', HOME)

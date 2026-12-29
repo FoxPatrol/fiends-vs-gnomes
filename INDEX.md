@@ -24,6 +24,7 @@ Design documents (what the game should be):
 - `art/README.md` and `art/BLENDER.md`: asset list and the Blender workflow
 - `art/rebrand.md`: the finished art plan for the Fiends vs Gnomes rebrand
 - `art/item-looks.md`: how each Fiend item, building level and unit level looks
+- `art/moonlit-plan.md`: the plan for the night look, not built yet: art briefs with drafts, then code slices
 - `art/refresh-plan.md`: the finished plan for the models that show items and levels
 
 Other files:

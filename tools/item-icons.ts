@@ -20,6 +20,7 @@ const ITEMS: Item[] = [
 // Unit models from src/client/models/<model>.glb, drawn whole from the same camera.
 const UNITS = [
   'mole',
+  'armadillo',
   'lantern',
   'burrow',
   'library',

@@ -87,9 +87,9 @@ For private Tailscale play instead, use `node tools/private.ts` on Windows with 
 | Z X C V | Use abilities. Hover to read each effect |
 | Q W E R T, A S D F G | Press the button with that key in the open tray |
 | Q / W / R on your building | Upgrade / sell (press W again to confirm) / repair |
-| A on your Digsite | Train an Apprentice |
+| A on your Digsite | Train an Armadillo |
 | D / F on your Digsite | Open the Digger Mole or Cart grid. There Q W E R A S D F buy tier 1 to 8, and Esc goes back |
-| Q W E R A S D F on your Apprentice | Pick a Shaft of level 1 to 8, then left-click a spot near the Apprentice. The Shaft uses the Apprentice up |
+| Q W E R A S D F on your Armadillo | Pick a Shaft of level 1 to 8, then left-click a spot near the Armadillo. The Shaft uses the Armadillo up |
 | 1 / 2 | Previous / next page of the shop or level to train |
 | 3 in the shop | Sell mode: Q W E and A S D sell from your bag |
 | Shift | Hold to trade, give or buy crystal ten at a time, or to place buildings repeatedly |

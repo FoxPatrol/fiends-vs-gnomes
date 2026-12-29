@@ -57,7 +57,7 @@ export function selectGroup(units: Entity[]) {
 }
 export function hud() {
   const { s, board } = ui
-  // Only the selected Apprentice can dig, so losing him ends the placing.
+  // Only the selected Armadillo can dig, so losing it ends the placing.
   if (board.build === 'Shaft' && selected()?.kind !== 'Builder') cancel()
   if (view()) {
     if (!ui.trayOpen) play('ui_open')

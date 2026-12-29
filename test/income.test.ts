@@ -25,8 +25,8 @@ test('Income text shows what was paid each second, to the Gnomes only', () => {
   assert.equal(g.own(p, 'Mole').length, 2)
   g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
   run(25)
-  const apprentice = g.own(p, 'Builder').at(-1)!
-  g.command(p, { action: 'build', key: 'Shaft', tier: 1, id: apprentice.id, ...site.towers[0] })
+  const armadillo = g.own(p, 'Builder').at(-1)!
+  g.command(p, { action: 'build', key: 'Shaft', tier: 1, id: armadillo.id, ...site.towers[0] })
   run(5)
   assert.deepEqual(
     second(),

@@ -87,7 +87,11 @@ Every new or changed gameplay state, ability, unit, building or upgrade must hav
 - Give spells a readable wind-up for their cast time and a distinct release or travel effect where applicable. Show ground range and area previews when targeting; a traveling area spell must be dodgeable before impact.
 - Show a decreasing overhead duration bar for timed buffs, debuffs and channels (including Prowl, Silent Claws, stun and recall). Indicate interrupted and completed casts accurately.
 - Animations and status indicators must reflect authoritative simulation state and respect player visibility, including fog, elevation, and stealth. Do not reveal hidden enemies through effects, inspection or combat text.
-- Show construction and upgrade progress in-world, as well as economic penalties such as a suppressed Mint. Show floating combat text for damage, significant healing and shared market trades.
+- Show construction and upgrade progress in-world, as well as economic penalties such as a suppressed Mint.
+- Show scrolling combat text over the thing it happens to:
+  - **Damage is red**, over every unit or building that loses health.
+  - **Gold gained is yellow**, over whatever gives it to the player: a building, gold on the ground, a sold item, a friend's gift, a kill. Exception: a hunter's hits on buildings show only the red damage number, not the gold they earn.
+  - Significant healing and shared market trades also show it.
 - Verify visual changes in the normal game client, including the relevant player roles. Run `npm run check` and `npm test` from the project root for simulation or shared-contract changes.
 
 ## Style

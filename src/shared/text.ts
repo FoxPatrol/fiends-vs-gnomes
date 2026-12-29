@@ -9,7 +9,7 @@ const NAMES: Record<string, string> = {
   Lantern: 'Quartz Lantern',
   Mole: 'Digger Mole',
   Cart: 'Ferry Cart',
-  Builder: 'Apprentice',
+  Builder: 'Armadillo',
   Claw: 'Quills',
   Bracers: 'Wraps',
   Cloak: 'Effigy',
@@ -126,7 +126,7 @@ export const TEXT = {
     snared: 'Snared',
     bought: (crystal: number, gold: number) => '+' + crystal + 'c -' + gold + 'g',
     sold: (crystal: number, gold: number) => '-' + crystal + 'c +' + gold + 'g',
-    bounty: (gold: number) => '+' + gold + 'g',
+    gold: (gold: number) => '+' + gold + 'g',
     goldIncome: (gold: string) => '+' + gold + 'g',
     crystalIncome: (crystal: string) => '+' + crystal + 'c',
     refund: (gold: number, crystal: number) =>

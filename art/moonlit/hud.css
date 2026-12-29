@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@500;700;800&display=block');
+
+#top .medal{margin-right:14px!important}
+#top .half.left{justify-content:flex-end}
+#deck .sl>img.spell{border-radius:0!important}
+
+#top .board{background:none!important;border:0!important;box-shadow:none!important;gap:8px}
+#top .resources{top:12px;gap:8px;width:auto;padding:0}
+#top .cell,#top .clock,#deck .bd,#deck .tip,#hud #mapbox,#top .options button{background:linear-gradient(#17233ef2,#0c1428f2)!important;border:1px solid #c9a56588!important;box-shadow:0 0 0 3px #0a1020cc,0 8px 22px #0009!important}
+#top .cell{height:42px;border-radius:21px;padding:0 14px 0 8px;gap:8px}
+#top .cell b,#deck .sl b,#deck .hb,#deck .st b{font-family:'Alegreya Sans'!important;font-weight:800;font-size:18px;letter-spacing:.01em}
+#deck .sl b{font-size:14px}#deck .hb{font-size:14px;line-height:17px}
+#top .cell em{font:500 13px 'Alegreya Sans';color:#a9b6d3}
+#top .players{top:8px;height:84px}
+#top .clock{height:70px;border-radius:10px 10px 35px 35px/10px 10px 26px 26px;width:196px}
+#top .clock small{font:500 14px 'Alegreya Sans';color:#b9c5e2;letter-spacing:.02em}
+#top .clock b{font:400 33px/33px Marcellus;color:#ffe9bd}
+#top .clock button,#top .options button{border-radius:50%!important;width:30px;height:30px;color:#ffe2ad;background:#223155!important;border:1px solid #c9a56588!important;box-shadow:none!important}
+#top .options{top:10px;padding:0}#top .options button{width:42px;height:42px;box-shadow:0 0 0 3px #0a1020cc!important}
+#top .clock button{bottom:14px}
+#top .drain{background:#ffb45a;height:3px}
+#top .medal{border:2px solid #e0ab56;outline:3px solid #0a1020cc;width:72px;height:72px;box-shadow:0 0 26px #ff5a3caa}
+#top .face{width:46px;height:52px;border-radius:23px 23px 10px 10px;border:2px solid #c9a56588;border-bottom:4px solid var(--c)}
+#top .face.me{outline:2px solid #ffe9bd;outline-offset:1px}
+#hud #deck{bottom:14px}
+#deck .bd{border-radius:14px}#deck .tr{margin-bottom:8px;height:184px;padding:11px}
+#deck .dk{border-radius:14px;height:84px}
+#deck .hd strong{background:none;font:400 21px/24px Marcellus;color:#ffe9bd;text-align:left}
+#deck .sl,#deck .pt{background:radial-gradient(circle at 50% 30%,#2b3d68,#121b34)!important;border:1px solid #6e7fae88!important;border-radius:10px!important}
+#deck .no{background:#0a1124!important;border-color:#33406466!important}
+#deck .hot{outline:2px solid #ffd58a;box-shadow:0 0 16px #ffb45a99}
+#deck .sl b{background:linear-gradient(#0a112400,#0a1124f0 45%)}
+#deck kbd{background:#0a1124e0;color:#ffe2ad;border-radius:0 0 8px 0;font-family:'Alegreya Sans';font-size:13px}
+#deck .no kbd{background:none;color:#7f8cb0;opacity:1}
+#deck .cl{background:#223155;color:#ffe2ad;border:1px solid #c9a56588;border-radius:8px}
+#deck .hb{border:1px solid #6e7fae88;border-radius:10px;background:#0a1124}#deck .hb i{background:linear-gradient(#5fd6a8,#2b8f70)}
+#deck .tip{border-radius:10px;font:500 15px/1.35 'Alegreya Sans'}#deck .tip strong{font:400 19px Marcellus;color:#ffe9bd}
+#hud #mapbox{border-radius:14px;outline:0;padding:6px;overflow:hidden}#mini{border-radius:9px}
+#terrain{filter:contrast(1.04) saturate(1.05)}
+#hud:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 55%,#040817b0)}

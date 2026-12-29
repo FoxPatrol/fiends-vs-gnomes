@@ -117,6 +117,7 @@ Gnomes may give each other gold or crystal from 10 seconds into the match. Holdi
 - **Markets gate firepower:** tower tiers 3+ need a Market, 5+ the second tier, 7+ the third, 10+ the Library.
 - Upgrades happen in place and take a few seconds.
 - **Income floats up** every second from each building that makes gold and each Mole that digs crystal. Only the Gnomes' side sees it.
+- **Gold gained floats up in yellow** from whatever gave it: gold on the ground, a cache, a sold item or a friend's gift. Only the player who gets it sees it. Damage floats up in red. A hunter's hits on buildings show only the damage.
 - **Destroyed buildings** block their spot for a moment: nothing can be built there for 1 second. Selling does not block the spot.
 - **Selling** refunds everything spent, and the refund floats up from the building. Selling a Mint leaves a **gold cache** on the ground, larger for higher levels, that the Fiend or a Hound can walk over to collect.
 
@@ -131,7 +132,7 @@ There is no limit on Gnomes per base, but crowding costs you:
 
 - **Moles** are workers that mine crystal. Their owner can select them and send them to any ground, or to a crystal to mine it. 8 kinds, each a separate purchase. Limited by the Mole limit.
 - **Sellswords** are fighting units, 11 kinds, up to 10 per Gnome. They are a second way to kill the Fiend, and the last one is the endgame weapon.
-- **Shaft builders** (shown as Apprentices) are units that walk where their owner sends them. Each one can dig one Deep Shaft near itself, which uses it up. The Fiend can see and kill them.
+- **Shaft builders** (shown as Armadillos) are units that walk where their owner sends them. Each one can dig one Deep Shaft near itself, which uses it up. The Fiend can see and kill them.
 - **Carts** carry 5, 10 or 15 Gnomes and can jump. One of each size.
 - A Burrow or Sellsword Hall can have a **waypoint**, which only its owner sets and sees. New units walk there. New Moles mine it if it is a crystal. Without one, Moles walk to the closest crystal and the others wait beside the building.
 - The **market** sells crystal for gold and back. Each purchase raises the price, each sale lowers it.

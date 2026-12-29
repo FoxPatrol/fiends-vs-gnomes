@@ -9,10 +9,11 @@ import {
   buildings,
   carts,
   crystalPrice,
+  gear,
   gifts,
   start,
 } from '../src/shared/balance.ts'
-import { distance, type Command, type Fields } from '../src/shared/model.ts'
+import { distance, mid, shopCounter, type Command, type Fields, type Point } from '../src/shared/model.ts'
 import { nameOf, TEXT } from '../src/shared/text.ts'
 import { arena, match } from './setup.ts'
 import { hurt } from '../src/sim/combat.ts'
@@ -122,14 +123,14 @@ test('Market, crystal mining, training and shaft income', () => {
   p.crystal = 33
   g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
   run(5)
-  const apprentice = g.own(p, 'Builder').at(-1)!
-  g.command(p, { action: 'build', key: 'Shaft', tier: 1, id: apprentice.id, ...site.towers[0] })
+  const armadillo = g.own(p, 'Builder').at(-1)!
+  g.command(p, { action: 'build', key: 'Shaft', tier: 1, id: armadillo.id, ...site.towers[0] })
   assert.ok(g.own(p, 'Shaft').at(-1))
   run(5)
   assert.equal(p.income, 1)
 })
 
-// A Burrow with a ready Apprentice and a Mole, one still training, and a rival Burrow with a ready Apprentice.
+// A Burrow with a ready Armadillo and a Mole, one still training, and a rival Burrow with a ready Armadillo.
 function shaftScene() {
   const all = arena(2)
   const { g, p, q, run, build } = all
@@ -140,52 +141,53 @@ function shaftScene() {
   run(buildings.Burrow[0].seconds)
   g.command(q, { action: 'train', key: 'Builder', id: rival.id })
   g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
-  const apprentice = g.own(p, 'Builder').at(-1)!
-  const rivalApprentice = g.own(q, 'Builder').at(-1)!
+  const armadillo = g.own(p, 'Builder').at(-1)!
+  const rivalArmadillo = g.own(q, 'Builder').at(-1)!
   run(builder.seconds)
   g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
   const training = g.own(p, 'Builder').at(-1)!
   g.w.mines.push(MINE)
   g.command(p, { action: 'train', key: 'Mole', tier: 1, id: burrow.id })
   const mole = g.own(p, 'Mole').at(-1)!
-  return { ...all, burrow, apprentice, training, mole, rivalApprentice }
+  return { ...all, burrow, armadillo, training, mole, rivalArmadillo }
 }
 type Scene = ReturnType<typeof shaftScene>
 type Attempt = { id?: number; tier: number; site: { x: number; y: number }; gnome?: { x: number; y: number } }
 const REFUSALS: [string, (s: Scene) => Partial<Attempt>][] = [
   ['no id', () => ({ id: undefined })],
-  ["another player's Apprentice", (s) => ({ id: s.rivalApprentice.id })],
+  ["another player's Armadillo", (s) => ({ id: s.rivalArmadillo.id })],
   ['own Mole', (s) => ({ id: s.mole.id })],
   ['own Burrow', (s) => ({ id: s.burrow.id })],
-  ['an Apprentice still training', (s) => ({ id: s.training.id })],
-  ['a site out of reach of the Apprentice', () => ({ site: FAR_SITE, gnome: BESIDE_FAR_SITE })],
+  ['an Armadillo still training', (s) => ({ id: s.training.id })],
+  ['a site out of reach of the Armadillo', () => ({ site: FAR_SITE, gnome: BESIDE_FAR_SITE })],
   [`tier ${LOW_TIER}`, () => ({ tier: LOW_TIER })],
   [`tier ${HIGH_TIER}`, () => ({ tier: HIGH_TIER })],
 ]
 for (const [name, pick] of REFUSALS) {
-  test(`A Shaft is refused with ${name}: no charge, no Shaft, no Apprentice lost`, () => {
+  test(`A Shaft is refused with ${name}: no charge, no Shaft, no Armadillo lost`, () => {
     const s = shaftScene()
-    const { g, p, apprentice } = s
-    const { id, tier, site, gnome } = { id: apprentice.id, tier: SHAFT_TIER, site: SITE, ...pick(s) }
+    const { g, p, armadillo } = s
+    const { id, tier, site, gnome } = { id: armadillo.id, tier: SHAFT_TIER, site: SITE, ...pick(s) }
     if (gnome) Object.assign(p.unit, gnome)
     const before = { gold: p.gold, crystal: p.crystal }
     g.command(p, { action: 'build', key: 'Shaft', tier, id, ...site })
     assert.equal(p.gold, before.gold)
     assert.equal(p.crystal, before.crystal)
     assert.deepEqual(g.own(p, 'Shaft'), [])
-    assert.ok(g.own(p, 'Builder').includes(apprentice))
+    assert.ok(g.own(p, 'Builder').includes(armadillo))
+    assert.deepEqual(g.view(p.id).digs, [])
   })
 }
 
-test('A Shaft far from the Gnome but in reach of the Apprentice is built at its tier and uses the Apprentice up', () => {
-  const { g, p, apprentice } = shaftScene()
+test('A Shaft far from the Gnome but in reach of the Armadillo is built at its tier and uses the Armadillo up', () => {
+  const { g, p, armadillo } = shaftScene()
   Object.assign(p.unit, FAR_GNOME)
   const before = p.crystal
-  g.command(p, { action: 'build', key: 'Shaft', tier: SHAFT_TIER, id: apprentice.id, ...SITE })
+  g.command(p, { action: 'build', key: 'Shaft', tier: SHAFT_TIER, id: armadillo.id, ...SITE })
   const shaft = g.own(p, 'Shaft').at(-1)!
   assert.equal(shaft.level, SHAFT_TIER)
   assert.equal(p.crystal, before - buildings.Shaft[SHAFT_TIER - 1].c)
-  assert.ok(!g.own(p, 'Builder').includes(apprentice))
+  assert.ok(!g.own(p, 'Builder').includes(armadillo))
 })
 
 test('Training stops at limits.Builder, with no charge', () => {
@@ -199,11 +201,11 @@ test('Training stops at limits.Builder, with no charge', () => {
   assert.equal(p.notice, TEXT.game.limitReached('Builder'))
 })
 
-test('send moves a trained Apprentice to the tile', () => {
-  const { g, p, run, apprentice } = shaftScene()
-  g.command(p, { action: 'send', id: apprentice.id, ...SEND_TO })
+test('send moves a trained Armadillo to the tile', () => {
+  const { g, p, run, armadillo } = shaftScene()
+  g.command(p, { action: 'send', id: armadillo.id, ...SEND_TO })
   run(SEND_SECONDS)
-  assert.ok(distance(apprentice, SEND_TO) < ARRIVED)
+  assert.ok(distance(armadillo, SEND_TO) < ARRIVED)
 })
 
 test('Bulk trades charge the sum of ten sequential lot prices', () => {
@@ -294,6 +296,40 @@ test('Pit purchases use six slots and fully refund, crystal is one-way', () => {
   Object.assign(r.unit, site.stand)
   g.command(r, { action: 'sellItem' } as Command)
   assert.equal(r.items.length, 5)
+})
+
+test('Gold that is picked up, given or paid for an item shows over its giver, to the receiver only', () => {
+  const { g, r, p, q, skipTo } = arena(2)
+  skipTo(Math.max(g.t, gifts.from))
+  // The gold texts each seat gets from one action.
+  const texts = (act: () => void) => {
+    g.events = []
+    act()
+    return [r, p, q].map((seat) =>
+      g
+        .view(seat.id)
+        .events.filter((e) => e.kind === 'gold' || e.kind === 'sell')
+        .map((e) => [e.text, e.x, e.y]),
+    )
+  }
+  const drop = (at: Point, cache: boolean) => {
+    g.drops = [{ x: Math.floor(at.x), y: Math.floor(at.y), value: 10, cache }]
+    return [['+10g', Math.floor(at.x) + 0.5, Math.floor(at.y) + 0.5]]
+  }
+  const step = () => g.step()
+  const loose = drop(p.unit, false)
+  assert.deepEqual(texts(step), [[], loose, []], 'loose gold')
+  const cache = drop(mid(r.unit), true)
+  assert.deepEqual(texts(step), [cache, [], []], 'a cache')
+  p.gold = gifts.gold
+  const { x, y } = mid(p.unit)
+  const give = () => g.command(p, { action: 'give', id: q.id, key: 'gold' })
+  assert.deepEqual(texts(give), [[], [], [['+100g', x, y]]], 'a gift')
+  r.gold = 1e4
+  g.command(r, { action: 'buy', key: 'Claw' })
+  const counter = shopCounter(g.w.pit)
+  const sell = () => g.command(r, { action: 'sellItem', tier: 1 })
+  assert.deepEqual(texts(sell), [[[`+${gear.Claw[0].g}g`, counter.x, counter.y]], [], []], 'a sold item')
 })
 
 test('A sold item leaves its slot empty, and the next purchase fills the first empty slot', () => {

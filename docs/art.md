@@ -94,6 +94,14 @@ The `asset-maker` agent (`.claude/agents/asset-maker.md`) is a second, newer way
 5. `tools/shoot-asset.ts` draws the model under its draft in `art/<slug>/preview.png`, and two large views, front and back, in `close.png`. The agent checks both. With a clip name it draws four moments of that clip in `preview-<clip>.png`.
 6. `npm run assets` serves `art/world.html` on port 5390: every `art/*/model.glb` on a tile grid, with the game's lights, an orbit camera, the draft, the triangle count and a button for each clip.
 
+### Armadillo
+
+[Draft 02](../art/armadillo/draft.png) is the Armadillo trained at the Digsite. Run `tools/build_armadillo.py` in Blender to rebuild the source and GLB in `art/armadillo/`. The builder copies the export to `src/client/models/armadillo.glb`. Run `node tools/item-icons.ts` to redraw the [unit portrait](../src/client/icons/unit-armadillo.png).
+
+At 24 fps, `Idle` lasts 96 frames and `Walk` lasts 8. The diagonal pairs of feet travel 0.327 tiles during ground contact at the client's 1.7 playback rate. The blanket uses the `Team` material.
+
+The [Dig clip](../art/armadillo/dig.mp4) runs once over 36 frames. The root pitches and sinks while the front paws rake. Eight clods have independent bones so they can land after the tail goes under. The preview checks the last frame against the ground plane. Run `node tools/preview-armadillo.mjs` to check the skin, paint and loop endpoints and redraw the [views](../art/armadillo/views.png) and [motion reel](../art/armadillo/motion.mp4). Compare the [owner's view](../art/armadillo/Gnome.png) with the [Fiend's view](../art/armadillo/Fiend.png).
+
 ### Highland Road
 
 Run `tools/build_basalt.py` through the Blender bridge to rebuild the [basalt columns](../art/basalt/preview.png) around the raised plots. The column, split stones and grass share one static mesh. The foot extends 0.9 tiles below the origin to meet sloping ground. Run `node tools/preview-boulder.mjs --basalt` to check the inset, cap silhouette and diagonal placements. Without the flag it still renders the lowland boulder.
@@ -102,10 +110,10 @@ Run `tools/build_ramp_beacon.py` through the Blender bridge to rebuild the four-
 
 ### Client integration
 
-- `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. The name list in `board.ts` decides which GLBs are actually loaded. It holds the 19 unit, structure and pickup names. Terrain (`boulder`, `basalt`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `pit-pillar`) is placed by the `stand` helper in `scenery.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. The four Pit props use the same helper.
+- `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. `UNIT_MODELS` in `models.ts` lists the unit and building models to load. Terrain (`boulder`, `basalt`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `pit-pillar`) is placed by the `stand` helper in `scenery.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. The four Pit props use the same helper.
 - `tools/build_tower_spells.py` writes `art/tower-spells/source.blend` and `src/client/models/tower-spells.glb`. Each Gale, Fork and Ice row has Cast, Flight and Hit meshes with vertex colors. Each mesh has a one-second clip named after it with a Motion suffix. The client retimes these clips and aims local +X at the target. ForkFlight is one link along local +X, one tile long. Its clip narrows the core as the link ages. Run `node tools/preview-tower-spells.mjs` to render the still and video at normal and quarter speed.
 - The Fiend has its own path. `src/client/fiend.ts::loadFiend` loads `models/fiend.glb` and one `models/fiend-<part>.glb` for each entry in `consts.ts::FIEND_GEAR`, and `board.ts` calls it.
-- `models.ts::modelName` gives the file for a unit: the kind in lower case, plus a form number for kinds in `consts.ts::LEVELS_PER_MODEL` (`tower-2`), or `HOUND_MODELS[look]` for a Hound. A new level past the last form needs a new file. `consts.ts::MODEL_FILES` maps `pit-pillar` to `den-pillar.glb`, the only file with an old name. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are.
+- `models.ts::modelName` gives the file for a unit: the kind in lower case, plus a form number for kinds in `consts.ts::LEVELS_PER_MODEL` (`tower-2`), `armadillo` for a Builder, or `HOUND_MODELS[look]` for a Hound. A new level past the last form needs a new file. `consts.ts::MODEL_FILES` maps `pit-pillar` to `den-pillar.glb`, the only file with an old name. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are.
 - When an asset is missing, `Models.update` returns false and the caller draws a placeholder. A failed load logs `Using fallback`.
 
 #### Clips and node names the client expects
@@ -183,5 +191,6 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 - [Blender workflow](../art/BLENDER.md): the detailed build, export and review procedure.
 - [Art README](../art/README.md): the list of briefs and the integration rules.
 - [Item and level looks](../art/item-looks.md): what each item and level looks like.
+- [Moonlit Keep plan](../art/moonlit-plan.md): the approved next look, not built yet. Its drafts are in `art/moonlit/`.
 - [Rebrand](../art/rebrand.md) and [refresh plan](../art/refresh-plan.md): the finished plans behind the current models.
 - [Quills](../art/fiend-quills/PLAN.md) and [Effigy](../art/fiend-effigy/PLAN.md): the [equipped models](../art/fiend-quills/preview.png). `tools/quills.py` builds the same five forward points for all four bodies. The old Claw files and node names remain. The Effigy hangs from the right horn on the Head bone.

@@ -1,6 +1,7 @@
 import { distance, mid, type BuildingHit, type Snapshot } from '../shared/model.ts'
 import { incomeTexts } from './income.ts'
 import { ctx } from './paint.ts'
+import { EVENT_COLOR, EVENT_COLORS, HIT_FLASH_COLOR } from './consts.ts'
 import type { Board } from './board.ts'
 
 // Floating damage and event numbers. They live on one Board, so a new map starts empty.
@@ -57,7 +58,7 @@ export class Numbers {
       ctx.globalAlpha = Math.min(1, (1 - age) * 3.25, (130 - stackHeight) / 40)
       ctx.font = 'bold ' + Math.round(18 + 5 * Math.max(0, 1 - age * 7)) + 'px system-ui'
       ctx.strokeStyle = '#2d100e'
-      ctx.fillStyle = age < 0.13 ? '#fff2bb' : '#ff9672'
+      ctx.fillStyle = age < 0.13 ? HIT_FLASH_COLOR : EVENT_COLOR
       ctx.strokeText(label, pt.x, y)
       ctx.fillText(label, pt.x, y)
     }
@@ -77,14 +78,7 @@ export class Numbers {
       ctx.globalAlpha = Math.min(1, (1 - age) * 2.8)
       ctx.font = 'bold 15px system-ui'
       ctx.strokeStyle = '#172027'
-      ctx.fillStyle =
-        n.kind === 'heal'
-          ? '#9affbf'
-          : n.kind === 'buy' || n.kind === 'sell' || n.kind === 'bounty' || n.kind === 'goldIncome'
-            ? '#ffe18a'
-            : n.kind === 'crystalIncome'
-              ? '#8fd3ff'
-              : '#ffae91'
+      ctx.fillStyle = EVENT_COLORS[n.kind] ?? EVENT_COLOR
       ctx.strokeText(n.label, pt.x, y)
       ctx.fillText(n.label, pt.x, y)
     }

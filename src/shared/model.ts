@@ -71,7 +71,7 @@ export type Fields = {
   stop: object
   target: { id: number }
   spell: { key: SpellKey; id?: number } & Partial<Point>
-  // For a Shaft, `id` is the Apprentice that digs it.
+  // For a Shaft, `id` is the Armadillo that digs it.
   build: { key: BuildingKind; id?: number } & Point & Tiered
   sell: Units
   upgrade: Units
@@ -151,9 +151,10 @@ export type CombatEvent = Point & {
   id: number
   t: number
   text: string
-  kind: 'damage' | 'heal' | 'buy' | 'sell' | 'bounty'
+  kind: 'damage' | 'heal' | 'buy' | 'sell' | 'bounty' | 'gold'
   entityId?: number
-  team?: 'gnomes' | 'fiend'
+  // Who may see it: the Gnomes' side or one seat. Without it, whoever sees the spot.
+  to?: 'gnomes' | number
 }
 export type BuildingHit = Point & { id: number; t: number; amount: number; lift: number }
 export type Shot = {
@@ -186,6 +187,8 @@ export type Snapshot = {
   shots: Shot[]
   hits: BuildingHit[]
   events: CombatEvent[]
+  // A consumed Armadillo can finish digging where the viewer last saw it.
+  digs: { id: number; t: number }[]
   sight: Sight[]
   gold: number
   crystal: number
@@ -250,12 +253,14 @@ export function pitSpawn(pit: Box) {
   const center = mid(pit)
   return { x: center.x + den.spawn.x, y: center.y + den.spawn.y }
 }
-export function atShop(pit: Box, unit: Entity) {
-  const pos = unit.motion ?? mid(unit)
+export function shopCounter(pit: Box) {
   const center = mid(pit)
   const shop = den.props['imp-bazaar']
-  const counter = { x: center.x + shop.x, y: center.y + shop.y + shop.depth / 2 }
-  return inside(pos, pit) && distance(pos, counter) <= den.shopRadius
+  return { x: center.x + shop.x, y: center.y + shop.y + shop.depth / 2 }
+}
+export function atShop(pit: Box, unit: Entity) {
+  const pos = unit.motion ?? mid(unit)
+  return inside(pos, pit) && distance(pos, shopCounter(pit)) <= den.shopRadius
 }
 export function atWell(pit: Box, unit: Entity) {
   return distance(unit.motion ?? mid(unit), mid(pit)) <= den.wellRadius

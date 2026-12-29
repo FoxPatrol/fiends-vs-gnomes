@@ -1,0 +1,623 @@
+--- a/src/client/board.ts	2026-12-29 02:54:14.000000000 +0000
++++ b/src/client/board.ts	2026-12-29 13:14:45.358438091 +0000
+@@ -18,6 +18,7 @@
+ import { Paint, canvas, clamp, ctx, gold, green, incline, overlay, red, rock, tilt } from './paint.ts'
+ import { buildLand } from './scenery.ts'
+ import { Fog } from './fog.ts'
++import { V, outline, blob, glow, runes, pitLights } from './drafts.ts'
+ import { Numbers } from './numbers.ts'
+ import { Circles } from './circles.ts'
+ import { drawAim, drawCircles } from './aim.ts'
+@@ -32,7 +33,7 @@
+   cells = new Set<number>()
+   gridKey = ''
+   cam = { x: 0, y: 0 }
+-  zoom = 32
++  zoom = (globalThis as any).ZOOM || 32
+   pointer = { x: 0, y: 0 }
+   // Id of the player the camera follows, if any
+   follow?: number
+@@ -87,12 +88,26 @@
+     const canvas3d = canvas('terrain')
+     if (canvas3d.getContext('webgl2', { antialias: true, stencil: true })) {
+       this.renderer = new T.WebGLRenderer({ canvas: canvas3d, antialias: true, stencil: true })
+-      this.renderer.setClearColor('#102029')
++      this.renderer.setClearColor(V?.clear ?? '#102029')
++      if (V) {
++        this.renderer.shadowMap.enabled = true
++        this.renderer.shadowMap.type = T.PCFShadowMap
++        this.renderer.shadowMap.autoUpdate = false
++        this.renderer.shadowMap.needsUpdate = true
++        for (const ms of [500, 2000, 4000, 6000]) setTimeout(() => (this.renderer!.shadowMap.needsUpdate = true), ms)
++      }
+       loadFiend()
+         .then((actor) => {
+           if (this.disposed) return actor.dispose()
+           this.fiend = actor
+           this.scene.add(actor.model)
++          if (V) {
++            const eye = actor.model.getObjectByName('Head')!
++            const g = glow('#ff4a1a', 3.4, 0.5)
++            eye.add(g)
++            const under = blob(1.5)
++            actor.model.add(under)
++          }
+         })
+         .catch((error) => console.warn('Using fallback Fiend', error))
+       for (const name of [...UNIT_MODELS, 'stealth-smoke', 'tower-spells', 'gold-pickup', 'hunter-cache'])
+@@ -102,8 +117,24 @@
+     sun.position.set(-5, 9, 5)
+     const sky = new T.HemisphereLight('#e1faff', '#af9f85', 1.72)
+     this.scene.add(sun, sky, this.actors.group)
+-    this.plane = buildLand(this)
+-    this.land.add(sun.clone(), sky.clone(), this.plane)
++    this.plane = buildLand(this); (globalThis as any).BOARD = this
++    if (V) {
++      const moon = new T.DirectionalLight(V.sun, V.sunI)
++      const [sx, sy, sz] = V.sunPos
++      moon.position.set(w.w / 2 + sx * 12, sy * 12, w.h / 2 + sz * 12)
++      moon.target.position.set(w.w / 2, 0, w.h / 2)
++      moon.castShadow = true
++      moon.shadow.mapSize.set(4096, 4096)
++      Object.assign(moon.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, near: 1, far: 400 })
++      moon.shadow.bias = -0.002
++      moon.shadow.normalBias = 0.06
++      this.land.add(moon, moon.target, new T.HemisphereLight(V.sky, V.low, V.skyI), this.plane)
++      const pit = mid(w.pit)
++      this.land.add(pitLights(pit.x, pit.y, 26))
++      this.scene.add(runes(pit.x, pit.y), pitLights(pit.x, pit.y, 14))
++      sun.color.set(V.unitSun); sun.intensity = V.unitSunI
++      sky.color.set(V.unitSky); sky.groundColor.set(V.unitLow); sky.intensity = V.unitSkyI
++    } else this.land.add(sun.clone(), sky.clone(), this.plane)
+     this.resize()
+     this.draw(performance.now())
+   }
+--- a/src/client/drafts.ts	1970-01-01 01:00:00.000000000 +0100
++++ b/src/client/drafts.ts	2026-12-29 13:17:09.143030082 +0000
+@@ -0,0 +1,290 @@
++import * as T from 'three'
++const G = globalThis as any
++export const NAME: string = G.DRAFT || ''
++const base = {
++  z: 24, sunPos: [-5, 9, 5] as number[],
++  unitSun: '#fff0cb', unitSunI: 2.5, unitSky: '#e1faff', unitLow: '#af9f85', unitSkyI: 1.8,
++}
++const A = {
++  ...base, sunPos: [-7, 9, -3],
++  clear: '#070d1c', sun: '#cfdcff', sunI: 2.3, sky: '#93a9dc', low: '#2a2b4a', skyI: 1.3,
++  unitSun: '#ffe7c0', unitSunI: 3, unitSky: '#a9c0ff', unitLow: '#4d4a78', unitSkyI: 1.7,
++  lows: ['#44606a', '#527274', '#384f60'], dirt: '#77726f', highs: ['#5c8a5c', '#719c62', '#4a7756'], lip: '#a9cf8a',
++  pit: ['#4a2338', '#5e2a3e', '#38182c'], seam: '#2e6fa0', cliff: '#2b3350', blades: ['#5f9a80', '#4a8272', '#86b98f'],
++  side: '#4a5270', top: '#a3aabd', moss: '#5f957c', mossAmt: 0.42, rockLow: '#1a1f38',
++  fog: '#050a1dbc', warm: '#ff9d3c', warmA: 1, glow: '#5cc8ff', outline: 0, crystal: ['#2b8fd8', '#1b4f96'], flower: '#cfe6ff',
++}
++export const V = ({ A } as Record<string, typeof A>)[NAME] as (typeof A) | undefined
++
++const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n) }
++export function noise(x: number, y: number) {
++  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j
++  const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
++  return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b
++}
++// noise from a prebuilt tile, for the per-pixel ground
++const N = 256
++let table: Float32Array | undefined
++function tn(x: number, y: number) {
++  if (!table) { table = new Float32Array(N * N); for (let i = 0; i < N * N; i++) table[i] = hash(i % N, (i / N) | 0) }
++  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j
++  const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
++  const g = (p: number, q: number) => table![(((q % N) + N) % N) * N + (((p % N) + N) % N)]
++  return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b
++}
++const rgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
++
++export function paintGround(c: CanvasRenderingContext2D, w: any, z: number) {
++  const v = V!
++  const W = w.w, H = w.h
++  const field = (f: (i: number, j: number) => boolean) => {
++    const a = new Float32Array(W * H)
++    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) a[j * W + i] = f(i, j) ? 1 : 0
++    return (x: number, y: number) => {
++      x -= 0.5; y -= 0.5
++      const i = Math.floor(x), j = Math.floor(y), u = x - i, q = y - j
++      const g = (p: number, r: number) => a[Math.max(0, Math.min(H - 1, r)) * W + Math.max(0, Math.min(W - 1, p))]
++      return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - q) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * q
++    }
++  }
++  const high = field((i, j) => w.heights[j][i] === 'H' || w.heights[j][i] === 'R')
++  const rock = field((i, j) => '#~T'.includes(w.rows[j][i]))
++  const seam = field((i, j) => '*$'.includes(w.rows[j][i]))
++  const lows = v.lows.map(rgb), highs = v.highs.map(rgb), pit = v.pit.map(rgb)
++  const dirt = rgb(v.dirt), lip = rgb(v.lip), sm = rgb(v.seam), cl = rgb(v.cliff)
++  const px = { x: w.pit.x + w.pit.size / 2, y: w.pit.y + w.pit.size / 2 }
++  const flat = NAME === 'C'
++  const im = c.createImageData(W * z, H * z), d = im.data
++  for (let y = 0, k = 0; y < H * z; y++)
++    for (let x = 0; x < W * z; x++, k += 4) {
++      const X = (x + 0.5) / z, Y = (y + 0.5) / z
++      const n1 = tn(X * 0.35, Y * 0.35), n2 = tn(X * 1.7 + 40, Y * 1.7), n3 = tn(X * 7, Y * 7 + 9)
++      const wx = X + (n2 - 0.5) * 0.35, wy = Y + (tn(X * 1.7, Y * 1.7 + 80) - 0.5) * 0.35
++      const hi = high(wx, wy) > 0.5
++      const pal = hi ? highs : lows
++      let t = n1 * 0.62 + n2 * 0.28 + n3 * 0.1
++      let r: number, g: number, b: number
++      if (flat) { const p = pal[t < 0.42 ? 1 : t > 0.6 ? 2 : 0]; [r, g, b] = p }
++      else {
++        const p = t < 0.5 ? pal[2] : pal[0], q = t < 0.5 ? pal[0] : pal[1], m = Math.min(1, Math.max(0, t < 0.5 ? (t - 0.2) / 0.3 : (t - 0.5) / 0.3))
++        r = p[0] + (q[0] - p[0]) * m; g = p[1] + (q[1] - p[1]) * m; b = p[2] + (q[2] - p[2]) * m
++        const s = 0.93 + n3 * 0.14; r *= s; g *= s; b *= s
++      }
++      const mix = (to: number[], m: number) => { r += (to[0] - r) * m; g += (to[1] - g) * m; b += (to[2] - b) * m }
++      const ro = rock(wx, wy)
++      if (!hi) {
++        // worn dirt in the middle of the lanes, away from the rock
++        const worn = (tn(X * 0.22 + 7, Y * 0.22 + 3) - 0.5) * 3 + (n2 - 0.5) * 0.9 - ro * 2
++        if (flat ? worn > 0.45 : worn > 0) mix(dirt, flat ? 1 : Math.min(0.75, worn * 1.4))
++        mix(cl, flat ? (ro > 0.3 ? 0.8 : 0) : Math.min(0.85, ro * 1.25))
++      } else {
++        mix(cl, flat ? (ro > 0.45 ? 0.6 : 0) : ro * 0.7)
++        if (ro > 0.12 && ro < 0.3) mix(lip, flat ? 0.8 : 0.35)
++      }
++      const se = seam(wx, wy)
++      if (se > 0.1) mix(sm, flat ? (se > 0.35 ? 1 : 0) : Math.min(0.85, se * 0.95))
++      const dx = X - px.x, dy = Y - px.y, dist = Math.hypot(dx, dy) + (n2 - 0.5) * 0.9
++      if (dist < 7.6) {
++        // round, cracked arena in place of the red square
++        const p = pit[n1 > 0.55 ? 1 : n1 < 0.4 ? 2 : 0]
++        const e = Math.min(1, (7.6 - dist) / (flat ? 0.1 : 0.9))
++        mix(p, e)
++        const ang = Math.atan2(dy, dx), ring = Math.floor(dist / 1.5)
++        const seg = 8 + ring * 4, f = ((ang / (Math.PI * 2)) * seg + ring * 0.5 + 100) % 1, fr = (dist / 1.5) % 1
++        const joint = Math.min(f, 1 - f) * (Math.max(1, dist) * 6.28) / seg
++        if ((joint < 0.06 || Math.min(fr, 1 - fr) * 1.5 < 0.06) && e > 0.5) mix([20, 8, 18], 0.5)
++      }
++      d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255
++    }
++  c.putImageData(im, 0, 0)
++}
++// The Pit's light: white-hot rune lines with a wide orange bloom, on their own transparent layer.
++export function runeCanvas() {
++  const S = 2048, k = S / 17, c = document.createElement('canvas')
++  c.width = c.height = S
++  const x = c.getContext('2d')!
++  x.translate(S / 2, S / 2)
++  const lines = () => {
++    for (const r of [3, 6]) { x.beginPath(); x.arc(0, 0, r * k, 0, 7); x.stroke() }
++    x.save(); x.globalAlpha *= 0.55; x.beginPath(); x.arc(0, 0, 6.35 * k, 0, 7); x.stroke(); x.restore()
++    for (let i = 0; i < 12; i++) {
++      x.save(); x.rotate((i * Math.PI) / 6); x.translate(4.5 * k, 0); x.scale(k, k); x.lineWidth /= k
++      x.beginPath()
++      if (i % 3 === 0) { x.moveTo(-0.8, -0.45); x.lineTo(0.6, 0); x.lineTo(-0.8, 0.45); x.moveTo(-0.3, 0); x.lineTo(-1.1, 0) }
++      else if (i % 3 === 1) { x.moveTo(-0.6, 0); x.lineTo(0, -0.42); x.lineTo(0.6, 0); x.lineTo(0, 0.42); x.closePath(); x.moveTo(-0.14, 0); x.lineTo(0.14, 0) }
++      else { x.moveTo(-0.6, -0.3); x.lineTo(0.6, -0.3); x.moveTo(-0.6, 0.3); x.lineTo(0.6, 0.3); x.moveTo(-0.25, -0.3); x.lineTo(0.25, 0.3) }
++      x.stroke(); x.restore()
++    }
++  }
++  x.lineCap = x.lineJoin = 'round'
++  for (const [w, col, blur, a] of [[34, '#ff3a08', 90, 0.35], [20, '#ff5a14', 46, 0.75], [11, '#ff9a3c', 18, 1], [5, '#fff0c4', 6, 1]] as [number, string, number, number][]) {
++    x.lineWidth = w; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur; x.globalAlpha = a; lines()
++  }
++  return c
++}
++export function runes(cx: number, cy: number) {
++  const g = new T.Group(), rc = runeCanvas(), map = new T.CanvasTexture(rc)
++  ;(globalThis as any).RUNES = rc
++  map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8
++  const add = (tex: T.Texture, size: number, o: number, col = '#fff') => {
++    const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false }))
++    m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.05, cy); m.renderOrder = -9; g.add(m)
++  }
++  add(softDot(), 26, 0.42, '#ff4a12'); add(map, 17, 1)
++  return g
++}
++export function pitLights(cx: number, cy: number, power: number) {
++  const g = new T.Group()
++  for (let i = 0; i < 4; i++) {
++    const a = (i * Math.PI) / 2 + 0.78, l = new T.PointLight('#ff6a24', power, 13, 1.6)
++    l.position.set(cx + Math.cos(a) * 5, 0.9, cy + Math.sin(a) * 5); g.add(l)
++  }
++  return g
++}
++export function pool(c: CanvasRenderingContext2D, x: number, y: number, r: number, col: string, a: number) {
++  c.save(); c.globalCompositeOperation = 'lighter'
++  const g = c.createRadialGradient(x, y, 0, x, y, r), [R, Gg, Bb] = rgb(col)
++  for (const [s, m] of [[0, 1], [0.35, 0.5], [0.7, 0.14], [1, 0]]) g.addColorStop(s, `rgba(${R},${Gg},${Bb},${Math.min(1, a * m)})`)
++  c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore()
++}
++
++// Rock and crystal paint: lit tops, dark feet, moss patches.
++export function restyle(name: string, mat: T.Material): T.Material {
++  const v = V
++  if (!v || !['basalt', 'boulder', 'crystal-seam', 'gold-seam'].includes(name)) return mat
++  const gem = name.endsWith('seam')
++  const [hot, deep] = name === 'gold-seam' ? ['#ffb52e', '#8a4a10'] : v.crystal
++  const m = gem ? (mat as T.MeshStandardMaterial).clone() : new T.MeshStandardMaterial({ flatShading: true, roughness: 0.95, metalness: 0 })
++  m.onBeforeCompile = (s) => {
++    s.uniforms.cTop = { value: new T.Color(gem ? hot : v.top) }
++    s.uniforms.cSide = { value: new T.Color(gem ? deep : v.side) }
++    s.uniforms.cLow = { value: new T.Color(v.rockLow) }
++    s.uniforms.cMoss = { value: new T.Color(v.moss) }
++    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vW; varying float vH; varying float vR;')
++      .replace('#include <begin_vertex>', `#include <begin_vertex>
++      vUp = normal.y; vec4 wp = instanceMatrix * vec4(position,1.); vW = wp.xyz; vH = wp.y - instanceMatrix[3].y; vR = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9,78.2)))*4375.5);`)
++    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
++      varying float vUp; varying vec3 vW; varying float vH; varying float vR; uniform vec3 cTop,cSide,cLow,cMoss;
++      float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`)
++      .replace('#include <color_fragment>', gem ? `#include <color_fragment>
++        diffuseColor.rgb = mix(diffuseColor.rgb, mix(cSide,cTop,smoothstep(.1,1.1,vH)), .7);` : `
++        float up = smoothstep(.45,.75,vUp);
++        vec3 col = mix(cSide, cTop, up);
++        float mo = smoothstep(${(1 - v.mossAmt).toFixed(2)}, ${(1.05 - v.mossAmt).toFixed(2)}, n2(vW.xz*.55)*.75+n2(vW.xz*3.)*.25) * up * step(.01, ${v.mossAmt.toFixed(2)});
++        col = mix(col, cMoss, mo);
++        col *= .86 + .28*vR;
++        col = mix(cLow, col, smoothstep(-.1, 1.5, vH));
++        diffuseColor.rgb = col;`)
++      .replace('#include <emissivemap_fragment>', gem ? `totalEmissiveRadiance += mix(cSide,cTop,smoothstep(.2,1.1,vH)) * .55;` : '')
++  }
++  m.customProgramCacheKey = () => NAME + name
++  return m
++}
++const hullCache = new Map<string, T.Material>()
++export function hullMaterial(width: number) {
++  const key = String(width)
++  let m = hullCache.get(key)
++  if (!m) {
++    const b = new T.MeshBasicMaterial({ color: '#140c22', side: T.BackSide })
++    b.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothN;').replace('#include <begin_vertex>', `vec3 transformed = position + smoothN * ${width.toFixed(4)};`) }
++    b.customProgramCacheKey = () => 'hull' + key
++    hullCache.set(key, (m = b))
++  }
++  return m
++}
++// One normal per corner, so the ink line has no gaps on flat-shaded models.
++export function smooth(g: T.BufferGeometry) {
++  if (g.getAttribute('smoothN')) return g
++  const p = g.getAttribute('position'), n = g.getAttribute('normal'), sum = new Map<string, T.Vector3>()
++  const key = (i: number) => [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 500)).join()
++  const v = new T.Vector3()
++  for (let i = 0; i < p.count; i++) { const k = key(i); sum.set(k, (sum.get(k) ?? new T.Vector3()).add(v.fromBufferAttribute(n, i))) }
++  const out = new Float32Array(p.count * 3)
++  for (let i = 0; i < p.count; i++) v.copy(sum.get(key(i))!).normalize().toArray(out, i * 3)
++  g.setAttribute('smoothN', new T.BufferAttribute(out, 3))
++  return g
++}
++export function outline(root: T.Object3D, width: number) {
++  const list: T.Mesh[] = []
++  root.traverse((n) => { if (n instanceof T.Mesh) list.push(n) })
++  for (const n of list) {
++    smooth(n.geometry)
++    const k = n instanceof T.SkinnedMesh ? new T.SkinnedMesh(n.geometry, hullMaterial(width)) : new T.Mesh(n.geometry, hullMaterial(width))
++    if (n instanceof T.SkinnedMesh) { (k as T.SkinnedMesh).bind(n.skeleton, n.bindMatrix); k.frustumCulled = false }
++    k.position.copy(n.position); k.quaternion.copy(n.quaternion); k.scale.copy(n.scale)
++    k.userData.hull = true
++    n.parent!.add(k)
++  }
++}
++let dot: T.Texture | undefined
++function softDot() {
++  if (dot) return dot
++  const c = document.createElement('canvas'); c.width = c.height = 128
++  const x = c.getContext('2d')!, g = x.createRadialGradient(64, 64, 0, 64, 64, 64)
++  g.addColorStop(0, '#fff'); g.addColorStop(0.3, '#ffffff88'); g.addColorStop(0.65, '#ffffff22'); g.addColorStop(1, '#ffffff00')
++  x.fillStyle = g; x.fillRect(0, 0, 128, 128)
++  return (dot = new T.CanvasTexture(c))
++}
++export function glow(col: string, size: number, a: number) {
++  const s = new T.Sprite(new T.SpriteMaterial({ map: softDot(), color: col, transparent: true, opacity: a, blending: T.AdditiveBlending, depthWrite: false }))
++  s.scale.setScalar(size); return s
++}
++// Contact shadow under every unit.
++export function blob(r: number) {
++  const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: softDot(), color: '#000', transparent: true, opacity: NAME === 'C' ? 0.75 : 0.9, depthWrite: false }))
++  m.rotation.x = -Math.PI / 2; m.scale.set(r * 2.5, r * 1.9, 1); m.position.set(r * 0.2, 0.04, r * 0.1); m.renderOrder = -5
++  m.userData.hull = true
++  return m
++}
++// Warm light on the ground around a building. Flat, so it never cuts into the floor.
++export function groundGlow(col: string, size: number, a: number) {
++  const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: softDot(), color: col, transparent: true, opacity: a, blending: T.AdditiveBlending, depthWrite: false }))
++  m.rotation.x = -Math.PI / 2; m.renderOrder = -4; m.userData.hull = true
++  return m
++}
++// Tufts, flowers and pebbles: dressing with no gameplay meaning.
++export function dressing(land: T.Scene, w: any, at: (x: number, y: number) => number) {
++  const v = V!
++  const blade = new T.ConeGeometry(0.045, 0.34, 3); blade.translate(0, 0.17, 0)
++  const petal = new T.IcosahedronGeometry(0.07, 0), stone = new T.IcosahedronGeometry(0.16, 0)
++  const spots: { g: number; m: T.Matrix4; c: string }[] = [], o = new T.Object3D()
++  for (let j = 0; j < w.h; j++) for (let i = 0; i < w.w; i++) {
++    if (w.rows[j][i] !== '.' || w.heights[j][i] === 'R') continue
++    const hi = w.heights[j][i] === 'H', q = hash(i, j), dense = noise(i * 0.35, j * 0.35)
++    if (Math.hypot(i - w.pit.x - w.pit.size / 2, j - w.pit.y - w.pit.size / 2) < 9) continue
++    if (dense > 0.52 && q > (hi ? 0.45 : 0.4)) for (let k = 0; k < 6; k++) {
++      const x = i + 0.5 + (hash(i + k, j) - 0.5) * 0.7, y = j + 0.5 + (hash(i, j + k * 3) - 0.5) * 0.6
++      o.position.set(x, at(x, y), y); o.rotation.set((hash(k, i) - 0.5) * 0.7, q * 6, (hash(k, j) - 0.5) * 0.8); o.scale.setScalar(0.7 + hash(k, i + j) * 0.7); o.updateMatrix()
++      spots.push({ g: 0, m: o.matrix.clone(), c: hi ? v.blades[k % 3] : v.blades[(k + 1) % 2] })
++    } else if (q > 0.955) { const x = i + 0.5, y = j + 0.5; o.position.set(x, at(x, y) + 0.05, y); o.rotation.set(q * 9, q * 50, 0); o.scale.setScalar(0.7 + dense); o.updateMatrix(); spots.push({ g: 2, m: o.matrix.clone(), c: v.top }) }
++    if (hi && dense > 0.6 && q < 0.16) for (let k = 0; k < 3; k++) { const x = i + 0.2 + hash(k, i) * 0.6, y = j + 0.2 + hash(k, j) * 0.6; o.position.set(x, at(x, y) + 0.16, y); o.scale.setScalar(1); o.updateMatrix(); spots.push({ g: 1, m: o.matrix.clone(), c: v.flower }) }
++  }
++  ;[blade, petal, stone].forEach((geo, g) => {
++    const list = spots.filter((s) => s.g === g)
++    const mesh = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ flatShading: true }), list.length)
++    list.forEach((s, i) => { mesh.setMatrixAt(i, s.m); mesh.setColorAt(i, new T.Color(s.c)) })
++    mesh.frustumCulled = false; mesh.castShadow = g === 2; land.add(mesh)
++  })
++}
++// Pointed felt hat and hand lantern for the Gnome.
++export function dressGnome(root: T.Object3D, color: string) {
++  root.updateMatrixWorld(true)
++  const head = root.getObjectByName('Head')!
++  const box = new T.Box3().setFromObject(root)
++  const hp = head.getWorldPosition(new T.Vector3())
++  const hat = new T.Group()
++  const felt = new T.MeshLambertMaterial({ color, flatShading: true })
++  const r = (box.max.x - box.min.x) * 0.36
++  const rings = [[r, 0], [r * 0.8, r * 0.75], [r * 0.52, r * 1.6], [r * 0.24, r * 2.3]]
++  let off = 0
++  for (let i = 0; i < rings.length; i++) {
++    const [a, y] = rings[i], n = rings[i + 1]
++    const seg = new T.Mesh(new T.CylinderGeometry(n ? n[0] : 0.01, a, (n ? n[1] : y + r * 0.7) - y, 9), felt)
++    seg.position.set(off, y + ((n ? n[1] : y + r * 0.7) - y) / 2, -off * 0.6); seg.rotation.z = -i * 0.16; off += i * r * 0.13
++    seg.userData.hat = true; hat.add(seg)
++  }
++  const band = new T.Mesh(new T.CylinderGeometry(r * 1.03, r * 1.08, r * 0.2, 10), new T.MeshLambertMaterial({ color: '#f0b64a', flatShading: true })); band.position.y = r * 0.12; hat.add(band)
++  const holder = new T.Group(); holder.add(hat)
++  holder.position.set(hp.x, box.max.y - r * 0.55, hp.z)
++  root.add(holder); root.updateMatrixWorld(true); head.attach(holder)
++}
+--- a/src/client/fog.ts	2026-12-29 02:54:14.000000000 +0000
++++ b/src/client/fog.ts	2026-12-29 13:13:41.006726449 +0000
+@@ -3,6 +3,7 @@
+ import { distance, seesTile, type Point, type Snapshot } from '../shared/model.ts'
+ import { ctx, tilt } from './paint.ts'
+ import type { Board } from './board.ts'
++import { V, noise } from './drafts.ts'
+ 
+ function layer(stencilFunc: T.StencilFunc) {
+   const canvas = document.createElement('canvas')
+@@ -67,6 +68,21 @@
+   }
+ }
+ 
++let mask: HTMLCanvasElement | undefined
++function mistMask(board: Board, s: Snapshot) {
++  if (mask) return mask
++  const q = 4, W = board.w.w * q, H = board.w.h * q
++  mask = document.createElement('canvas'); mask.width = W; mask.height = H
++  const c = mask.getContext('2d')!, im = c.createImageData(W, H), me = s.units.find((u) => u.id === s.me)!
++  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
++    const X = x / q, Y = y / q, n = noise(X * 0.28, Y * 0.28) * 0.6 + noise(X * 0.8, Y * 0.8 + 20) * 0.28 + noise(X * 2.3, Y * 2.3) * 0.12
++    const d = Math.hypot((X - me.x) / 1.15, Y - me.y) + (n - 0.5) * 7
++    const e = Math.min(1, Math.max(0, (d - 11.5) / 3)), k = (y * W + x) * 4, t = 0.55 + n * 0.75
++    im.data[k] = 74 * t; im.data[k + 1] = 92 * t; im.data[k + 2] = 138 * t; im.data[k + 3] = e * (175 + n * 80)
++  }
++  c.putImageData(im, 0, 0)
++  return mask
++}
+ function paintFog(board: Board, s: Snapshot, canvas: HTMLCanvasElement, clipElevation: boolean) {
+   const fc = canvas.getContext('2d')!
+   fc.setTransform(canvas.width / innerWidth, 0, 0, canvas.height / innerHeight, 0, 0)
+@@ -82,8 +98,13 @@
+   }
+   fc.globalCompositeOperation = 'source-over'
+   fc.clearRect(0, 0, w, h)
+-  fc.fillStyle = '#071327aa'
++  fc.fillStyle = V?.fog ?? '#071327aa'
+   fc.fillRect(0, 0, w, h)
++  if (V && (globalThis as any).MIST) {
++    const mist = mistMask(board, s), a = board.screen({ x: 0, y: 0 }), k = z
++    fc.save(); fc.imageSmoothingEnabled = true; fc.imageSmoothingQuality = 'high'
++    fc.drawImage(mist, a.x, a.y, board.w.w * k, board.w.h * k * tilt); fc.restore()
++  }
+   fc.globalCompositeOperation = 'destination-out'
+   fc.save()
+   fc.scale(1, tilt)
+--- a/src/client/models.ts	2026-12-29 02:54:14.000000000 +0000
++++ b/src/client/models.ts	2026-12-29 13:14:45.358665425 +0000
+@@ -18,8 +18,9 @@
+ } from './consts.ts'
+ import { equip, wear } from './gear.ts'
+ import { turn, turnEase } from './turn.ts'
++import { smooth, V, restyle, outline, blob, groundGlow, hullMaterial, dressGnome } from './drafts.ts'
+ 
+-export type Place = { x: number; y: number; z: number; turn: number; scaleY?: number }
++export type Place = { x: number; y: number; z: number; turn: number; scaleY?: number; wide?: number }
+ type Actor = {
+   name: string
+   root: T.Object3D
+@@ -125,11 +126,12 @@
+       matrix = new T.Matrix4()
+     source.traverse((node) => {
+       if (!(node instanceof T.Mesh)) return
+-      const mesh = new T.InstancedMesh(node.geometry, node.material, places.length)
++      const mesh = new T.InstancedMesh(node.geometry, restyle(name, node.material as T.Material), places.length)
++      if (V) { mesh.castShadow = true; mesh.receiveShadow = true }
+       places.forEach((p, i) => {
+         at.position.set(p.x, p.z, p.y)
+         at.rotation.y = p.turn
+-        at.scale.y = p.scaleY ?? 1
++        at.scale.set(p.wide ?? 1, p.scaleY ?? 1, p.wide ?? 1)
+         at.updateMatrix()
+         mesh.setMatrixAt(i, matrix.multiplyMatrices(at.matrix, node.matrixWorld))
+       })
+@@ -137,6 +139,12 @@
+       sceneryMaterial(mesh)
+       this.scenery.push(mesh)
+       land.add(mesh)
++      if (V?.outline) {
++        const hull = new T.InstancedMesh(smooth(node.geometry), hullMaterial(V.outline), places.length)
++        hull.instanceMatrix = mesh.instanceMatrix
++        hull.frustumCulled = false
++        land.add(hull)
++      }
+     })
+   }
+ 
+@@ -344,6 +352,17 @@
+       rest.set(node, node.position.y)
+     })
+     const top = new T.Box3().setFromObject(asset.scene).max.y
++    if (V) {
++      const size = new T.Box3().setFromObject(asset.scene).getSize(new T.Vector3())
++      
++      if (V.outline && !name.startsWith('wall')) outline(root, V.outline * (name === 'gnome' ? 0.5 : 0.35))
++      root.add(blob(Math.max(size.x, size.z) * (size.y > 1.2 && size.x < 1.2 ? 0.55 : 0.56)))
++      if (size.x > 1.2 || name === 'lantern') {
++        const g = groundGlow(V.warm, Math.max(size.x, size.z) * 2.6, V.warmA * 0.55)
++        g.position.set(0, 0.06, size.z * 0.2)
++        root.add(g)
++      }
++    }
+     this.scene.add(root)
+     // Old shots from before this unit was seen must not replay.
+     return { name, root, mixer, clips, rest, top, lastShot: s.t - 0.1, movingUntil: -1, lastLevel }
+@@ -382,6 +401,8 @@
+     }
+     actor.root.traverse((node) => {
+       if (!(node instanceof T.Mesh)) return
++      if (node.userData.hat) return void (node.material as T.MeshLambertMaterial).color.set(team)
++      if (node.userData.hull || !node.userData.base) return
+       const base = node.userData.base as T.MeshStandardMaterial
+       const color = a.ghost ? (base.name === 'Team' ? '#354050' : '#556070') : (slots[base.name] ?? '')
+       if (!color) return void (node.material = base)
+--- a/src/client/paint.ts	2026-12-29 02:54:14.000000000 +0000
++++ b/src/client/paint.ts	2026-12-29 12:54:42.322326691 +0000
+@@ -51,7 +51,7 @@
+     ctx.stroke()
+   }
+   text(x: number, y: number, msg: string, col: string) {
+-    ctx.font = 'bold 12px system-ui'
++    ctx.font = ({ A: '700 14px Alegreya Sans', B: '700 15px Grenze', C: '400 14px Lilita One' } as any)[(globalThis as any).DRAFT] ?? 'bold 12px system-ui'
+     ctx.textAlign = 'center'
+     ctx.lineWidth = 4
+     ctx.strokeStyle = '#0a1a22'
+--- a/src/client/scenery.ts	2026-12-29 02:54:14.000000000 +0000
++++ b/src/client/scenery.ts	2026-12-29 13:13:41.006379948 +0000
+@@ -8,11 +8,12 @@
+ import { BASALT, DEN_ART as D } from './consts.ts'
+ import { den } from '../shared/balance.ts'
+ import { mid } from '../shared/model.ts'
++import { V, NAME, paintGround, pool, noise, dressing, glow } from './drafts.ts'
+ 
+ // Paints the floor, minimap and terrain mesh, and places the scenery models. Returns the terrain mesh.
+ export function buildLand(board: Board) {
+   const w = board.w
+-  const z = 16
++  const z = V ? V.z : 16
+   board.floor.width = w.w * z
+   board.floor.height = w.h * z
+   board.map.width = mini.width = w.w * 3
+@@ -26,6 +27,9 @@
+     kind.places.push(place)
+     kind.batch.add(fallback)
+   }
++  if (V) paintGround(c, w, z)
++  const real = c.fillRect
++  if (V) c.fillRect = () => {}
+   for (let j = 0; j < w.h; j++)
+     for (let i = 0; i < w.w; i++) {
+       const k = w.rows[j][i],
+@@ -39,7 +43,7 @@
+       const col = (
+         { '#': rock, '~': '#337ba1', T: '#244b43', '*': blue, $: gold, D: '#8e4741' } as Record<string, string>
+       )[k]
+-      m.fillStyle = col || (high ? '#81ae71' : ramp ? '#f7cf8e' : '#425951')
++      m.fillStyle = V ? (k === '#' ? V.cliff : col || (high ? V.highs[0] : ramp ? V.warm : V.lows[2])) : col || (high ? '#81ae71' : ramp ? '#f7cf8e' : '#425951')
+       m.fillRect(i * 3, j * 3, 3, 3)
+       c.fillStyle =
+         col ||
+@@ -76,7 +80,7 @@
+           .some((row) => row.slice(Math.max(0, i - belt), i + belt + 1).includes('H'))
+         const place: Place = { ...spot }
+         if (cliff) {
+-          place.scaleY = minHeight + heightSpread * n
++          place.scaleY = V ? 0.62 + 0.62 * noise(i * 0.45, j * 0.45) + 0.16 * n : minHeight + heightSpread * n
+           // Keep the taller columns and their broken feet off the lanterns.
+           const rampAt = (dx: number, dy: number) => Number(w.heights[j + dy]?.[i + dx] === 'R')
+           const dx = rampAt(-1, 0) - rampAt(1, 0)
+@@ -88,6 +92,16 @@
+             place.scaleY = Math.min(place.scaleY, BASALT.shoulderHeight)
+           }
+         }
++        if (V && cliff && (globalThis as any).BEND !== 0) {
++          const solid = (a: number, b: number) => w.rows[b]?.[a] === '#'
++          const inBig = (a: number, b: number) => solid(a, b) && solid(a + 1, b) && solid(a, b + 1) && solid(a + 1, b + 1) && a % 2 === 0 && b % 2 === 0 && noise(a * 3.1, b * 2.7) > 0.52 && ![-1, 0, 1, 2].some((q) => [-1, 0, 1, 2].some((r) => w.heights[b + r]?.[a + q] === 'R'))
++          if (inBig(i, j)) { place.x += 0.5; place.y += 0.5; place.wide = 1.95; place.scaleY = 1.12 + 0.35 * n }
++          else if (inBig(i - 1, j) || inBig(i, j - 1) || inBig(i - 1, j - 1)) continue
++          else {
++            const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !solid(i + a, j + b)).length
++            if (open >= 2) place.scaleY = 0.42 + 0.12 * n
++          }
++        }
+         stand(cliff ? 'basalt' : 'boulder', place, [
+           [
+             'ball',
+@@ -111,12 +125,20 @@
+           ['gem', x, y, 0.8 + height, 0.91, 1.75 + n, 0.94, col, n * 5],
+         ])
+     }
++  if (V) c.fillRect = real
++  if (V) for (let j = 0; j < w.h; j++) for (let i = 0; i < w.w; i++) if (w.rows[j][i] === '*') pool(c, (i + 0.5) * z, (j + 0.5) * z, 2.2 * z, V.glow, NAME === 'A' ? 0.16 : 0.05)
+   for (const plot of w.plots) {
+     paintRamp(c, plot, z)
+     for (const depth of [0.12, 2.88])
+       for (const offset of [-0.03, 4.03]) {
+         const { x, y } = rampPoint(plot, depth, offset),
+           base = board.ground.at(x, y)
++        if (V) {
++          pool(c, x * z, y * z, 5.5 * z, V.warm, V.warmA * 0.62)
++          const g = glow(V.warm, 2.6, V.warmA)
++          g.position.set(x, base + 0.95, y + 0.3)
++          board.land.add(g)
++        }
+         stand('ramp-beacon', { x, y, z: base, turn: 0 }, [
+           ['pillar', x, y, base + 0.5, 0.51, 1.05, 0.51, '#443a32'],
+           ['pillar', x, y, base + 1.02, 0.58, 0.17, 0.58, '#b3894f'],
+@@ -127,7 +149,7 @@
+   const center = mid(w.pit)
+   c.strokeStyle = '#ed955e'
+   c.lineWidth = 1.5
+-  for (const r of [2.4, 4.6, 5]) {
++  for (const r of V ? [] : [2.4, 4.6, 5]) {
+     c.beginPath()
+     c.arc(center.x * z, center.y * z, r * z, 0, Math.PI * 2)
+     c.stroke()
+@@ -172,11 +194,17 @@
+   }
+   const tex = new T.CanvasTexture(board.floor)
+   tex.colorSpace = T.SRGBColorSpace
+-  tex.magFilter = T.NearestFilter
++  tex.magFilter = V ? T.LinearFilter : T.NearestFilter
++  if (V) tex.anisotropy = 8
+   const geo = new T.PlaneGeometry(w.w, w.h, w.w, w.h)
+   const points = geo.attributes.position
+   for (let i = 0; i < points.count; i++) points.setZ(i, board.ground.vertices[i])
+-  const plane = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex }))
++  if (V) geo.computeVertexNormals()
++  const plane = new T.Mesh(geo, (V ? new T.MeshLambertMaterial({ map: tex }) : new T.MeshBasicMaterial({ map: tex })) as T.MeshBasicMaterial)
++  if (V) {
++    plane.receiveShadow = true
++    dressing(board.land, w, (x, y) => board.ground.at(x, y))
++  }
+   plane.rotation.x = -Math.PI / 2
+   plane.position.set(w.w / 2, 0, w.h / 2)
+   return plane
+--- a/src/client/status.ts	2026-12-29 02:54:14.000000000 +0000
++++ b/src/client/status.ts	2026-12-29 12:54:42.322371259 +0000
+@@ -46,10 +46,12 @@
+               0.57 * board.models.top(a.id) + a.size * 0.2,
+             )),
+       len = clamp(z * a.size, 32, 90)
+-    ctx.fillStyle = '#07121b'
+-    ctx.fillRect(p.x - len / 2 - 2, yy - 2, len + 4, 8)
+-    ctx.fillStyle = col
+-    ctx.fillRect(p.x - len / 2, yy, (len * a.hp) / a.max, 4)
++    if (!((globalThis as any).DRAFT && 'ABC'.includes((globalThis as any).DRAFT) && isBuilding(a.kind) && a.hp >= a.max)) {
++      ctx.fillStyle = '#07121b'
++      ctx.fillRect(p.x - len / 2 - 2, yy - 2, len + 4, 8)
++      ctx.fillStyle = col
++      ctx.fillRect(p.x - len / 2, yy, (len * a.hp) / a.max, 4)
++    }
+     const wait = Math.max(a.finish, a.ready) - s.t
+     let label =
+       wait > 0

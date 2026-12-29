@@ -5,7 +5,6 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { carts, isBuilding, swords, tiersOf } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
 import {
-  APPRENTICE_SCALE,
   GNOME_COLORS,
   HOUND_MODELS,
   LEVELS_PER_FORM,
@@ -43,8 +42,7 @@ const RECOIL = new T.LinearInterpolant(new Float64Array(RECOIL_TIMES), new Float
 // The model file for a unit. A form is a run of levels that share one file.
 export function modelName(a: Pick<Entity, 'kind' | 'level' | 'look'>) {
   if (a.kind === 'Hound') return HOUND_MODELS[a.look ?? 0]
-  // Stand-in until the Builder has its own model.
-  if (a.kind === 'Builder') return 'gnome'
+  if (a.kind === 'Builder') return 'armadillo'
   const per = LEVELS_PER_MODEL[a.kind]
   return per ? a.kind.toLowerCase() + '-' + Math.ceil(a.level / per) : a.kind.toLowerCase()
 }
@@ -55,6 +53,7 @@ export const UNIT_MODELS = [
   'gnome',
   'spirit',
   'mole',
+  'armadillo',
   'lantern',
   'burrow',
   'library',
@@ -162,9 +161,8 @@ export class Models {
     const walking = s.t < actor.movingUntil
     root.position.set(pos.x, height, pos.y)
     root.visible = true
-    const [wide, tall] = a.kind === 'Shaft' ? shaftSize[a.size] : [1, 1],
-      small = a.kind === 'Builder' ? APPRENTICE_SCALE : 1
-    root.scale.set(wide * small, tall * small, wide * small)
+    const [wide, tall] = a.kind === 'Shaft' ? shaftSize[a.size] : [1, 1]
+    root.scale.set(wide, tall, wide)
     if (a.finish > s.t) root.scale.y *= 1 + Math.sin(s.t * 19) * 0.025
     this.paint(actor, a, s)
     if (a.kind === 'Hound') equip(root, a.items ?? [])
@@ -276,13 +274,14 @@ export class Models {
   }
 
   actorRoot(id: number) {
-    return this.actors.get(id)?.root
+    const actor = this.actors.get(id)
+    return actor?.current?.getClip().name === 'Dig' ? undefined : actor?.root
   }
 
   // Height of the drawn model in tiles, for health bars and picking units.
   top(id: number) {
     const actor = this.actors.get(id)
-    return actor ? actor.top * actor.root.scale.y : 0
+    return actor && this.actorRoot(id) ? actor.top * actor.root.scale.y : 0
   }
 
   // Whether the ray meets the drawn model.
@@ -293,7 +292,23 @@ export class Models {
 
   // Call once per frame after the updates: drops units that left the view and places loot.
   finish(s: Snapshot, seen: Set<number>, heightAt: (x: number, y: number) => number) {
-    for (const id of this.actors.keys()) if (!seen.has(id)) this.remove(id)
+    // Only keep an existing, visible model for a confirmed dig. No replay on entering sight.
+    for (const [id, actor] of this.actors) {
+      if (seen.has(id)) continue
+      const dig = actor.clips.get('Dig')
+      const cue = dig && s.digs.find((d) => d.id === id)
+      if (!dig || !cue || s.t - cue.t >= dig.getClip().duration) {
+        this.remove(id)
+        continue
+      }
+      if (actor.current !== dig) {
+        actor.mixer.stopAllAction()
+        actor.current = dig.reset().play()
+        dig.paused = true
+      }
+      dig.time = s.t - cue.t
+      actor.mixer.update(0)
+    }
     for (const drop of this.drops) drop.removeFromParent()
     this.drops = s.drops.flatMap((d) => {
       const asset = this.assets.get(d.cache ? 'hunter-cache' : 'gold-pickup')

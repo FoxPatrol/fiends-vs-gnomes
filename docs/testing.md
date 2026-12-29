@@ -87,13 +87,13 @@ One file per game area. Put a new test in the file of its area.
 | `movement` | Paths from the hunter spawn, plot gates, Pit collisions, the shop aisle, straight lines, queued moves, attack-moves, speed, stuns and teleports between tiles, for players, carts and workers |
 | `collision` | Units that block, pass, plug a corridor, crowd one tile, share a seam, land beside each other or overlap after stealth |
 | `spells` | Casts, travel, refusals, failed casts, cooldowns, orders with odd keys |
-| `economy` | Build, upgrade, sell, trade, gifts, bulk orders, train, Apprentices and their Shafts, waypoints, income, limits, the Imp Bazaar and Heartwell at spawn, on the move and after Recall for hunters, display names |
+| `economy` | Build, upgrade, sell, trade, gifts, bulk orders, train, Armadillos and their Shafts, waypoints, income, gold text and who sees it, limits, the Imp Bazaar and Heartwell at spawn, on the move and after Recall for hunters, display names |
 | `combat` | Fiend attacks, towers, armour, repairs, damage and bounty numbers |
-| `vision` | Fog, height, stealth, inspection, what a snapshot must not reveal |
+| `vision` | Fog, height, stealth, inspection, dig witnesses and what a snapshot must not reveal |
 | `roles` | Death and return as Spirit or Hound, top bar, carts with passengers, practice tools |
 | `rooms` | The order filter, lobby, chat, reconnect, host migration, the Fiend leaving, rematch |
 | `terrain` | Client ramps, and the placement preview agreeing with the server |
-| `models`, `fiend` | GLB models, levels, gear, poses and casts, and Quills that never dip under the ground in any clip |
+| `models`, `fiend` | GLB models, levels, gear, poses, casts, Armadillo saddle color, walk and dig, and Quills that never dip under the ground in any clip |
 | `pose` | A caster of Snare or Recall who faces up the screen stands upright again after the spell's pose |
 | `income` | Floating income text: who shows it, how much, and to which side |
 | `selection`, `turn` | Click and box selection, body turns |

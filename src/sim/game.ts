@@ -72,6 +72,7 @@ export class Game {
   shots: Shot[] = []
   hits: BuildingHit[] = []
   events: CombatEvent[] = []
+  digs: { unit: Entity; t: number; witnesses: number[] }[] = []
   me: number
   multiplayer = false
   tick = 0
@@ -124,8 +125,8 @@ export class Game {
       if (w.rows[y][x] === '.') this.drops.push({ x, y, value: drops.value, cache: false })
     }
   }
-  event(kind: CombatEvent['kind'], pos: Point, text: string, entityId?: number, team?: CombatEvent['team']) {
-    this.events.push({ id: this.nextEvent++, t: this.t, x: pos.x, y: pos.y, text, kind, entityId, team })
+  event(kind: CombatEvent['kind'], pos: Point, text: string, entityId?: number, to?: CombatEvent['to']) {
+    this.events.push({ id: this.nextEvent++, t: this.t, x: pos.x, y: pos.y, text, kind, entityId, to })
   }
   random() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
@@ -237,7 +238,7 @@ export class Game {
     if (u.kind === 'Spirit') return
     if (p.hunter)
       return atShop(this.w.pit, p.unit)
-        ? shop(p, action, key, tier, t, atWell(this.w.pit, u))
+        ? shop(this, p, action, key, tier, atWell(this.w.pit, u))
         : fail(TEXT.game.returnPit)
     if (action === 'build' && valid && isBuilding(key)) return build(this, p, key, tier, pos, raw.id)
     if (!obj || obj.owner !== p.id) return
@@ -276,6 +277,7 @@ export class Game {
     this.rubble = this.rubble.filter((spot) => spot.until > t)
     if (this.hits.length) this.hits = this.hits.filter((hit) => t - hit.t < HIT_SECONDS)
     if (this.events.length) this.events = this.events.filter((event) => t - event.t < EVENT_SECONDS)
+    if (this.digs.length) this.digs = this.digs.filter((dig) => t - dig.t < EVENT_SECONDS)
     stepShots(this)
     const repairs = new Map<Entity, number>()
     for (const p of this.players) {
