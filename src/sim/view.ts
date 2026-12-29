@@ -198,6 +198,10 @@ export function snapshot(g: Game, seat: number): Snapshot {
     rubble: p.hunter ? [] : g.rubble,
     drops: g.drops.filter((d) => seen(d)),
     hits: g.hits.filter((hit) => !p.hunter || seenOn(hit, hit.id)),
+    fiendBody: g.fiend.death && visible(g, p, g.fiend.unit, sight) ? mid(g.fiend.unit) : undefined,
+    bodies: g.bodies
+      .filter(({ unit }) => visible(g, p, unit, sight))
+      .map(({ unit, t }) => ({ ...mid(unit), owner: unit.owner, t })),
     digs: g.digs
       .filter(({ unit, witnesses }) => witnesses.includes(p.id) && visible(g, p, unit, sight))
       .map(({ unit, t }) => ({ id: unit.id, t })),

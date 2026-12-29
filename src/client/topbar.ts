@@ -127,7 +127,7 @@ function clock() {
     '<div><small>' +
     phase +
     '</small><b>' +
-    time(head ? Math.ceil(wait) : s.t) +
+    time(head ? Math.ceil(wait) : s.t).replace(/\d/g, '<i>$&</i>') +
     '</b></div>' +
     (solo ? btn('speed', (s.speed || ui.previousSpeed) + '×', TEXT.hud.speedTip) : '') +
     '<i class="drain" style="width:' +

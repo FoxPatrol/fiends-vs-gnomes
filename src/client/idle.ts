@@ -34,6 +34,8 @@ async function load(url: string): Promise<Actor> {
   mixer.clipAction(T.AnimationClip.findByName(animations, 'Idle')!).play()
   let team: T.MeshStandardMaterial | undefined
   model.traverse((node) => {
+    // A skinned part's bounds don't follow the clip, so culling could drop it.
+    if (node instanceof T.SkinnedMesh) node.frustumCulled = false
     if (node instanceof T.Mesh && node.material.name === 'Team') team = node.material
   })
   return { model, mixer, box: new T.Box3(), team }
@@ -133,4 +135,14 @@ function draw() {
   const side = Math.round(Math.min(canvas.clientWidth, canvas.clientHeight) * devicePixelRatio)
   if (side && canvas.width !== side) renderer!.setSize(side, side, false)
   renderer!.render(scene, camera)
+}
+
+// The lobby and the results are never on screen together.
+export function resultRenderer() {
+  if (broken) return
+  shown = undefined
+  cancelAnimationFrame(frame)
+  frame = 0
+  renderer ??= create()
+  return renderer
 }

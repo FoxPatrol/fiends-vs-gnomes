@@ -2,6 +2,8 @@ import type { SpellKey } from './balance.ts'
 export const preferences = ['Gnome', 'Fiend', 'Either'] as const
 export const difficulties = ['Relaxed', 'Standard', 'Veteran'] as const
 export const grace = 60
+// Longest a new match waits for its players to load, in milliseconds.
+export const LOAD_MS = 5000
 export type Difficulty = (typeof difficulties)[number]
 export type Preference = (typeof preferences)[number]
 export type Profile = { name: string; role: Preference; support: SpellKey; mobility: SpellKey }

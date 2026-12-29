@@ -11,7 +11,7 @@ import type { Game } from '../src/sim/game.ts'
 import type { Player } from '../src/sim/player.ts'
 import { launch } from './chromium.ts'
 import { stage } from './stage.ts'
-import { collectErrors } from './suite.ts'
+import { collectErrors, opened } from './suite.ts'
 
 const USAGE = `usage: node tools/scene.ts <out.png> [options]
   --role Gnome|Fiend  whose eyes (default Gnome)
@@ -120,6 +120,7 @@ try {
   if (args.role === 'Fiend') await page.locator('[data-role=fiend]').click()
   await page.locator('#play').click()
   await page.locator('#mini').waitFor()
+  await opened(page)
   if (!args.bots) for (const player of s.game.players) player.bot = false
   if (Number(args.at)) skipTo(s.game, Number(args.at))
   if (args.do) change(s.game, args.do)

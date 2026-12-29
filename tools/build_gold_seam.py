@@ -2,9 +2,13 @@
 from math import radians, sin, cos
 from pathlib import Path
 
+import sys
 import bpy
 import bmesh
 from mathutils import Euler
+
+sys.path.insert(0, "tools")
+from build_glow import glow
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -47,18 +51,20 @@ for scale, heights in levels:
         ring.append(len(verts))
         verts.append(((x - .005) / .95 * scale, y * 1.0625 * scale, z))
     rings.append(ring)
-face(list(reversed(rings[0])), "263149")
-lower = ["354252", "3b4e60", "28394b", "3e5363", "344553", "263749", "41505b", "2d3f51"]
-upper = ["576b77", "819098", "596f80", "677b88", "4d6273", "52616f", "687889", "87969c"]
+face(list(reversed(rings[0])), "1a1f38")
+lower = ["1a1f38"] * 8
+upper = ["4a5270"] * 8
 for j in range(8):
     k = (j + 1) % 8
     face([rings[0][j], rings[0][k], rings[1][k], rings[1][j]], lower[j])
     face([rings[1][j], rings[1][k], rings[2][k], rings[2][j]], upper[j])
 crown = len(verts)
 verts.append((-.035, .024, .305))
-crown_colors = ["7c929d", "607581", "8d9fa5", "637885", "51677b", "8398a4", "70828e", "889aa3"]
+crown_colors = ["a3aabd"] * 8
 for j, color in enumerate(crown_colors):
     face([rings[2][j], rings[2][(j + 1) % 8], crown], color)
+
+first_glow = len(faces)
 
 # The clipped cross section has four broad faces and four narrower glint facets.
 section = [
@@ -123,6 +129,7 @@ shader = nodes["Principled BSDF"]
 shader.inputs["Roughness"].default_value = .82
 material.node_tree.links.new(vertex_color.outputs["Color"], shader.inputs["Base Color"])
 mesh.materials.append(material)
+glow(mesh, range(first_glow, len(faces)), "8a4a10", 0.6)
 
 # Check the closed components, winding, triangle areas, and grounded footprint.
 bm = bmesh.new()
@@ -156,5 +163,3 @@ bpy.ops.export_scene.gltf(
     export_animations=False,
 )
 print(len(mesh.polygons), "polygons", len(mesh.loop_triangles), "triangles", tuple(obj.dimensions))
-
-

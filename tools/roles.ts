@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { launch } from './chromium.ts'
-import { collectErrors, origin, shot } from './suite.ts'
+import { collectErrors, eventually, opened, origin, shot } from './suite.ts'
 type RoleWindow = Window & { audioStarts?: number; loopLength?: number }
 const browser = await launch()
 try {
@@ -54,6 +54,7 @@ try {
   await shot(page, 'newmenu')
   await page.locator('#play').click()
   await page.locator('#deck button[data-act=build]').waitFor()
+  await opened(page)
   await wait()
   await page.mouse.click(683, 321)
   await wait()
@@ -73,7 +74,7 @@ try {
   await page.mouse.click(555, 320)
   await wait()
   await shot(page, 'jump')
-  assert.match(await deck(), /^1[2345]$/m)
+  await eventually(async () => assert.match(await deck(), /^1[2345]$/m))
   await page.mouse.click(800, 320, { button: 'right' })
   await wait()
   await click('cart:unload')

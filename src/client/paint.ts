@@ -1,3 +1,4 @@
+import { TEXT_FONT } from './consts.ts'
 import type { Box, Point } from '../shared/model.ts'
 
 export const green = '#83ffd2',
@@ -51,7 +52,7 @@ export class Paint {
     ctx.stroke()
   }
   text(x: number, y: number, msg: string, col: string) {
-    ctx.font = 'bold 12px system-ui'
+    ctx.font = TEXT_FONT
     ctx.textAlign = 'center'
     ctx.lineWidth = 4
     ctx.strokeStyle = '#0a1a22'

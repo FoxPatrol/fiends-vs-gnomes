@@ -187,6 +187,8 @@ export type Snapshot = {
   shots: Shot[]
   hits: BuildingHit[]
   events: CombatEvent[]
+  fiendBody?: Point
+  bodies: (Point & { owner: number; t: number })[]
   // A consumed Armadillo can finish digging where the viewer last saw it.
   digs: { id: number; t: number }[]
   sight: Sight[]

@@ -19,6 +19,7 @@ export function defeat(g: Game, p: Player, reward = true) {
   if (p.unit.kind === 'Spirit' || p.unit.kind === 'Hound') {
     p.respawn = g.t + spirits.respawn
   } else {
+    if (p.unit.kind === 'Gnome') g.bodies.push({ unit: p.unit, t: g.t })
     p.death = Math.max(g.t, dt)
     if (p.id) {
       p.gold = p.crystal = 0

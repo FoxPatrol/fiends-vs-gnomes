@@ -3,7 +3,7 @@
   display: block;
   margin-top: 8px;
   color: #fff;
-  font: normal 16px system-ui;
+  font: normal 16px var(--text);
   letter-spacing: normal;
   text-transform: none;
   background: #08151e;
@@ -117,7 +117,7 @@ input:focus {
 #table-name {
   height: 1.4em;
   color: #ffefcf;
-  font: 2.6vh Georgia, serif;
+  font: 2.6vh var(--title);
 }
 #players {
   position: absolute;

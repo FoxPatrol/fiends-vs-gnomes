@@ -271,3 +271,38 @@ test('Solo test tools pause bots independently and keep granted gold out of matc
   assert.equal(g.view().practice, true)
   assert.equal(g.view().botsPaused, false)
 })
+
+test('A fallen Gnome stays at the death site through revival and respects hunter sight and stealth', () => {
+  const { g, r, p, q, skipTo } = arena(2)
+  const spot = mid(p.unit)
+  p.unit.hidden = g.t + 1
+  defeat(g, p)
+  const body = { ...spot, owner: p.id, t: g.t }
+  assert.deepEqual(g.view(q.id).bodies, [body])
+  Object.assign(r.unit, spot)
+  assert.deepEqual(g.view(r.id).bodies, [])
+  skipTo(spirits.unlock)
+  revive(g, p, 'Spirit')
+  assert.equal(p.unit.kind, 'Spirit')
+  assert.deepEqual(g.view(r.id).bodies, [body])
+  Object.assign(r.unit, { x: 1, y: 1 })
+  assert.deepEqual(g.view(r.id).bodies, [])
+  defeat(g, p)
+  assert.deepEqual(g.view(q.id).bodies, [body])
+})
+
+test('Only witnesses and allies see the fallen Fiend, without a target or gear', () => {
+  const { g, r, p } = arena(1)
+  Object.assign(r.unit, { x: 1, y: 1 })
+  defeat(g, r)
+  assert.deepEqual(g.view(r.id).fiendBody, mid(r.unit))
+  assert.equal(g.view(p.id).fiendBody, undefined)
+  Object.assign(r.unit, mid(p.unit))
+  r.unit.hidden = g.t + 1
+  assert.equal(g.view(p.id).fiendBody, undefined)
+  r.unit.hidden = 0
+  const view = g.view(p.id)
+  assert.deepEqual(view.fiendBody, mid(r.unit))
+  assert.equal(view.fiendItems, undefined)
+  assert.ok(!view.units.some((a) => a.id === r.id))
+})

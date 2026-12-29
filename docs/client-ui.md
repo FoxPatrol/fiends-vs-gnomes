@@ -10,6 +10,7 @@ covers:
   - src/client/setup.ts
   - src/client/pick.ts
   - src/client/idle.ts
+  - src/client/finale.ts
   - src/client/connection.ts
   - src/client/dialogs.ts
   - src/client/topbar.ts
@@ -39,8 +40,8 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 ## Invariants and contracts
 
 - The UI never decides results. It reads `Snapshot` (`src/shared/model.ts`) and sends commands. Client-side checks such as range, cost or cooldown only shape the display. The server checks everything again.
-- `receiveGame` is the only place that stores a new snapshot in `board.state`. Compare old and new snapshots before that swap, as `listen` and the role-change check do.
-- Local UI state (`panel`, `selling`, `confirmSell`, `levels`, `board.build`, `board.skill`, `inspectionOpen`, `inspectedTile`) is reset in several places: `cancel()` (which keeps the shop open unless called with `true`), the world branch of `receiveGame`, and the panel buttons. Check all of them when you add state, or stale controls survive a role change or a new match.
+- `play` in `main.ts` is the only place that stores a new snapshot in `board.state`. Compare old and new snapshots before that swap, as `listen` and the role-change check do.
+- Local UI state (`panel`, `selling`, `confirmSell`, `levels`, `board.build`, `board.skill`, `inspectionOpen`, `inspectedTile`) is reset in several places: `cancel()` (which keeps the shop open unless called with `true`), the world branch of `play`, and the panel buttons. Check all of them when you add state, or stale controls survive a role change or a new match.
 - The UI draws only what the snapshot contains. Inspection, minimap and sound all read the same snapshot, so hidden enemies stay hidden as long as the server filters the snapshot.
 
 ## Gotchas
@@ -57,9 +58,10 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 1. `index.html` loads `src/client/main.ts` as a module. That module imports `style.css` and the other client modules.
 2. At module start, `state.ts` restores the last solo setup from `sessionStorage` key `setup` into `config`. `main.ts` then calls `listenInput()`, creates the `Multiplayer` instance `ui.multi`, and calls `menu()`.
 3. The `Multiplayer` constructor reads `?room=` from the URL and the guest flag. It opens the home page, or Friends for a guest or a link with a code, or the open rooms for `?multiplayer`. It also resumes an active room from the `thornhold-active` session entry, or offers a "Back to CODE" button from `localStorage`.
-4. Solo: "Play" calls `connect()`, which opens a WebSocket to `/play` and sends `start` with `config`. The first message with `world` makes `receiveGame` hide `#menu`, show `#game` and create the `Board`.
+4. Solo: "Play" calls `connect()`, which opens a WebSocket to `/play` and sends `start` with `config`. The first message with `world` closes the curtain (see step 6). Behind it, `play` hides `#menu`, shows `#game` and creates the `Board`.
 5. Room: Host, "New room", a full code or "Join" calls `Multiplayer.enter()`, which opens `/room` and sends `create` or `join`. `resume()` sends `resume`. The server answers with a `ticket`, then `room` messages that drive the lobby. When the match starts, game messages arrive through `Multiplayer.receive` and go to the same `receiveGame` as solo.
-6. When a winner exists, `result()` opens the results dialog. Solo offers Again. A room offers Lobby to the host, or Leave.
+6. The curtain (`#curtain`) hides the loading. When a `world` message comes while the menu shows, `receiveGame` keeps messages back for `CURTAIN_MS` while it closes. After the first snapshot, `load` waits for `board.pending`, the HUD's pictures and the ground's light, at most `LOAD_MS`, and sends `loaded`. The curtain opens on the next snapshot, which the server sends once every player is ready. A reconnect during a match and a solo rematch don't close it, because the board is already on screen.
+6. After the last fall, `result()` fades in the results dialog. Room updates wait for that first reveal. Solo offers Again. A room offers Lobby to the host, or Leave.
 
 ### Menu controls
 
@@ -73,11 +75,12 @@ The menu has four screens, and `setup.ts::show` switches them: home, Friends, So
 - `pick.ts::pick` makes every "one of these" control in the menu and the lobby: a row of `data-value` buttons and a marker that slides to the pressed one. A click only calls back. The caller marks the choice with the function `pick` returned.
 - **Trap:** a hidden group measures 0, so the marker is placed by a `ResizeObserver` when its screen appears, without the slide.
 - `pick.ts::spellOption` holds a spell's tip. It is placed over the whole row, not over its button, so it never leaves the card. **Trap:** a `filter` or `position` on such a button makes it the tip's container and squeezes the tip to its width.
+- `finale.ts` borrows the menu canvas and stages fresh skeletons from the original seats in `Snapshot.stats`. Counting live units would omit defeated Gnomes and players who changed roles. The winners flex above the fallen side. Four or more winning Gnomes form a pyramid. Reduced motion keeps a single pose. Without WebGL the dialog uses still pictures.
 - `pick.ts::fiendAbilities` makes the Fiend's four fixed spells for the solo menu and the lobby. They show tips but choose nothing.
 - The number of Gnomes is a row of hats: a click on hat N sets N. Choosing a map also sets the number that suits it.
 - The players each map suits (`mapPlayers` in `balance.ts`) show under its picture, in the menu and the lobby. They are a hint, not a limit.
 - `idle.ts::idle` plays the Idle clip over one still picture: the chosen role in the menu, or your own seat in the lobby. It has one canvas and moves it, so only one character ever moves. The still picture stays while the model loads, without WebGL (or once its context is lost, until a reload) and when the player asked for less motion. The loop ends when the canvas is out of sight, as in a match, and the next `idle()` call starts it again.
-- The Gnome's and Fiend's pictures each fill their own frame, so on their own they look equally big. `--gnome-size` in `style.css` draws the Gnome as small next to the Fiend as in a match, on the home page, the solo cards and the end screen. It is the largest side of the Gnome's idle model over the Fiend's, with `FIEND_SCALE`: measure it again after changing either model, `FIEND_SCALE` or `POSES`. In the lobby the Fiend's seat has a larger face instead, because a Gnome's head at true size would be unreadable.
+- The Gnome's and Fiend's pictures each fill their own frame, so on their own they look equally big. `--gnome-size` in `style.css` draws the Gnome as small next to the Fiend as in a match, on the home page and the solo cards. It is the largest side of the Gnome's idle model over the Fiend's, with `FIEND_SCALE`: measure it again after changing either model, `FIEND_SCALE` or `POSES`. In the lobby the Fiend's seat has a larger face instead, because a Gnome's head at true size would be unreadable.
 - The two solo cards share the rows of `#solo` through `subgrid`, so figures, names and spells line up although the Gnome has more spells.
 - **Trap:** `lobby()` replaces every seat on each `room` message, so it must call `idle` again after that.
 - The pictures of maps and characters are generated, see [art.md](art.md) and [maps.md](maps.md).
@@ -95,7 +98,7 @@ The menu has four screens, and `setup.ts::show` switches them: home, Friends, So
 
 ### Snapshots become HUD updates
 
-1. `receiveGame(msg)` receives every game message. A message with `world` starts a new board. It resets selection to `msg.seat`, or to seat 0 for a Fiend and seat 1 for a Gnome in solo. Seat 0 is always the Fiend, in rooms too. It also clears the open panel.
+1. `receiveGame(msg)` receives every game message and hands it to `play`. A message with `world` starts a new board. It resets selection to `msg.seat`, or to seat 0 for a Fiend and seat 1 for a Gnome in solo. Seat 0 is always the Fiend, in rooms too. It also clears the open panel.
 2. For a snapshot, the handler keeps the previous one as `board.state`. It calls `listen` first, which plays sounds from the difference between the two snapshots. [Sound](sound.md) explains its gaps and ranges in `consts.ts`.
 3. If the role, riding state, respawn or own death changed, the handler calls `cancel()` and refocuses the hero. A newly spawned cart is selected and opened in the tray.
 4. `board.impacts(s)` runs, then `board.state = s`. Unless `holding` is set, `hud()` runs.
@@ -112,7 +115,7 @@ The menu has four screens, and `setup.ts::show` switches them: home, Friends, So
 - `btn(id, label, hint, key, cls)` builds the markup of a top bar or dialog button. The tray and dock build their own in `tray.ts`.
 - Keys are handled in `window.onkeydown`. The keys are listed under [Controls](../README.md#controls). It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Held arrow keys live in `board.keys`. Every letter and digit goes through `views.ts::keyAct`, which returns the act of the button drawn on that key, so a key and a click cannot disagree. It reads `event.code`, so the keys keep their place on any keyboard layout. Only Space, Escape, P, Enter S (stop, while the tray is closed) and A (attack-move, for a hunter with the shop closed and no button on A) are fixed. Right-clicks are blocked globally.
 
-Commands sent by the UI, grouped by purpose. The server accepts game actions only from the `actions` list in `src/shared/model.ts`. Session actions such as `start`, `speed`, `skip` and `practice` are handled in `src/server/main.ts`.
+Commands sent by the UI, grouped by purpose. The server accepts game actions only from the `actions` list in `src/shared/model.ts`. Session actions such as `start`, `loaded`, `speed`, `skip` and `practice` are handled in `src/server/main.ts`.
 
 | Group | Actions |
 |---|---|
@@ -158,10 +161,10 @@ The bottom bar is one centred column with a fixed width. The **dock** is always 
 The `#overlay` canvas receives the pointer events. `overlay.onpointerdown` checks these cases in order:
 
 1. A middle-button press is ignored. Middle-drag pans, in `overlay.onpointermove`.
-2. A right-click cancels a building you are placing or a spell you are aiming. The open Build or Shop tray stays open. Without either, it becomes a command for the selected unit. The order is cart drive, Mole mine (or walk, on plain ground), Sellsword or Armadillo send, attack or repair on an enemy or own building, then move. With Shift, the hero skips attack and repair and always sends `move` with `queue: true`, here and on the minimap. Carts, Moles, Sellswords and Armadillos don't queue.
+2. A right-click cancels a building you are placing or a spell you are aiming. The open Build or Shop tray stays open. A hunter's right-click on the Imp Bazaar opens the shop and walks him to its counter (`Board.overShop`). Without any of these, it becomes a command for the selected unit. The order is cart drive, Mole mine (or walk, on plain ground), Sellsword or Armadillo send, attack or repair on an enemy or own building, then move. With Shift, the hero skips attack and repair and always sends `move` with `queue: true`, here and on the minimap. Carts, Moles, Sellswords and Armadillos don't queue.
 3. With `board.build` set, a left-click sends `build` at the ghost position from `board.ghost()`. Shift keeps the mode open, and otherwise the mode is cancelled. A Shaft also sends the `id` of the selected Armadillo, shows the reach around the Armadillo instead of the hero, and always ends the mode, because the Armadillo is used up. Losing the Armadillo ends it too (`actions.ts::hud`).
 4. With `board.skill` set, a left-click sends `spell` (or `cart` jump). `selection.ts::spellTarget` picks the first thing under the cursor that the spell can target, so a building in front never covers a Gnome. With nothing right under it, `Board.aimed` also looks `AIM_SLACK` pixels around, because units are tiny when zoomed out. A click with no valid target sends nothing and keeps the spell aimed. Barrier uses the ghost position. The skill `Attack` sends `move` with `attack: true`, or `target` when the click is on an enemy.
-5. Otherwise the left press sets `board.drag`, and `overlay.onpointerup` selects on release. A press that moved more than `DRAG_PIXELS` is a box, which selects your own units and buildings in it, and keeps the old selection when it holds none. Anything shorter is a click. It selects a unit or building under the cursor, or the crystal seam on the tile, and opens the tray. When several overlap, `selection.ts::nextSelection` takes Gnomes, the Fiend and Hounds first, then other units such as Spirits, then buildings, and the nearest to the camera within each group. If the inspected one is under the cursor, the click takes the next one and wraps around. Right-clicks ignore this order and use the nearest to the camera, except that a hunter's right-click takes a Gnome first, so he can always attack one he sees behind a building.
+5. Otherwise the left press sets `board.drag`, and `overlay.onpointerup` selects on release. A press that moved more than `DRAG_PIXELS` is a box, which selects your own units and buildings in it, and keeps the old selection when it holds none. Anything shorter is a click. It selects a unit or building under the cursor, or the crystal seam on the tile, and opens the tray. A hunter's click on the Imp Bazaar, with nothing but himself under the cursor, opens the shop. When several overlap, `selection.ts::nextSelection` takes Gnomes, the Fiend and Hounds first, then other units such as Spirits, then buildings, and the nearest to the camera within each group. If the inspected one is under the cursor, the click takes the next one and wraps around. Right-clicks ignore this order and use the nearest to the camera, except that a hunter's right-click takes a Gnome first, so he can always attack one he sees behind a building.
 
 - `board.group` holds the ids of everything selected, the lead first. `board.selected` reads the lead, and setting it disbands the group. `receiveGame` drops ids that leave the snapshot.
 - A second click within `DOUBLE_CLICK_MS` in the same spot selects all your things of that kind on the whole map (`selection.ts::sameType`), Moles only of the same level. Because the first click may already have cycled past the thing the player means, `lastClick` remembers the one that was selected before it.
@@ -202,8 +205,9 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 - Colours and sizes are CSS custom properties on `:root` in `style.css`. Some colours are literal values, including the inline `style` attribute in the objective text.
 - `#hud` covers the screen with `pointer-events: none`. Each HUD region opts back in with `pointer-events: auto`, so clicks reach the canvas through the empty space.
 - The `hidden` attribute is the way screens and panels show or hide. A global `[hidden] { display: none !important }` rule makes that work. Do not set `style.display` on these elements.
-- Layout: the top bar is three boards at the top (see [Top bar](#top-bar)), the minimap sits bottom-left in a wooden frame and the dock stands bottom middle. Breakpoints are in the `@media` rules of both files.
-- `style.css` has no comments and no `@keyframes`. Animation for gameplay is in the 3D board, not in the CSS.
+- Layout: the top bar is three boards at the top (see [Top bar](#top-bar)), the minimap sits bottom-left and the dock stands bottom middle. The HUD is dark blue glass with a thin brass edge. Its colors and fonts are the custom properties in `:root` of `style.css`. Breakpoints are in the `@media` rules of both files.
+- Fonts: `--title` is Marcellus (weight 400 only) for titles and `--text` is Alegreya Sans for the rest. The `.woff2` files are in `src/client/fonts/` with their Open Font License texts. Load no font from another site.
+- The results sheet and its backdrop animate in CSS unless the player requests reduced motion. Animation for gameplay is in the 3D board, not in the CSS.
 
 ### Where to touch things
 
@@ -219,7 +223,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 | Path / symbol | Role |
 |---|---|
 | `index.html` | Every static screen, the `#dialog` element and the chat form |
-| `src/client/main.ts::receiveGame` | Single entry for game messages: world setup, listen, HUD refresh |
+| `src/client/main.ts::receiveGame` | Single entry for game messages: closes the curtain, then `play` does world setup, listen and HUD refresh |
 | `src/client/state.ts::ui` | The one shared screen state. Read it as `ui.x`, or destructure it inside a function, never at module level, because `main.ts` replaces `board` and `s` |
 | `src/client/connection.ts::send`, `connect` | The solo socket and every outgoing command |
 | `src/client/setup.ts::menu` | The solo menu, and the words and icons of the friends screen |
@@ -233,6 +237,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 | `src/client/input.ts::listenInput`, `overlay.onpointerdown` | Selection, targeting and placement input |
 | `src/client/selection.ts::nextSelection` | Which of several overlapping units and buildings a click selects |
 | `src/client/selection.ts::spellTarget` | Which thing under the cursor an aimed spell takes |
+| `src/client/selection.ts::reachOf` | Radius of the reach circle a clicked Tower, Fiend or Hound shows |
 | `src/client/input.ts::listenInput`, `window.onkeydown` | Hotkeys |
 | `src/client/art.ts::landscape`, `portrait` | Menu painting and the Fiend's portrait |
 | `src/client/icons.ts` | Currency and item icons as `<img>` strings |

@@ -505,3 +505,31 @@ test('Pit idles follow snapshot time without moving bases, drifting on pause or 
   models.dispose()
   assert.equal(land.children.length, 0)
 })
+
+test('A Gnome falls once, stays grounded and disappears from hunter sight in fog', async () => {
+  const scene = new T.Scene()
+  const models = new Models(scene)
+  models.assets.set('gnome', await loadModel('gnome'))
+  const s = newGame().view()
+  const bodies = [{ x: 1, y: 1, owner: UNIT_ID, t: 0 }]
+  const frame = (t: number, visible = true, afterWin = 0) =>
+    models.finish({ ...s, t, bodies: visible ? bodies : [], drops: [] }, new Set(), () => 1, afterWin)
+  frame(FRAME)
+  const root = scene.children[0]
+  assert.ok(root.rotation.x < 0 && root.rotation.x > -Math.PI / 2)
+  const paused = root.rotation.x
+  frame(FRAME)
+  assert.equal(root.rotation.x, paused)
+  frame(FRAME, true, SETTLED)
+  assert.equal(root.rotation.x, -Math.PI / 2)
+  root.updateMatrixWorld()
+  assert.ok(Math.abs(new T.Box3().setFromObject(root, true).min.y - 1) < 0.05)
+  frame(2, false)
+  assert.ok(!root.visible)
+  frame(90)
+  assert.ok(root.visible)
+  assert.equal(root.rotation.x, -Math.PI / 2)
+  assert.equal(models.actorRoot(UNIT_ID), undefined)
+  models.dispose()
+  assert.equal(scene.children.length, 0)
+})

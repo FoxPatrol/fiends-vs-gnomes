@@ -65,7 +65,7 @@ Before any of them: the rule or number must already be in `game-design.md` or `b
 ### A snapshot field
 
 1. `src/shared/model.ts`: `Snapshot` or `Entity`.
-2. `src/sim/view.ts::snapshot`: a `Snapshot` field is a compile error until it is filled (compiler). A new `Entity` field is sent as it is for every visible unit, enemies too, and the compiler says nothing. Filter it there if an enemy may not know it.
+2. `src/sim/view.ts::snapshot`: the compiler catches a missing required `Snapshot` field. For an optional death location such as `fiendBody`, check the original unit with `visible` even after removal. A new `Entity` field is sent as it is for every visible unit, enemies too, and the compiler says nothing. Filter it there if an enemy may not know it.
 3. A test in `test/vision.test.ts` that the wrong viewer does not get it.
 4. The client reads it. It never works a result out itself.
 

@@ -2,7 +2,7 @@
 
 Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=den-pillar`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
 
-**Terrain** · One of four corner markers. Target 1.2 wide and 3.2 high.
+**Terrain** · One of four corner markers. Target 0.96 wide and 9.8 high: tall and thin, 1.75 times the Fiend (user, 2026-12-29).
 
 ## Model
 

@@ -1,3 +1,4 @@
+import { attackReach, buildings } from '../shared/balance.ts'
 import { hunter, structure, type Entity } from '../shared/model.ts'
 
 const rank = (a: Entity) => (structure(a) ? 2 : a.kind === 'Gnome' || hunter(a) ? 0 : 1)
@@ -25,4 +26,10 @@ export function boxed(under: Entity[], me: number): Entity[] {
   return under
     .filter((a) => a.owner === me && !a.ghost)
     .sort((a, b) => rank(a) - rank(b) || a.kind.localeCompare(b.kind) || b.level - a.level)
+}
+
+// How far a Tower shoots or a hunter's claws reach, in tiles from its middle. Nothing else shows its reach.
+export function reachOf(a: Entity): number | undefined {
+  if (hunter(a)) return attackReach(a.size)
+  return a.kind === 'Tower' ? buildings.Tower[a.level - 1].range : undefined
 }

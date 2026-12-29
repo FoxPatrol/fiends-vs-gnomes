@@ -5,8 +5,8 @@ import { config, ui } from './state.ts'
 import type { Action, Fields, Snapshot, World } from '../shared/model.ts'
 
 let socket: WebSocket
-// Orders for the match, plus what only a solo game or its menu sends.
-type Message = Action | 'lobby' | 'practice' | 'skip' | 'speed' | 'start'
+// Orders for the match, plus what are not orders.
+type Message = Action | 'loaded' | 'lobby' | 'practice' | 'skip' | 'speed' | 'start'
 // An order must carry the fields its action needs (see Fields in model.ts). Actions with no fields take none.
 export function send<A extends Action>(
   action: A,

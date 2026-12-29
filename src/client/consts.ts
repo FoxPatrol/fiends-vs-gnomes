@@ -1,11 +1,15 @@
+// Milliseconds the curtain takes to close over the lobby, and to open on the match
+export const CURTAIN_MS = 450
 // Sound pack: one gain for all cues, since the pack is balanced within itself
 export const PACK_GAIN = 0.8
 // Tiles from the camera within which a sound is heard
 export const HEARING_RANGE = 21
 // Minimum seconds between plays of the same cue
 export const CLAW_GAP = 0.28
-// Seconds from the Fiend's blow in the simulation to the contact in his swing animation
-export const FIEND_HIT_DELAY = 0.2
+// How fast the strike clips of all units play
+export const STRIKE_RATE = 1.55
+// Seconds from a hunter's blow in the simulation to the contact in his strike clip, at STRIKE_RATE
+export const HUNTER_HIT_DELAY = 0.2
 export const BREAK_GAP = 0.2
 export const SHOT_GAP = 0.19
 // A level 13 Tower fires every 0.2 s. Half of that leaves room for snapshots that arrive late or early.
@@ -51,7 +55,7 @@ export const FIEND_MODEL_BAR_LIFT = 3.8
 export const CIRCLE = { segments: 64, step: 0.4, lift: 0.03, line: 0.07, alpha: '25' }
 // Half the size in tiles of the cross that marks where a unit goes.
 export const MARK_SIZE = 0.25
-// Fill opacity, in hex, of the small attack-move circle under the hunter. Fainter ones vanish on grass.
+// Fill opacity, in hex, of the small claw reach circle under a hunter. Fainter ones vanish on grass.
 export const REACH_ALPHA = '66'
 // How fast bodies turn, per second. At 8 a turn is about 90% done after 0.3 s.
 export const TURN_RATE = 8
@@ -62,6 +66,8 @@ export const RECOIL_TIMES = [0, 0.083, 0.167, 0.292, 0.417]
 export const RECOIL_LIFTS = [0, 0.08, -0.05, 0.015, 0]
 // Head start seconds left at which the top bar clock turns orange
 export const URGENT_SECONDS = 10
+// Name tags on the board. Canvas text never loads a font, but the HUD uses this weight too, so it is there.
+export const TEXT_FONT = '700 14px "Alegreya Sans", system-ui, sans-serif'
 // Floating text color of each kind: gold is yellow. Damage and other events use the default, red.
 export const EVENT_COLORS: Record<string, string> = {
   heal: '#9affbf',
@@ -424,7 +430,286 @@ export const DEN_ART = {
   cross: { period: 1.1, count: 3, size: 0.34, stroke: 0.09, lift: 0.78, blur: 6 },
   fallbackWidth: 0.85,
   labelOffset: 2,
+  shopHeight: 3.5, // tiles: how tall the Imp Bazaar is for a click
+}
+
+// The Pit's cut-stone floor and runes (pictures cover pictureTiles square around the Pit's center). Light in tiles.
+export const PIT_ART = {
+  pictureTiles: 17,
+  lift: 0.05,
+  pulse: 0.1, // runes dim by this share and back
+  period: 4, // seconds for one pulse
+  light: '#ff6a24',
+  count: 4,
+  distance: 5,
+  height: 0.9,
+  range: 13,
+  decay: 1.6,
+  landPower: 26,
+  unitPower: 14,
+  anisotropy: 8,
+  order: -1, // render order of the runes, below the units
+}
+
+// The hit effect on buildings (hitFx.ts). Times in ms, sizes in tiles.
+export const HIT_FX = {
+  flashMs: 80,
+  flashTiles: 2.6,
+  dustMs: 400,
+  dustTiles: 4,
+  dustFrames: 6, // frames in a row in fx-dust.png
+  liftShare: 0.5, // the effect sits at this share of the hit's lift
+  nudgeTiles: 0.6, // pulled toward the camera so the building does not hide it
+  shakeMs: 150,
+  shakeTiles: 0.05,
+  shakeWobbles: 2, // sways in one shake
+  order: 5, // render order, above the units
+}
+
+// Unit light (unitLight.ts). Sizes are in tiles, shadows are multiples of a unit's size.
+export const UNIT_LIGHT = {
+  start: 64, // instances the first meshes have room for, then double
+  texture: 128, // canvas pixels per side of the soft dot
+  dot: [
+    [0, 1],
+    [0.3, 0.53],
+    [0.65, 0.13],
+    [1, 0],
+  ], // radial alpha: [offset from the center, alpha]
+  lift: 0.04, // above the ground, so the flat squares do not sink into it
+  slopeStep: 0.5, // tiles either side used to measure the ground slope
+  // Shares of a unit's size. The Fiend is drawn larger than his size, so his grows by `fiend`.
+  shadow: { color: '#000000', opacity: 0.9, creatureWide: 1.35, creatureDeep: 1.05, building: 1.25, fiend: 1.4 },
+  light: { opacity: 0.55, scale: 2.6, min: 2.6, shift: 0.2 }, // shift: share of a.size toward the camera
+  glow: {
+    color: '#ff4a1a',
+    opacity: 0.5,
+    size: 3.4,
+    headLift: 0.5, // moves the glow toward the camera, so the head does not cut it
+    headForward: 0.5,
+    stealth: { base: 0.34, swing: 0.08, rate: 8 }, // same fade as his body when stealthed
+  },
 }
 
 // Basalt on the rock belt around raised plots.
-export const BASALT = { belt: 3, minHeight: 0.55, heightSpread: 0.66, setback: 0.39, shoulderHeight: 0.73 }
+// Rocks on the '#' tiles, placed by rocks.ts. Heights are scaleY. Noise scales are per tile.
+export const BASALT = {
+  belt: 3, // a '#' this close to a high tile is cliff
+  minHeight: 0.62,
+  heightSpread: 0.62,
+  heightJitter: 0.16,
+  heightScale: 0.45,
+  setback: 0.39, // a rock beside a ramp moves this far off it
+  shoulderHeight: 0.73, // ...and is no taller than this
+  mossScale: 0.3,
+  mossThreshold: 0.6,
+  bigNoiseX: 3.1,
+  bigNoiseY: 2.7,
+  bigThreshold: 0.52,
+  bigClear: 2, // no ramp this close to a big rock
+  bigJitter: 0.15,
+  lowOpen: 2, // open sides a low stump needs
+  lowClear: 1, // no ramp this close to a low stump
+  lowMin: 0.9,
+  lowSpread: 0.2,
+  quarters: 4, // a big rock turns in steps of a quarter turn
+  spin: 5, // radians a rock can turn
+}
+// Small dressing on free ground, placed by rocks.ts. Each piece stays inside its tile.
+export const DRESSING = {
+  pitClear: 9, // no dressing this close to the Pit's center, in tiles
+  inset: 0.2,
+  span: 0.6, // where a piece's center can fall in its tile
+  minScale: 0.8,
+  scaleSpread: 0.4,
+  spin: 5, // radians a piece can turn
+  patch: 0.25, // noise scale of grass patches
+  grassPlot: 0.77, // noise above this puts grass on a plot tile
+  grassLane: 0.8, // ...and on a lane tile
+  laneGrass: 0.1, // share of lane tiles in a patch that take grass
+  tufts: 3, // a grass tile holds 1 to this many tufts
+  flowerPatch: 0.7,
+  flowerScale: 0.9,
+  flowers: 0.2, // share of plot tiles in a flower patch that take flowers
+  pebblesPlot: 0.01,
+  pebblesLane: 0.02,
+}
+// The per-tile hash behind rocks.ts scatter(). Changing it moves every rock.
+export const SCATTER = { x: 17, y: 161, scale: 418.39 }
+
+// Night light and the painted ground. Colors are hex; distances are tiles unless marked px.
+export const NIGHT = {
+  clear: '#070d1c', // board background
+  fog: '#050a1dbc', // fill over unseen tiles
+  lantern: '#ff9d3c', // warm pools at ramp beacons, ramp minimap tiles
+  crystal: '#5cc8ff', // pools by crystal seams
+  moon: {
+    color: '#cfdcff',
+    intensity: 2.3,
+    dir: [-7, 9, -3], // from the map center toward the moon
+    distance: 12, // multiplies dir, whose units are tiles
+    shadowSize: 4096, // shadow map pixels per side, capped by the GPU
+    bias: -0.002,
+    normalBias: 0.06,
+  },
+  // The ground's light is drawn into a picture from this many tiles up, once no model has landed for waitMs.
+  bake: { height: 50, waitMs: 250 },
+  hemi: { sky: '#93a9dc', ground: '#2a2b4a', intensity: 1.3 },
+  unit: { sun: '#ffe7c0', sunIntensity: 3, sky: '#a9c0ff', ground: '#4d4a78', skyIntensity: 1.7 },
+  pool: {
+    crystalRadius: 2.2, // tiles
+    crystalAlpha: 0.16,
+    lanternRadius: 5.5, // tiles
+    lanternAlpha: 0.62,
+    falloff: [
+      [0, 1],
+      [0.35, 0.5],
+      [0.7, 0.14],
+      [1, 0],
+    ], // [position, strength] of a pool's light
+  },
+  noise: { size: 256, hashX: 127.1, hashY: 311.7, hashScale: 43758.5453 },
+  paint: {
+    floorPx: 24, // floor canvas pixels per tile
+    pxPerTile: 8, // painter resolution, scaled up to the floor
+    anisotropy: 8,
+    broad: 0.35, // noise frequency per tile
+    mid: 1.7,
+    fine: 7,
+    wear: 0.22,
+    seedMid: [40, 0], // noise offsets, so the layers differ
+    seedFine: [0, 9],
+    seedWarp: [0, 80],
+    seedWear: [7, 3],
+    weights: [0.62, 0.28, 0.1], // broad, mid, fine share of the tone
+    shade: [0.93, 0.14], // base brightness and fine-noise range
+    split: 0.5, // tone where the two palette colors swap
+    width: 0.3,
+    warp: 0.35, // tiles of edge wobble
+    wornSpan: 3,
+    wornMid: 0.9,
+    rockWear: 2,
+    dirtMax: 0.75,
+    dirtGain: 1.4,
+    cliffMax: 0.85,
+    cliffGain: 1.25,
+    highCliff: 0.7,
+    lipBand: [0.12, 0.3], // rock closeness where the pale lip shows
+    lipMix: 0.35,
+    seamEdge: 0.1,
+    seamMax: 0.85,
+    seamGain: 0.95,
+    pitRadius: 7.6, // tiles
+    pitEdge: 0.9, // tiles of soft edge
+    pitJitter: 0.9, // tiles of wobble on the rim
+    pitHigh: 0.55, // tone limits picking the Pit's light and dark color
+    pitLow: 0.4,
+  },
+  ground: {
+    grass: ['#5c8a5c', '#719c62', '#4a7756'], // high ground, dark to light
+    lane: ['#44606a', '#527274', '#384f60'],
+    dirt: '#77726f', // worn lane dirt
+    lip: '#a9cf8a',
+    seam: '#2e6fa0',
+    goldSeam: '#8a4a10',
+    cliff: '#2b3350',
+    pit: ['#4a2338', '#5e2a3e', '#38182c'],
+  },
+}
+
+// Seconds, radians and tile distances for the Gnome's backward fall.
+export const GNOME_FALL = {
+  impact: 0.53,
+  duration: 0.82,
+  angle: Math.PI / 2,
+  acceleration: 1.65,
+  rebound: 0.19,
+  lift: 0.09,
+  back: 0.34,
+  slide: 0.48,
+  nod: 0.26,
+  turn: 0.38,
+  spread: 0.95,
+  flail: 0.72,
+  splay: 0.25,
+  elbow: 0.96,
+  halfWidth: 0.24,
+  halfLength: 0.55,
+}
+
+// Seconds, local rig angles and unscaled distances. The torso leads the fall.
+export const FIEND_FALL = {
+  rise: 0.38,
+  hold: 0.78,
+  impact: 1.38,
+  duration: 1.73,
+  pitch: Math.PI / 2,
+  acceleration: 2.15,
+  rebound: 0.09,
+  lift: 0.11,
+  belly: 0.32,
+  slide: 0.35,
+  arch: 0.31,
+  hunch: 0.2,
+  cry: 1.04,
+  mouth: { color: 0x280b14, width: 0.123, depth: 0.043, height: 0.063, forward: -0.367, down: -0.079, segments: 8 },
+  tremor: 0.04,
+  rate: 38,
+  cheek: -1.32,
+  tuck: 0.26,
+  neckLift: 0.21,
+  reach: 1.31,
+  open: 0.59,
+  elbow: 0.44,
+  thigh: 0.43,
+  shin: -1.17,
+  ankle: 1.35,
+  spread: 0.15,
+  tail: 1.12,
+}
+
+export const FINALE = {
+  span: 9.5,
+  cameraUp: 9,
+  cameraBack: 17,
+  center: 1.95,
+  partyCenter: 0.83,
+  pyramid: [[], [1], [2], [3], [3, 1], [3, 2], [3, 2, 1], [4, 2, 1]],
+  tierHeight: 1.08,
+  tierSpacing: 1.25,
+  tierCenter: 0.66,
+  seated: -0.93,
+  straddle: 0.68,
+  towerScale: 1.55,
+  twoRowScale: 1.8,
+  pixels: 800,
+  fiendYaw: -0.35,
+  proneYaw: 1.38,
+  proneX: -2.13,
+  proneZ: 1.45,
+  proneScale: 1.43,
+  rankZ: -1.35,
+  spacing: 1.19,
+  fallenZ: 3.12,
+  gnomeScale: 1.5,
+  soloScale: 1.95,
+  crowded: 5,
+  twoRows: 2,
+  staggerPeriod: 2,
+  second: 0.001,
+  stagger: 0.46,
+  arc: 0.08,
+  frequency: 2.15,
+  breath: 0.06,
+  flex: 0.18,
+  swagger: 0.16,
+  chin: 0.28,
+  fist: 2.45,
+  brace: 0.56,
+  bend: 0.82,
+  claws: 0.96,
+  shadow: 0.46,
+  shadowDepth: 0.63,
+  segments: 48,
+  half: 0.5,
+}

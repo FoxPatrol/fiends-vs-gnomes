@@ -2,12 +2,14 @@ import { buildGrid, fitsBuilding } from './terrain.ts'
 import { attackReach, buildReach, jump, spells } from '../shared/balance.ts'
 import { walkable, distance, mid, overlaps, sees, type Box, type Entity, type Snapshot } from '../shared/model.ts'
 import { nameOf } from '../shared/text.ts'
-import { spellTarget } from './selection.ts'
+import { reachOf, spellTarget } from './selection.ts'
+import { ui } from './state.ts'
 import { ctx, gold, green, red, type Paint } from './paint.ts'
 import { REACH_ALPHA, SPELL_COLOR } from './consts.ts'
 import type { Board } from './board.ts'
 
-// The only circles on the board: the reach of an attack-move, and the range, area and targets of the player's own spell.
+// The only circles on the board: the reach of an attack-move and of the one Tower or hunter clicked on, and the range,
+// area and targets of the player's own spell.
 export function drawCircles(
   board: Board,
   s: Snapshot,
@@ -22,7 +24,20 @@ export function drawCircles(
   const cast = mine?.cast
   if (cast?.radius && cast.x !== undefined && cast.y !== undefined && cast.end > s.t)
     circles.area({ x: cast.x, y: cast.y }, cast.radius, SPELL_COLOR[cast.key])
-  if (board.skill === 'Attack' && mine)
+  const clicked =
+    ui.inspectionOpen && !ui.inspectedTile && board.group.length === 1
+      ? s.units.find((a) => a.id === board.selected)
+      : undefined
+  const reach = clicked && reachOf(clicked)
+  if (clicked && reach)
+    circles.area(
+      board.positions.get(clicked.id) ?? mid(clicked),
+      reach,
+      red,
+      clicked.kind === 'Tower' ? undefined : REACH_ALPHA,
+    )
+  // Aiming with himself clicked would fill the same circle twice.
+  if (board.skill === 'Attack' && mine && mine !== clicked)
     circles.area(board.positions.get(mine.id) ?? mid(mine), attackReach(mine.size), red, REACH_ALPHA)
   if (board.preview && mine) {
     const { target, range = Infinity, radius = 0.3 } = board.preview

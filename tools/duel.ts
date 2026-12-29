@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { launchPlain } from './chromium.ts'
-import { player, shot } from './suite.ts'
+import { opened, player, shot } from './suite.ts'
 const browser = await launchPlain(['--disable-webgl'])
 const errors: string[] = []
 try {
@@ -15,6 +15,7 @@ try {
   await b.click('#launch')
   await a.click('#launch')
   await a.waitForSelector('#game #top button')
+  await opened(a)
   await b.waitForSelector('#objective:has-text("emerge")')
   const zoom = 1366 / 42,
     tilt = 0.824

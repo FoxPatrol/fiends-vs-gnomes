@@ -24,6 +24,7 @@ One Node process, `src/server/main.ts`, serves the built browser client over HTT
 
 - **The server decides.** Commands pass `order()` and then `Game.command`. Each client receives only `Game.view` output for its seat ([simulation.md](simulation.md)).
 - **Privileges come from the accepting socket.** Headers are never trusted, because the tunnel sets them.
+- **A new match waits for its players.** The clock stands still until every seat has sent `loaded`, or for `LOAD_MS` (`src/shared/rooms.ts`) at most. Until then the server sends only the world and the first view, so the client reads the second view as the start.
 - **Settings are fixed at launch.** A `settings` message during a match is ignored, and the game keeps the settings it started with.
 
 ## Gotchas
@@ -71,6 +72,7 @@ One Node process, `src/server/main.ts`, serves the built browser client over HTT
 | `start` | Validates the map index, gnomes (1 to 7), `hunt`, `support`, `mobility` and an optional `difficulty`. Creates a `Game` seeded from `Math.random`, replacing any earlier game on the socket. |
 | `practice` | Calls `game.practiceTool(key)`. Not checked by `order()`, and not in `allowed`. |
 | `speed` | Accepts 0, 1, 2, 4 or 8. Zero pauses. |
+| `loaded` | Ends the wait for the player's assets, so the clock starts. |
 | `skip` | Only when the human is the Fiend (`game.me` is 0) and before `start`. Runs the simulation to `start` in one synchronous loop. |
 | Any `allowed` action | Passes `order()`, then queues on the socket (at most 24) for the next pulse. Ignored while paused. |
 
@@ -84,7 +86,7 @@ Before a seat is attached, only `list`, `create`, `join` and `resume` work. `lis
 |---|---|
 | Any | `leave`, `chat`, `heartbeat` (answered) |
 | Lobby | `profile`, `ready` (non-host), `settings` (host), `launch` (host) |
-| Playing | Allowed commands, at most 8 queued per seat per tick. Host `lobby` is refused until there is a winner. |
+| Playing | `loaded`, and allowed commands, at most 8 queued per seat per tick. Host `lobby` is refused until there is a winner. |
 | Finished | Host `lobby` only. Game commands are ignored. |
 
 Other actions are ignored silently.
@@ -97,7 +99,7 @@ Other actions are ignored silently.
 2. **Join.** Allowed in the lobby while a seat is free. Names are unique without regard to case. After launch, only `resume` works.
 3. **Profile and ready.** A profile change clears that seat's ready flag. The host has no ready flag.
 4. **Settings (host).** Validated: seats 2 to 8, a real map, a real difficulty. Seats cannot drop below the number already in the room. Any change clears all ready flags.
-5. **Launch (host).** Every seat must be connected and every non-host seat ready. The count is the seat total if `fill` is set, else the number of people. Launch needs at least two. It creates the `Game`, sets `hunt` from the Fiend choice, and sends each seat its world and first view.
+5. **Launch (host).** Every seat must be connected and every non-host seat ready. The count is the seat total if `fill` is set, else the number of people. Launch needs at least two. It creates the `Game`, sets `hunt` from the Fiend choice, and sends each seat its world and first view. `Rooms.tick` then holds the match until every seat is `loaded`, or until `holdUntil`. A seat that is offline holds it too, up to that limit.
 6. **Playing and finished.** `Rooms.tick` applies queued commands, calls `game.step()` and sends each seat its view. After a winner, commands stop and seats get `phase: 'finished'`.
 7. **Back to lobby (host, finished only).** Offline seats are dropped. Slots, ready flags, `game`, `roster` and lobby chat are reset.
 
@@ -138,7 +140,7 @@ The Fiend takes slot 0 and gnomes take slots 1 and up. Gnomes get the spells the
 
 [AGENTS.md](../AGENTS.md#rules-that-cut-across-domains) lists the three places a new command action touches. Handle any new field in `Game.command`, because `order()` does not check it.
 
-`practice`, `speed` and `skip` are not commands. `main.ts` handles them.
+`practice`, `speed` and `skip` are not commands. `main.ts` handles them. `loaded` is not one either: `main.ts` handles it for solo and `Rooms.receive` for rooms.
 
 ### Guest listener and public invites
 

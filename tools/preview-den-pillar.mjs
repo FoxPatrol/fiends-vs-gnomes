@@ -25,8 +25,8 @@ await studio(async (page) => {
       triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3
       materials.add(object.material.name)
     })
-    if (nodes.length !== 1 || materials.size !== 1 || animations.length || Math.abs(bounds.min.y) > 1e-5 ||
-        size.some((value, i) => Math.abs(value - [1.2, 3.2, 1.2][i]) > 0.01)) throw Error('Pillar export mismatch')
+    if (nodes.length !== 2 || materials.size !== 2 || !materials.has("Glow") || animations.length || Math.abs(bounds.min.y) > 1e-5 ||
+        size.some((value, i) => Math.abs(value - [0.96, 9.8, 0.96][i]) > 0.01)) throw Error('Pillar export mismatch')
 
     const scene = new T.Scene()
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
@@ -73,7 +73,7 @@ await studio(async (page) => {
 
     scene.add(pillar)
     for (const [i, yaw, tilt, label] of [[0, 0, 4, 'FRONT'], [1, 90, 4, 'SIDE'], [2, 38, 25, 'DIAGONAL']]) {
-      render(i * 420, 84, 420, 360, 96, yaw, tilt, new T.Vector3(0, 1.6, 0), label)
+      render(i * 420, 84, 420, 360, 34, yaw, tilt, new T.Vector3(0, 4.9, 0), label)
     }
     scene.remove(pillar)
     const den = new T.Group()
@@ -91,25 +91,25 @@ await studio(async (page) => {
       ring.rotation.x = -Math.PI / 2
       den.add(ring)
     }
-    fiend.scale.setScalar(0.9)
+    fiend.scale.setScalar(1.8)
     const mixer = new T.AnimationMixer(fiend)
     mixer.clipAction(actorClips.find((clip) => clip.name === 'Idle')).play()
     mixer.setTime(0)
     den.add(fiend)
     scene.add(den)
     const gameTilt = Math.asin(0.824) * 180 / Math.PI
-    render(20, 514, 540, 384, 32, 0, gameTilt, new T.Vector3(0, 0.9, 0), 'DEN  /  32 PX PER TILE', '#33443d')
-    render(585, 514, 300, 225, 20, 0, gameTilt, new T.Vector3(0, 0.9, 0), 'DEN  /  20 PX PER TILE', '#33443d')
+    render(20, 514, 540, 384, 32, 0, gameTilt, new T.Vector3(0, 3, 0), 'DEN  /  32 PX PER TILE', '#33443d')
+    render(585, 514, 300, 225, 15, 0, gameTilt, new T.Vector3(0, 3, 0), 'DEN  /  15 PX PER TILE', '#33443d')
     scene.remove(den)
 
     pillar.position.x = -1.5
     beacon.position.x = 1.5
     scene.add(pillar, beacon)
-    render(905, 514, 320, 225, 32, 0, gameTilt, new T.Vector3(0, 1.1, 0), 'PILLAR / GOLD BEACON', '#33443d')
+    render(905, 514, 320, 225, 28, 0, gameTilt, new T.Vector3(0, 4.9, 0), 'PILLAR / GOLD BEACON', '#33443d')
     ctx.fillStyle = '#28524b'
     ctx.textAlign = 'left'
     ctx.font = '18px DejaVu Sans Mono'
-    ctx.fillText('1.2 × 1.2 × 3.2 tiles', 600, 830)
+    ctx.fillText('0.96 × 0.96 × 9.8 tiles', 600, 830)
     ctx.fillText(`${triangles} triangles  /  static instance`, 600, 860)
     ctx.fillText('Corner offsets (±5, ±5)', 600, 890)
     return { png: sheet.toDataURL(), size, bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() }, triangles, nodes, materials: [...materials], clips: animations.map((clip) => clip.name) }

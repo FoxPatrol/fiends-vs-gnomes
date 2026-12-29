@@ -6,6 +6,7 @@ import { carts, isBuilding, swords, tiersOf } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
 import {
   GNOME_COLORS,
+  GNOME_FALL,
   HOUND_MODELS,
   LEVELS_PER_FORM,
   LEVELS_PER_MODEL,
@@ -14,6 +15,7 @@ import {
   RECOIL_TIMES,
   SCENERY_ORDER,
   SHAFT_LIFT,
+  STRIKE_RATE,
 } from './consts.ts'
 import { equip, wear } from './gear.ts'
 import { turn, turnEase } from './turn.ts'
@@ -67,6 +69,7 @@ export const UNIT_MODELS = [
 
 export class Models {
   assets = new Map<string, GLTF>()
+  private bodies = new Map<number, { actor: Actor; age: number }>()
   private actors = new Map<number, Actor>()
   private tints = new Map<string, T.Material>()
   private fades = new Map<string, T.Material>()
@@ -85,7 +88,7 @@ export class Models {
     const urls = import.meta.glob<string>('./models/*.glb', { query: '?url', import: 'default', eager: true })
     const get = (file: string) => new GLTFLoader().loadAsync(urls['./models/' + file + '.glb'])
     const gear = name === 'mole' ? 'mole-helmets' : HOUND_MODELS.includes(name) ? name + '-claws' : undefined
-    Promise.all([get(MODEL_FILES[name] ?? name), gear ? get(gear) : undefined])
+    return Promise.all([get(MODEL_FILES[name] ?? name), gear ? get(gear) : undefined])
       .then(([asset, worn]) => {
         if (worn) wear(asset.scene, worn.scene)
         if (this.disposed) return release(asset.scene)
@@ -101,7 +104,7 @@ export class Models {
   }
 
   // Static map pieces share instances. Keep the node hierarchy for animated props.
-  place(land: T.Scene, name: string, places: Place[]) {
+  place(land: T.Scene, name: string, places: Place[], shadow = true) {
     const { scene: source, animations } = this.assets.get(name)!
     const idle = animations.find((clip) => clip.name === 'Idle')
     if (idle) {
@@ -110,7 +113,10 @@ export class Models {
         root.position.set(p.x, p.z, p.y)
         root.rotation.y = p.turn
         root.traverse((node) => {
-          if (node instanceof T.Mesh) sceneryMaterial(node)
+          if (node instanceof T.Mesh) {
+            sceneryMaterial(node)
+            node.castShadow = shadow
+          }
         })
         land.add(root)
         const mixer = new T.AnimationMixer(root)
@@ -133,6 +139,7 @@ export class Models {
         mesh.setMatrixAt(i, matrix.multiplyMatrices(at.matrix, node.matrixWorld))
       })
       mesh.frustumCulled = false
+      mesh.castShadow = shadow
       sceneryMaterial(mesh)
       this.scenery.push(mesh)
       land.add(mesh)
@@ -267,7 +274,7 @@ export class Models {
           .play()
         actor.current = action
       }
-      action?.setEffectiveTimeScale(striking ? 1.55 : rate)
+      action?.setEffectiveTimeScale(striking ? STRIKE_RATE : rate)
     }
     mixer.update(dt * s.speed)
     return true
@@ -291,7 +298,28 @@ export class Models {
   }
 
   // Call once per frame after the updates: drops units that left the view and places loot.
-  finish(s: Snapshot, seen: Set<number>, heightAt: (x: number, y: number) => number) {
+  finish(s: Snapshot, seen: Set<number>, heightAt: (x: number, y: number) => number, afterWin = 0) {
+    // A revived player reuses the seat ID, so the body needs its own skeleton.
+    const asset = this.assets.get('gnome')
+    for (const { actor } of this.bodies.values()) actor.root.visible = false
+    if (asset)
+      for (const { owner, t, x, y } of s.bodies) {
+        let body = this.bodies.get(owner)
+        if (!body) {
+          const actor = this.spawn('gnome', asset, s, 1)
+          this.tint(actor, { Team: GNOME_COLORS[owner - 1] })
+          const last = this.actors.get(owner)
+          if (last?.name === 'gnome') actor.root.rotation.y = last.root.rotation.y
+          body = { actor, age: -1 }
+          this.bodies.set(owner, body)
+        }
+        const root = body.actor.root
+        root.visible = true
+        const age = Math.min(GNOME_FALL.duration, s.t + afterWin - t)
+        if (age === body.age) continue
+        body.age = age
+        fall(root, age, x, heightAt(x, y), y)
+      }
     // Only keep an existing, visible model for a confirmed dig. No replay on entering sight.
     for (const [id, actor] of this.actors) {
       if (seen.has(id)) continue
@@ -325,6 +353,8 @@ export class Models {
 
   dispose() {
     this.disposed = true
+    for (const { actor } of this.bodies.values()) this.releaseActor(actor)
+    this.bodies.clear()
     for (const id of this.actors.keys()) this.remove(id)
     for (const drop of this.drops) drop.removeFromParent()
     for (const mixer of this.idles) {
@@ -395,10 +425,14 @@ export class Models {
             ? ['#b48852', '#a6bbc5', '#ffcf6a'][a.level - 1]
             : ['#b8c5c6', '#dbb58a', '#e6a649'][rank],
     }
+    this.tint(actor, slots, a.ghost)
+  }
+
+  private tint(actor: Actor, slots: Record<string, string>, ghost = false) {
     actor.root.traverse((node) => {
       if (!(node instanceof T.Mesh)) return
       const base = node.userData.base as T.MeshStandardMaterial
-      const color = a.ghost ? (base.name === 'Team' ? '#354050' : '#556070') : (slots[base.name] ?? '')
+      const color = ghost ? (base.name === 'Team' ? '#354050' : '#556070') : (slots[base.name] ?? '')
       if (!color) return void (node.material = base)
       const key = base.uuid + color
       let tint = this.tints.get(key)
@@ -440,16 +474,43 @@ export class Models {
 
   private remove(id: number) {
     const actor = this.actors.get(id)
-    if (actor) {
-      actor.mixer.stopAllAction()
-      actor.mixer.uncacheRoot(actor.root)
-      actor.root.removeFromParent()
-      actor.root.traverse((node) => {
-        if (node instanceof T.SkinnedMesh) node.skeleton.dispose()
-      })
-    }
+    if (actor) this.releaseActor(actor)
     this.actors.delete(id)
     return undefined
+  }
+
+  private releaseActor(actor: Actor) {
+    actor.mixer.stopAllAction()
+    actor.mixer.uncacheRoot(actor.root)
+    actor.root.removeFromParent()
+    actor.root.traverse((node) => {
+      if (node instanceof T.SkinnedMesh) node.skeleton.dispose()
+    })
+  }
+}
+
+// Fall backward around the boots. The arms fly out, then settle as the shoulders land.
+export function fall(root: T.Object3D, age: number, x: number, ground: number, z: number) {
+  const f = GNOME_FALL
+  const progress = Math.min(1, age / f.impact)
+  const recoil = Math.sin(Math.PI * progress)
+  const settle = (age - f.impact) / (f.duration - f.impact)
+  const bounce = settle > 0 ? Math.sin(Math.PI * settle) * (1 - settle) : 0
+  const pitch = f.angle * progress ** f.acceleration - bounce * f.rebound
+  const yaw = root.rotation.y
+  root.rotation.set(-pitch, yaw, 0, 'YXZ')
+  const shift = f.slide * progress
+  root.position.set(
+    x + Math.sin(yaw) * shift,
+    ground + f.back * Math.sin(pitch) + f.lift * bounce,
+    z + Math.cos(yaw) * shift,
+  )
+  root.getObjectByName('Head')!.rotation.set(f.nod * (recoil + bounce), 0, f.turn * progress)
+  for (const side of ['L', 'R']) {
+    const sign = side === 'L' ? 1 : -1
+    root.getObjectByName('Shoulder' + side)!.rotation.y = -sign * (f.spread * progress + f.flail * recoil)
+    root.getObjectByName('Elbow' + side)!.rotation.x = f.elbow * progress
+    root.getObjectByName('Hip' + side)!.rotation.y = -sign * f.splay * progress
   }
 }
 

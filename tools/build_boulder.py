@@ -30,6 +30,7 @@ rings = [
      (.22,.34,1.46), (-.04,.32,1.40), (-.22,.20,1.37), (-.28,.05,1.31),
      (-.19,-.12,1.31), (-.02,-.23,1.34)],
 ]
+rings[0] = [(x, y, -.9) for x, y, _ in rings[0]]
 vertices = [point for ring in rings for point in ring]
 faces, colors = [], []
 
@@ -37,28 +38,15 @@ def facet(indices, color):
     faces.append(indices)
     colors.append(color)
 
-# Cool sole, larger slate faces, warmer broken crown and a flush moss edge.
-# The darkest local facet describes the one fracture on the front-left foot.
+# Two pale facets catch the moon on the back-left bevel.
 paint_rows = [
-    [("414e62","536176"), ("475569","546573"), ("465268","546273"),
-     ("536071","5b6976"), ("425163","526171"), ("465567","5c6e7c"),
-     ("455364","536475"), ("3e4c60","4e5e70"), ("283646","39495a"),
-     ("374759","2e3b50")],
-    [("7b8b92","78868c"), ("78898d","829298"), ("677780","76858a"),
-     ("849391","849391"), ("687b80","778589"), ("76858b","829194"),
-     ("677880","708089"), ("647782","677681"), ("354352","495d68"),
-     ("596e7b","657981")],
-    [("929a92","87958b"), ("9ca098","9ca098"), ("87958e","8d9892"),
-     ("959f95","89968b"), ("9da59b","8a968e"), ("8a9995","84938b"),
-     ("889791","909b92"), ("84948b","7c8b87"), ("87958d","82938d"),
-     ("9aa29a","87968e")],
-    [("657f5a","66815c"), ("759268","6f8760"), ("6c835a","78936a"),
-     ("779065","789265"), ("739062","67825c"), ("667e58","6b845a"),
-     ("8b9890","67845c"), ("728764","829186"), ("69805a","69825d"),
-     ("6a845d","738a60")],
+    [("1a1f38", "272f49")] * 10,
+    [("414966", "4a5270")] * 10,
+    [("68738d", "717d97")] * 10,
+    [("c4d2ec", "c4d2ec") if i in (5, 6) else ("8793ad", "909bb2") for i in range(10)],
 ]
 
-facet(tuple(reversed(range(10))), "3b485b")
+facet(tuple(reversed(range(10))), "1a1f38")
 for level, row in enumerate(paint_rows):
     for i, (a, b) in enumerate(row):
         j = (i + 1) % 10
@@ -75,9 +63,8 @@ for level, row in enumerate(paint_rows):
 center = len(vertices)
 vertices.append((0.07, 0.04, 1.47))
 top = 40
-for i, color in enumerate(["80966b","85996f","80976a","758e63","78936a",
-                           "748959","7f976d","6c865f","78916b","82976b"]):
-    facet((top+i, top+(i+1)%10, center), color)
+for i in range(10):
+    facet((top+i, top+(i+1)%10, center), "a3aabd")
 
 mesh = bpy.data.meshes.new("Boulder slate")
 mesh.from_pydata(vertices, [], faces)

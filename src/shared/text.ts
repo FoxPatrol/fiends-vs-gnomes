@@ -58,6 +58,7 @@ export const TEXT = {
     newRoom: 'New room',
     join: 'Join',
     backTo: (code: string) => 'Back to ' + code,
+    loading: 'Getting everyone ready…',
   },
   game: {
     fiend: 'Fiend',

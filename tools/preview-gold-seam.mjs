@@ -25,7 +25,9 @@ await studio(async (page) => {
       if (o.isMesh) meshes.push(o)
     })
     const triangles = meshes.reduce((sum, o) => sum + (o.geometry.index?.count ?? o.geometry.attributes.position.count)/3, 0)
-    if (animations.length || meshes.length !== 1 || !meshes[0].geometry.attributes.color ||
+    if (animations.length || meshes.length !== 2 ||
+        !meshes.some(m => m.material.name === 'Glow' && m.material.emissive.getHex() !== 0) ||
+        meshes.some(m => !m.geometry.attributes.color || m.isSkinnedMesh) ||
         !meshes[0].material.vertexColors || Math.abs(bounds.min.y) > 1e-5 ||
         size.x > 1.01 || size.z > 1.01 || size.y < 1.75 || size.y > 2.2)
       throw new Error('Invalid exported terrain asset')
@@ -144,7 +146,7 @@ await studio(async (page) => {
       png: sheet.toDataURL(),
       report: { nodes, triangles, dimensions: size.toArray(), min: bounds.min.toArray(),
         max: bounds.max.toArray(), clips: animations.map(a => [a.name, a.duration]),
-        attributes: Object.keys(meshes[0].geometry.attributes), material: meshes[0].material.name, drafts },
+        attributes: Object.keys(meshes[0].geometry.attributes), materials: meshes.map(m => m.material.name), drafts },
     }
   }, drafts)
   console.log(JSON.stringify(report, null, 2))

@@ -6,7 +6,6 @@ import {
   CLAW_GAP,
   DIG_FADE,
   ERROR_GAP,
-  FIEND_HIT_DELAY,
   HEARING_RANGE,
   ICE_SHOT_GAP,
   PACK_GAIN,
@@ -15,7 +14,7 @@ import {
   UPGRADE_GAP,
 } from './consts.ts'
 import { shotCue } from './shot-cue.ts'
-import { struckFlesh } from './struck.ts'
+import { contactDelay, struckFlesh } from './struck.ts'
 
 // Files are named cue.ext or cue_NN.ext; the _NN suffix makes a variant of the same cue
 const urls = import.meta.glob('./sounds/*.{mp3,wav}', {
@@ -151,18 +150,17 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
   if (last.t < start && s.t >= start) play('hunt_start')
   if (s.riding !== last.riding) play('cart', 0.6)
   const near = s.hits.filter((hit) => hit.t > last.t && distance(hit, cam) < HEARING_RANGE)
-  // Hounds share the cue, but only the Fiend's swing needs the wait. His shot lands at the point and time of its hit.
-  const swung = near.every((hit) => s.shots.some((o) => o.fiend && o.t === hit.t && distance(o.b, hit) === 0))
-  if (near.length) play('claw_hit', CLAW_GAP, 1, swung ? FIEND_HIT_DELAY : 0)
+  const contact = contactDelay(s)
+  if (near.length) play('claw_hit', CLAW_GAP, 1, contact)
   // A hit building that left the snapshot was destroyed; demolition makes no hit
   if (near.some((hit) => last.units.some((b) => b.id === hit.id) && !s.units.some((b) => b.id === hit.id)))
-    play('building_break', BREAK_GAP)
+    play('building_break', BREAK_GAP, 1, contact)
   for (const shot of s.shots)
     if (shot.t > last.t && distance(shot.b, cam) < HEARING_RANGE) {
       // A killed Gnome is only in the last snapshot
       if (shot.hunt) {
         const cue = struckFlesh(shot.b, [...last.units, ...s.units]) ? 'claw_flesh' : 'claw_hit'
-        play(cue, CLAW_GAP, 1, shot.fiend ? FIEND_HIT_DELAY : 0)
+        play(cue, CLAW_GAP, 1, contact)
       } else {
         const cue = shot.spell ? 'bolt' : shotCue(shot.a, s.units)
         play(cue, cue === 'tower_ice' ? ICE_SHOT_GAP : SHOT_GAP)

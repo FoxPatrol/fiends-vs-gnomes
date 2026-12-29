@@ -2,7 +2,7 @@
 
 The match gets the look of the menu: night, moonlight, warm lanterns and a Pit that burns. This file is for the artist agent (part 1) and the implementer (part 2). Models follow [BLENDER.md](BLENDER.md) and the `asset-maker` agent.
 
-**Status: planned (2026-12-29), nothing built.** The pictures in [moonlit/](moonlit/) are drafts made in a copy of the game at commit `2b7bbbe`.
+**Part 1 assets delivered (2026-12-29).** Review the [spell icons](moonlit/spell-check.png), [models and textures](moonlit/assets.png) and [Fiend clips](moonlit/eyes.mp4). The draft references below come from a copy of the game at commit `2b7bbbe`. The table lists which assets need Part 2 code to appear in a match.
 
 ![The target look](moonlit/match.png)
 
@@ -205,6 +205,8 @@ One mesh and one material each, no `Glow` slot.
 - `fx-hit.png`, 256 x 256 with transparency: one flash with 8 to 10 uneven points, core `#fff6d6`, points `#ffcd60`. Centered.
 
 ## Part 2: code
+
+**Built (2026-12-29).** Slices C1 to C7 with extras X1 to X9 are in the client. How it works now is in [docs/rendering.md](../docs/rendering.md) and [docs/client-ui.md](../docs/client-ui.md). The mist (A8, C6, X8) was removed the same day: the user found it distracting. The Pit pillars were then made taller.
 
 For the implementer, one slice at a time. **[reference.patch](moonlit/reference.patch) is the draft's code against commit `2b7bbbe`, for reading values from.** It is not production code: do not apply it. It has inline numbers, a global switch and no fallbacks, which the project rules forbid. [hud.css](moonlit/hud.css) holds the HUD draft.
 

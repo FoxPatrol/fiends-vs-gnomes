@@ -17,7 +17,9 @@ await studio(async (page) => {
     crystal.traverse((node) => { if (node.isMesh) meshes.push(node) })
     const bounds = new T.Box3().setFromObject(crystal, true)
     const size = bounds.getSize(new T.Vector3())
-    if (animations.length || meshes.length !== 1 || !meshes[0].geometry.attributes.color || Math.abs(bounds.min.y) > 1e-5) throw Error('Expected grounded, painted static mesh')
+    if (animations.length || meshes.length !== 2 ||
+        !meshes.some(m => m.material.name === 'Glow' && m.material.emissive.getHex() !== 0) ||
+        meshes.some(m => !m.geometry.attributes.color || m.isSkinnedMesh) || Math.abs(bounds.min.y) > 1e-5) throw Error('Expected grounded, painted static mesh')
     if (size.x < .90 || size.x > 1 || size.y < 1.75 || size.y > 2.5) throw Error('Crystal seam outside target dimensions')
 
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
@@ -89,8 +91,8 @@ await studio(async (page) => {
     label('FOG · GOLD SEAM / MOLE / CRYSTAL SEAM / BARRIER', 840, 903)
     if (goldDraft) label('Gold seam study proxy', 840, 928)
     return { png: sheet.toDataURL(), stats: { size: size.toArray(), minimum: bounds.min.toArray(), mesh: meshes[0].name,
-      triangles: (meshes[0].geometry.index?.count ?? meshes[0].geometry.attributes.position.count)/3,
-      material: meshes[0].material.name, color: meshes[0].geometry.attributes.color.count, clips: animations.map((a) => [a.name, a.duration]) } }
+      triangles: meshes.reduce((sum,m) => sum + m.geometry.index.count/3, 0),
+      materials: meshes.map(m => m.material.name), color: meshes[0].geometry.attributes.color.count, clips: animations.map((a) => [a.name, a.duration]) } }
   }, goldDraft)
   console.log(result.stats, { assets })
   await savePng('art/crystal-seam/preview.png', result.png)

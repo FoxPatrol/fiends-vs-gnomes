@@ -37,6 +37,9 @@ export async function eventually<T>(check: () => T | Promise<T>, ms = 5000): Pro
   }
 }
 
+// Waits until the curtain has opened on a match whose HUD is already there. Software drawing can take 10 seconds.
+export const opened = (page: Page) => page.waitForSelector('#curtain:not(.down)', { state: 'attached', timeout: 20000 })
+
 // Rounded boxes of the top bar, so any size or position change fails the check.
 export const topBoxes = (page: Page) =>
   page.evaluate(() =>

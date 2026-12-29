@@ -72,6 +72,7 @@ export class Game {
   shots: Shot[] = []
   hits: BuildingHit[] = []
   events: CombatEvent[] = []
+  bodies: { unit: Entity; t: number }[] = []
   digs: { unit: Entity; t: number; witnesses: number[] }[] = []
   me: number
   multiplayer = false

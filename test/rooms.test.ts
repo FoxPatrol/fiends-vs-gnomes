@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Rooms, order, type Peer } from '../src/server/rooms.ts'
 import type { Snapshot } from '../src/shared/model.ts'
-import type { RoomInfo, ChatLine, OpenRoom } from '../src/shared/rooms.ts'
+import { LOAD_MS, type RoomInfo, type ChatLine, type OpenRoom } from '../src/shared/rooms.ts'
 import { hz } from '../src/shared/balance.ts'
 import { worlds } from './setup.ts'
 import { defeat } from '../src/sim/afterlife.ts'
@@ -59,10 +59,17 @@ function setup(fill = true, role = 'Gnome') {
   const join = (peer: Client, name: string, role = 'Gnome') =>
     server.receive(peer, { action: 'join', code: code.toLowerCase(), profile: profile(name, role) })
   const ready = (peer: Client) => server.receive(peer, { action: 'ready', value: true })
-  const launch = () => server.receive(a, { action: 'launch' })
+  const load = (...peers: Client[]) => {
+    for (const peer of peers) server.receive(peer, { action: 'loaded' })
+  }
+  // Starts the match with everyone loaded, so the clock runs from the next tick.
+  const launch = () => {
+    server.receive(a, { action: 'launch' })
+    load(a, b, c)
+  }
   const chat = (peer: Client, text: string) => server.receive(peer, { action: 'chat', text })
   const resume = (peer: Client, old: Client) => server.receive(peer, { action: 'resume', code, token: old.token })
-  return { server, a, b, c, room, join, ready, launch, chat, resume }
+  return { server, a, b, c, room, join, ready, load, launch, chat, resume }
 }
 test('Group orders take ids only for group actions, with safe integers and a size cap', () => {
   assert.deepEqual(order({ action: 'mine', ids: [1, 2] }), { action: 'mine', ids: [1, 2] })
@@ -168,6 +175,31 @@ test('Shared clock, individual orders and views, no solo cheats or cross-room ac
   assert.equal(b.state.order, 'Idle')
   assert.ok(!b.state.units.some((u) => u.id === a.state.me))
   assert.ok(a.state.units.some((u) => u.id === a.state.me))
+})
+test('A match waits until every player has loaded, for 5 seconds at most', () => {
+  const { server, a, b, room, join, ready, load } = setup()
+  join(b, 'B', 'Fiend')
+  const start = (now: number) => {
+    ready(b)
+    server.receive(a, { action: 'launch' }, now)
+  }
+  start(1000)
+  load(a)
+  server.tick(1000 + LOAD_MS - 1)
+  assert.equal(a.state.t, 0)
+  load(b)
+  server.tick(1000 + LOAD_MS - 1)
+  assert.equal(a.state.t, 1 / hz)
+  // A rematch waits again, and a player who never loads can't hold it past the limit.
+  defeat(room.game!, room.game!.fiend)
+  server.tick(7000)
+  server.receive(a, { action: 'lobby' })
+  start(8000)
+  load(a)
+  server.tick(8000 + LOAD_MS - 1)
+  assert.equal(b.state.t, 0)
+  server.tick(8000 + LOAD_MS)
+  assert.equal(b.state.t, 1 / hz)
 })
 test('Lobby chat becomes two team channels, and Hounds lose Gnome history on conversion', () => {
   const { server, a, b, c, room, join, ready, launch, chat, resume } = setup()

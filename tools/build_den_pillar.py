@@ -3,8 +3,12 @@
 from math import cos, sin, pi, radians
 from pathlib import Path
 
+import sys
 import bpy
 from mathutils import Euler
+
+sys.path.insert(0, "tools")
+from build_glow import glow
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -41,6 +45,11 @@ def rings(profile, bands, count=8, phase=0, caps=(shadow, iron)):
     last = first + (len(profile) - 1) * count
     face(list(range(last, last + count)), caps[1])
 
+
+# The shaft is drawn out so the pillar stands 1.75 times the Fiend's height (5.6 tiles in the game).
+# Everything above it keeps its shape and moves up; the whole pillar is then slimmed.
+HEIGHT, SLIM, SHAFT = 9.8, .8, 1.54
+RISE = HEIGHT - 3.199
 
 # Continuous shaft and forged collars: broad dark flats, shallow bright bevels.
 rings(
@@ -83,6 +92,8 @@ for side in (-1, 1):
         count=6, caps=("bd945c", "fff4cb"),
     )
 
+first_glow = len(faces)
+
 # A warm cut diamond rises from the plum setting. The red keel and pale tip
 # read as separate broad planes, including under the game's overhead light.
 rings(
@@ -97,6 +108,8 @@ rings(
     ],
     count=4, caps=("861f20", "ffe0ab"),
 )
+
+verts = [(x * SLIM, y * SLIM, z + RISE if z >= SHAFT else z) for x, y, z in verts]
 
 mesh = bpy.data.meshes.new("Den pillar geometry")
 mesh.from_pydata(verts, [], faces)
@@ -118,14 +131,15 @@ bsdf = nodes["Principled BSDF"]
 bsdf.inputs["Roughness"].default_value = .85
 material.node_tree.links.new(vertex_color.outputs["Color"], bsdf.inputs["Base Color"])
 mesh.materials.append(material)
+glow(mesh, range(first_glow, len(faces)), "ff5a14", 1.2)
 
 bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
 for area in bpy.context.screen.areas:
     if area.type == "VIEW_3D":
         space = area.spaces.active
-        space.region_3d.view_distance = 5.3
-        space.region_3d.view_location = (0, 0, 1.6)
+        space.region_3d.view_distance = 14
+        space.region_3d.view_location = (0, 0, HEIGHT / 2)
         space.region_3d.view_rotation = Euler((radians(77), 0, radians(23))).to_quaternion()
         space.shading.color_type = "VERTEX"
         space.overlay.show_overlays = False

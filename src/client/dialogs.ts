@@ -1,3 +1,4 @@
+import { finale } from './finale.ts'
 import { dialog, el } from './dom.ts'
 import { btn, num, time } from './format.ts'
 import { line } from './glyphs.ts'
@@ -45,10 +46,17 @@ export function result() {
   const head = (icon: string, name: string) =>
     '<th title="' + name + '" aria-label="' + name + '">' + line(icon) + '</th>'
   dialog.innerHTML =
-    '<div class="result">' +
-    img('menu-gnome.png', 'gnome' + (fiendWon ? ' lost' : '')) +
+    '<div class="result"><div class="podium" aria-hidden="true">' +
+    '<div class="party' +
+    (fiendWon ? ' lost' : '') +
+    '">' +
+    s.stats
+      .slice(1)
+      .map(() => img('menu-gnome.png', 'gnome'))
+      .join('') +
+    '</div>' +
     img('menu-fiend.png', 'fiend' + (fiendWon ? '' : ' lost')) +
-    '<h2>' +
+    '</div><section><h2>' +
     (fiendWon === s.hunter ? TEXT.result.victory : TEXT.result.defeat) +
     '</h2><div class="fact">' +
     line('clock') +
@@ -88,8 +96,11 @@ export function result() {
         : '<span>' + TEXT.result.waitHost + '</span>'
       : btn('again', line('again') + TEXT.result.again, '', '', 'gold')) +
     btn('leave', line('exit') + TEXT.result.leave) +
-    '</div></div>'
+    '</div></section></div>'
   dialog.showModal()
+  finale(dialog.querySelector('.podium')!, fiendWon, s.stats.length - 1).catch((error) =>
+    console.warn('Using still results', error),
+  )
 }
 function soundSlider() {
   return (

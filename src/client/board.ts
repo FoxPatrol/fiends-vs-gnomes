@@ -9,16 +9,31 @@ import * as T from 'three'
 import { type Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
 import { Models, UNIT_MODELS } from './models.ts'
-import { DEN_ART, STEALTH, AIM_SLACK, DRAG_PIXELS, MIN_PICK_RISE, MARK_SIZE } from './consts.ts'
+import {
+  GNOME_COLORS,
+  GNOME_FALL,
+  FIEND_FALL,
+  DEN_ART,
+  STEALTH,
+  AIM_SLACK,
+  DRAG_PIXELS,
+  MIN_PICK_RISE,
+  MARK_SIZE,
+  NIGHT,
+} from './consts.ts'
 import { Terrain } from './terrain.ts'
 import { spellTarget } from './selection.ts'
-import { isBuilding, jump, start, tiersOf, type BuildingKind, type SpellKey } from '../shared/balance.ts'
+import { den, isBuilding, jump, start, tiersOf, type BuildingKind, type SpellKey } from '../shared/balance.ts'
 import { distance, hunter, mid, type Box, type Point, type Snapshot, type World } from '../shared/model.ts'
 import { Batch, color, parts } from './shapes.ts'
 import { Paint, canvas, clamp, ctx, gold, green, incline, overlay, red, rock, tilt } from './paint.ts'
 import { buildLand } from './scenery.ts'
+import { LandBake } from './landBake.ts'
+import { PitGlow } from './pit.ts'
+import { UnitLight } from './unitLight.ts'
 import { Fog } from './fog.ts'
 import { Numbers } from './numbers.ts'
+import { HitFx } from './hitFx.ts'
 import { Circles } from './circles.ts'
 import { drawAim, drawCircles } from './aim.ts'
 import { drawUnits } from './status.ts'
@@ -28,7 +43,9 @@ import { drawMinimap } from './minimap.ts'
 export class Board {
   w: World
   ground: Terrain
-  plane: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>
+  plane: T.Mesh<T.PlaneGeometry, T.MeshLambertMaterial | T.MeshBasicMaterial>
+  bake?: LandBake
+  private moon?: T.DirectionalLight
   cells = new Set<number>()
   gridKey = ''
   cam = { x: 0, y: 0 }
@@ -60,10 +77,15 @@ export class Board {
   private lastGameTime = 0
   private landings = new Map<number, number>()
   private fiend?: Fiend
+  private pit?: PitGlow
+  private hitFx?: HitFx
+  private unitLight?: UnitLight
   get fiendModelVisible() {
     return this.fiend?.model.visible ?? false
   }
-  private disposed = false
+  disposed = false
+  // Everything the first view of the match needs. None of these reject.
+  pending: Promise<unknown>[] = []
   models = new Models(this.scene)
   land = new T.Scene()
   actors = new Batch()
@@ -71,6 +93,15 @@ export class Board {
   map = document.createElement('canvas')
   positions = new Map<number, Point>()
   jumps = new Map<number, { from: Point; end: number; height: number }>()
+  private afterWin = 0
+  onResult?: () => void
+
+  endMatch(s: Snapshot, show: () => void) {
+    this.afterWin = 0
+    this.onResult = show
+    const site = s.fiendBody ?? s.bodies.find((body) => body.t === s.t)
+    if (site) this.focus(site)
+  }
   last = 0
   frame = 0
   names: string[] = []
@@ -87,23 +118,62 @@ export class Board {
     const canvas3d = canvas('terrain')
     if (canvas3d.getContext('webgl2', { antialias: true, stencil: true })) {
       this.renderer = new T.WebGLRenderer({ canvas: canvas3d, antialias: true, stencil: true })
-      this.renderer.setClearColor('#102029')
-      loadFiend()
-        .then((actor) => {
-          if (this.disposed) return actor.dispose()
-          this.fiend = actor
-          this.scene.add(actor.model)
-        })
-        .catch((error) => console.warn('Using fallback Fiend', error))
+      this.renderer.setClearColor(NIGHT.clear)
+      // LandBake draws the shadow map, and only when the land changes.
+      this.renderer.shadowMap.enabled = true
+      this.renderer.shadowMap.type = T.PCFShadowMap
+      this.renderer.shadowMap.autoUpdate = false
+      this.pending.push(
+        loadFiend()
+          .then((actor) => {
+            if (this.disposed) return actor.dispose()
+            this.fiend = actor
+            this.scene.add(actor.model)
+          })
+          .catch((error) => console.warn('Using fallback Fiend', error)),
+      )
       for (const name of [...UNIT_MODELS, 'stealth-smoke', 'tower-spells', 'gold-pickup', 'hunter-cache'])
-        this.models.load(name)
+        this.pending.push(this.models.load(name))
     }
-    const sun = new T.DirectionalLight('#fff0cb', 2.3)
+    const sun = new T.DirectionalLight(NIGHT.unit.sun, NIGHT.unit.sunIntensity)
     sun.position.set(-5, 9, 5)
-    const sky = new T.HemisphereLight('#e1faff', '#af9f85', 1.72)
+    const sky = new T.HemisphereLight(NIGHT.unit.sky, NIGHT.unit.ground, NIGHT.unit.skyIntensity)
     this.scene.add(sun, sky, this.actors.group)
     this.plane = buildLand(this)
-    this.land.add(sun.clone(), sky.clone(), this.plane)
+    // The moon comes from the back left. Its shadow camera covers the whole map.
+    const moon = new T.DirectionalLight(NIGHT.moon.color, NIGHT.moon.intensity),
+      [dx, dy, dz] = NIGHT.moon.dir,
+      mx = w.w / 2,
+      mz = w.h / 2
+    moon.position.set(mx + dx * NIGHT.moon.distance, dy * NIGHT.moon.distance, mz + dz * NIGHT.moon.distance)
+    moon.target.position.set(mx, 0, mz)
+    moon.castShadow = true
+    moon.shadow.bias = NIGHT.moon.bias
+    moon.shadow.normalBias = NIGHT.moon.normalBias
+    const reach = Math.hypot(w.w, w.h) / 2
+    Object.assign(moon.shadow.camera, {
+      left: -reach,
+      right: reach,
+      top: reach,
+      bottom: -reach,
+      near: 1,
+      far: moon.position.distanceTo(moon.target.position) * 2,
+    })
+    moon.shadow.camera.updateProjectionMatrix()
+    if (this.renderer)
+      moon.shadow.mapSize.setScalar(Math.min(NIGHT.moon.shadowSize, this.renderer.capabilities.maxTextureSize))
+    this.moon = moon
+    this.land.add(
+      moon,
+      moon.target,
+      new T.HemisphereLight(NIGHT.hemi.sky, NIGHT.hemi.ground, NIGHT.hemi.intensity),
+      this.plane,
+    )
+    this.bake = this.renderer ? new LandBake(this, this.renderer) : undefined
+    this.pit = this.renderer ? new PitGlow(this) : undefined
+    this.hitFx = this.renderer ? new HitFx(this) : undefined
+    this.unitLight = this.renderer ? new UnitLight() : undefined
+    if (this.unitLight) this.scene.add(this.unitLight.group)
     this.resize()
     this.draw(performance.now())
   }
@@ -184,6 +254,17 @@ export class Board {
       })
       .sort((a, b) => b.y + b.size - a.y - a.size)
   }
+  // Whether the screen point is on the Imp Bazaar: its stall, or without 3D the ground it stands on.
+  overShop(a: Point) {
+    const { x, y, width, depth } = den.props['imp-bazaar'],
+      pit = mid(this.w.pit),
+      left = pit.x + x - width / 2,
+      top = pit.y + y - depth / 2
+    const at = this.point(a.x, a.y)
+    if (!this.renderer) return at.x >= left && at.x <= left + width && at.y >= top && at.y <= top + depth
+    const stall = new T.Box3(new T.Vector3(left, 0, top), new T.Vector3(left + width, DEN_ART.shopHeight, top + depth))
+    return this.ray(a).ray.intersectsBox(stall)
+  }
   // The unit or building an aimed spell takes at the cursor, or just beside it when none is right under.
   aimed() {
     const { x, y } = this.pointer
@@ -204,11 +285,15 @@ export class Board {
   impacts(s: Snapshot) {
     const previous = this.state
     this.numbers.impacts(previous, s)
+    this.hitFx?.impacts(previous, s)
   }
   dispose() {
     cancelAnimationFrame(this.frame)
     this.disposed = true
     this.towerSpells.dispose()
+    this.pit?.dispose()
+    this.hitFx?.dispose()
+    this.unitLight?.dispose()
     this.stealth.dispose()
     this.snare.dispose()
     this.recall.dispose()
@@ -218,9 +303,12 @@ export class Board {
       if (mesh instanceof T.InstancedMesh) mesh.dispose()
     this.models.dispose()
     this.actors.dispose()
+    // Puts the ground's own material back, for the lines below.
+    this.bake?.dispose()
     this.plane.geometry.dispose()
     this.plane.material.map?.dispose()
     this.plane.material.dispose()
+    this.moon?.shadow.dispose()
     this.fog.dispose()
     this.circles.dispose()
     this.renderer?.dispose()
@@ -262,6 +350,32 @@ export class Board {
     const z = this.zoom
     let drewRam = false
     let drewFiend = false
+    // The final kill stops the match clock. Finish the visible fall on the draw clock.
+    const duration = s.fiendBody ? FIEND_FALL.duration : GNOME_FALL.duration
+    this.afterWin = s.winner ? Math.min(duration, this.afterWin + delta) : 0
+    if (s.winner && this.afterWin >= duration && this.onResult) {
+      const show = this.onResult
+      this.onResult = undefined
+      show()
+    }
+    if (s.fiendBody && this.fiend) {
+      const { x, y } = s.fiendBody
+      this.fiend.die(this.afterWin, x, this.ground.at(x, y), y)
+      drewFiend = true
+    }
+    if (!this.renderer) {
+      for (const body of s.bodies) {
+        const { x, y } = this.screen(body)
+        const f = GNOME_FALL
+        const progress = Math.min(1, (s.t + this.afterWin - body.t) / f.impact)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(progress * f.angle)
+        ctx.fillStyle = GNOME_COLORS[body.owner - 1]
+        ctx.fillRect(-z * f.halfWidth, -z * f.halfLength, z * f.halfWidth * 2, z * f.halfLength * 2)
+        ctx.restore()
+      }
+    }
     const modelled = new Set<number>()
     for (const a of units) {
       const masked = s.silhouettes?.some((v) => v.id === a.id)
@@ -289,7 +403,10 @@ export class Board {
         // The cart's Jump clip lifts it, so it only gets the ground height.
         const jumping = this.jumps.has(a.id)
         const base = a.kind === 'Cart' ? this.ground.at(pos.x, pos.y) : height
-        if (this.models.update(a, s, pos, base, delta, this.w, jumping)) {
+        // Only the drawn model shakes: its bar, label and click box stay still.
+        const shake = isBuilding(a.kind) ? this.hitFx?.shake(a.id, this.last) : undefined
+        const drawn = shake ? { x: pos.x + shake.x, y: pos.y + shake.y } : pos
+        if (this.models.update(a, s, drawn, base, delta, this.w, jumping)) {
           modelled.add(a.id)
           continue
         }
@@ -311,8 +428,9 @@ export class Board {
     this.recall.draw(this, s, delta, (a) =>
       a.kind === 'Fiend' ? (drewRam ? this.ram?.root : this.fiend?.model) : this.models.actorRoot(a.id),
     )
+    this.unitLight?.update(this, s, drewFiend ? this.fiend?.model : undefined)
     this.actors.finish()
-    if (this.renderer) this.models.finish(s, modelled, (i, j) => this.ground.at(i, j))
+    if (this.renderer) this.models.finish(s, modelled, (i, j) => this.ground.at(i, j), this.afterWin)
   }
   draw = (now: number) => {
     this.frame = requestAnimationFrame(this.draw)
@@ -368,6 +486,7 @@ export class Board {
       // Keep terrain depth through fog and actors so rocks still occlude units.
       if (renderer) {
         this.models.animateScenery(s.t)
+        this.bake?.update(performance.now())
         renderer.render(this.land, camera)
         renderer.autoClear = false
       }
@@ -380,6 +499,8 @@ export class Board {
         this.stealth.draw(this, s, drawn, delta)
         for (const a of s.silhouettes ?? [])
           this.stealth.mask(a.kind === 'Fiend' ? this.fiend?.model : this.models.actorRoot(a.id))
+        this.pit?.update(s.t)
+        this.hitFx?.draw(this, now)
         renderer.render(this.scene, camera)
       }
     } finally {

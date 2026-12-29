@@ -46,10 +46,13 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
               0.57 * board.models.top(a.id) + a.size * 0.2,
             )),
       len = clamp(z * a.size, 32, 90)
-    ctx.fillStyle = '#07121b'
-    ctx.fillRect(p.x - len / 2 - 2, yy - 2, len + 4, 8)
-    ctx.fillStyle = col
-    ctx.fillRect(p.x - len / 2, yy, (len * a.hp) / a.max, 4)
+    // A building at full health shows no bar: the bar only says how much damage it took.
+    if (!(isBuilding(a.kind) && a.hp >= a.max)) {
+      ctx.fillStyle = '#07121b'
+      ctx.fillRect(p.x - len / 2 - 2, yy - 2, len + 4, 8)
+      ctx.fillStyle = col
+      ctx.fillRect(p.x - len / 2, yy, (len * a.hp) / a.max, 4)
+    }
     const wait = Math.max(a.finish, a.ready) - s.t
     let label =
       wait > 0

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { Fiend } from '../src/client/fiend.ts'
 import { wear } from '../src/client/gear.ts'
-import { FIEND_GEAR } from '../src/client/consts.ts'
+import { FIEND_GEAR, FIEND_FALL } from '../src/client/consts.ts'
 import { gear, hz, start, type Item, type ItemName } from '../src/shared/balance.ts'
 import { mid, type Entity, type Snapshot } from '../src/shared/model.ts'
 import { Game } from '../src/sim/game.ts'
@@ -230,4 +230,28 @@ test('A cast right after another starts the clip again', async () => {
   const half = frames / 2
   assert.ok(poses[half].angleTo(poses[frames + half]) < POSE_TOLERANCE)
   assert.ok(poses[frames - 1].angleTo(poses[frames + half]) > POSE_TOLERANCE)
+})
+
+test('Fiend looks up, lands face down with limbs extended and stands again on replay', async () => {
+  const actor = await build()
+  const root = actor.model
+  const point = (name: string) => root.getObjectByName(name)!.getWorldPosition(new T.Vector3())
+  const look = () =>
+    new T.Vector3(0, -1, 0).applyQuaternion(root.getObjectByName('Head')!.getWorldQuaternion(new T.Quaternion()))
+  actor.update(view, pos, 0, FRAME)
+  actor.die(FIEND_FALL.rise, 0, 0, 0)
+  assert.ok(look().y > 0.9)
+  actor.die(FIEND_FALL.duration, 0, 0, 0)
+  assert.ok(point('Head').z > point('Pelvis').z)
+  assert.ok(point('GripL').distanceTo(point('GripR')) > 5)
+  for (const side of ['L', 'R']) {
+    assert.ok(point('Boot' + side).z < point('Shin' + side).z)
+    assert.ok(point('Shin' + side).z < point('Thigh' + side).z)
+  }
+  const landed = point('Head')
+  actor.die(FIEND_FALL.duration, 0, 0, 0)
+  assert.ok(point('Head').distanceTo(landed) < POSE_TOLERANCE)
+  actor.update(view, pos, 0, FRAME)
+  assert.ok(point('Head').y > point('Pelvis').y)
+  actor.dispose()
 })

@@ -3,9 +3,13 @@
 from math import cos, sin, pi, radians
 from pathlib import Path
 
+import sys
 import bpy
 from mathutils import Euler, Vector
 
+
+sys.path.insert(0, "tools")
+from build_glow import glow
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -36,18 +40,20 @@ levels = [
 rings = [[vertex((x * scale, y * scale, height))
           for (x, y), height in zip(outline, heights)]
          for scale, heights in levels]
-face(list(reversed(rings[0])), '263149')
-lower = ['354252', '3b4e60', '28394b', '3e5363', '344553', '263749', '41505b', '2d3f51']
-upper = ['576b77', '819098', '596f80', '677b88', '4d6273', '52616f', '687889', '87969c']
+face(list(reversed(rings[0])), '1a1f38')
+lower = ["1a1f38"] * 8
+upper = ["4a5270"] * 8
 for j in range(len(outline)):
     k = (j + 1) % len(outline)
     face([rings[0][j], rings[0][k], rings[1][k], rings[1][j]], lower[j])
     face([rings[1][j], rings[1][k], rings[2][k], rings[2][j]], upper[j])
 crown = vertex((-.035, .024, .305))
-crown_colors = ['7c929d', '607581', '8d9fa5', '637885', '51677b', '8398a4', '70828e', '889aa3']
+crown_colors = ["a3aabd"] * 8
 for j in range(len(outline)):
     face([rings[2][j], rings[2][(j + 1) % len(outline)], crown], crown_colors[j])
 
+
+first_glow = len(faces)
 
 def crystal(bottom, tip, radius, turn, palette):
     """Six broad prism planes and a slim cut ridge on the forward corner."""
@@ -113,6 +119,7 @@ vertex_color.layer_name = 'Paint'
 material.node_tree.links.new(vertex_color.outputs['Color'], nodes['Principled BSDF'].inputs['Base Color'])
 nodes['Principled BSDF'].inputs['Roughness'].default_value = .73
 mesh.materials.append(material)
+glow(mesh, range(first_glow, len(faces)), "1b4f96", 0.6)
 
 bpy.context.view_layer.objects.active = object_
 object_.select_set(True)

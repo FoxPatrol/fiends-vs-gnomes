@@ -8,6 +8,7 @@ from mathutils import Vector
 
 sys.path.insert(0, "tools")
 from asset_pipeline import bone, finish, node, paint, start, uneven
+from build_glow import emission
 
 RED, WINE, COAL = "#C94354", "#792332", "#472C33"
 GOLD, YELLOW, IVORY = "#F7A739", "#FFDC58", "#F6C779"
@@ -143,11 +144,13 @@ prism("Eye shadow", "Head", [
     (.245, -.574, 2.18), (.288, -.526, 2.265),
     (.192, -.606, 2.244), (.058, -.665, 2.175),
 ], .15, COAL)
-prism("Eye", "Head", [
+eye = prism("Eye", "Head", [
     (.048, -.682, 2.12), (.112, -.678, 2.123),
     (.233, -.607, 2.18), (.267, -.56, 2.245),
     (.180, -.628, 2.218), (.071, -.682, 2.175),
 ], .10, YELLOW)
+paint(eye, YELLOW, slot="Glow")
+emission(eye.data.materials[0], "ffd23f", 2)
 prism("Horn brow", "Head", [
     (.008, -.67, 2.17), (.12, -.67, 2.245),
     (.285, -.53, 2.38), (.27, -.45, 2.435),

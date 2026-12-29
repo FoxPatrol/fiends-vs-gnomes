@@ -87,7 +87,7 @@ Three maps at launch, chosen by the lobby host. Details and pictures are in [map
 
 - Fragile (2 hits from a fresh Fiend), no attack, a little slower than the Fiend. Regenerates slowly.
 - Builds, upgrades, repairs, sells, and uses two abilities.
-- When a Gnome dies, all their buildings and workers vanish.
+- When a Gnome dies, all their buildings and workers vanish. The Gnome falls and the body stays on the ground for the rest of the match, even after revival. It cannot be targeted and leaves the tile free.
 
 ### 4.2 Resources
 
@@ -145,7 +145,7 @@ Stand next to a damaged building to repair it. The source file does not show its
 
 At the start each Gnome picks **one support and one movement ability**, once per match.
 
-Every active spell, on both sides, takes at least a one-second cast. Only stealth (Veil, Prowl, Silent Claws) is instant. Casting kicks up smoke that rises and disperses. In sight, enemies see a faint distortion in the shape of the caster. Until detected, the caster has no enemy label or minimap marker and cannot be targeted directly. While aiming, the player sees the range, the area it will hit and the targets in reach. Only the caster sees the area, never a friend or an enemy: they see the cast and the projectile. The board shows no other circles, except the reach of an attack-move and of a cart's jump. A cast that ends without a valid target or free ground does not start its cooldown.
+Every active spell, on both sides, takes at least a one-second cast. Only stealth (Veil, Prowl, Silent Claws) is instant. Casting kicks up smoke that rises and disperses. In sight, enemies see a faint distortion in the shape of the caster. Until detected, the caster has no enemy label or minimap marker and cannot be targeted directly. While aiming, the player sees the range, the area it will hit and the targets in reach. Only the caster sees the area, never a friend or an enemy: they see the cast and the projectile. The board shows no other circles, except the reach of an attack-move, of a cart's jump, and of the Tower, Fiend or Hound the player clicked. A cast that ends without a valid target or free ground does not start its cooldown.
 
 | Support | Effect |
 |---|---|
@@ -252,6 +252,7 @@ Accessibility: all sides and states are told apart by shape and icon, not colour
 
 | Case | Rule |
 |---|---|
+| Player still loads at the start | The match clock waits until every player has loaded, for 5 seconds at most. A dark curtain hides the loading. |
 | Player disconnects | Character stays in the world. 60 seconds to reconnect with the same link, then a bot takes over a Gnome, Spirit or Hound, who can be reclaimed later. If it was the Fiend, the Gnomes win. |
 | Player leaves on purpose | A bot takes over a Gnome, Spirit or Hound. If it was the Fiend, the Gnomes win at once. |
 | Seeing hidden things by hacking the client | The server only sends what you can see. |

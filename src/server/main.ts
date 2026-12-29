@@ -6,7 +6,7 @@ import { Rooms, order, type Peer } from './rooms.ts'
 import { Game } from '../sim/game.ts'
 import { loadMap } from '../sim/map.ts'
 import { hz, maps, mobility, support, start } from '../shared/balance.ts'
-import { difficulties } from '../shared/rooms.ts'
+import { difficulties, LOAD_MS } from '../shared/rooms.ts'
 import type { Command, Config } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
 import { GROUP_COST } from './consts.ts'
@@ -126,12 +126,14 @@ ws.on('connection', (client, req) => {
     },
   }
   let game: Game | undefined,
+    // The match clock stands still until the player has loaded, or until this time.
+    holdUntil = 0,
     queue: Command[] = []
   function send(obj: unknown) {
     if (client.readyState === 1) client.send(JSON.stringify(obj))
   }
   const stepSolo = () => {
-    if (!game || game.winner) return
+    if (!game || game.winner || Date.now() < holdUntil) return
     const p = game.players[game.me]
     for (const cmd of queue) game.command(p, cmd)
     queue = []
@@ -180,10 +182,12 @@ ws.on('connection', (client, req) => {
         return
       game = new Game(worlds[c.map], c, Math.floor(Math.random() * 2 ** 32))
       queue = []
+      holdUntil = now + LOAD_MS
       send({ world: game.w })
       send(game.view())
     } else if (game && !game.winner) {
-      if (msg.action === 'practice') game.practiceTool(msg.key)
+      if (msg.action === 'loaded') holdUntil = 0
+      else if (msg.action === 'practice') game.practiceTool(msg.key)
       else if (msg.action === 'speed' && [0, 1, 2, 4, 8].includes(msg.value)) game.speed = msg.value
       else if (msg.action === 'skip' && !game.me && game.t < start) {
         while (game.t < start) game.step()

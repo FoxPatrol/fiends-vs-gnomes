@@ -7,10 +7,16 @@ import { keyAct, view } from './views.ts'
 import { boxed, nextSelection, sameType } from './selection.ts'
 import { builder, cartSelected, dead, grouped, ui } from './state.ts'
 import { isBuilding } from '../shared/balance.ts'
-import { hunter, mid, trainer, type Entity, type Kind } from '../shared/model.ts'
+import { hunter, mid, shopCounter, trainer, type Entity, type Kind } from '../shared/model.ts'
 
 // The last plain click: where, when, and the thing it meant, for a double-click
 let lastClick: { x: number; y: number; time: number; id: number } | undefined
+// Opens the shop tray for a living hunter. True when it is open now. A second click doesn't close it.
+function openShop() {
+  if (!ui.s.hunter || dead()) return false
+  if (ui.panel !== 'shop') act('shop')
+  return true
+}
 // Sends the selected Carts, Moles, Sellswords and Builders to a tile, or sets the waypoint of selected buildings that make units.
 // True when the hero stays out of it.
 function sendUnits(x: number, y: number, under: Entity[] = []) {
@@ -162,6 +168,11 @@ export function listenInput() {
         hud()
         return
       }
+      // Buying needs him at the counter, and the ground under the cursor may lie behind the stall.
+      if ((!obj || hunter(obj)) && board.overShop(board.pointer) && openShop()) {
+        const counter = shopCounter(board.w.pit)
+        return move({ x: counter.x - 1, y: counter.y }, e.shiftKey)
+      }
       if (sendUnits(tile.x, tile.y, under)) return hud()
       // Shift queues a walk, also onto a building, so a stray click never drops the route.
       if (!e.shiftKey && obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && isBuilding(obj.kind))))
@@ -224,6 +235,7 @@ export function listenInput() {
       const found = boxed(board.under(from, at), s.me)
       if (found.length) selectGroup(found)
     } else if (twin) selectGroup(sameType(s.units, twin))
+    else if (board.under(at).every((a) => a.id === s.me) && board.overShop(at) && openShop()) return
     else {
       cancel()
       const tile = board.tile(at.x, at.y),

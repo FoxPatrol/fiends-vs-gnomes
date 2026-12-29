@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import type { Browser, Page } from 'playwright'
 import { loadMap } from '../src/sim/map.ts'
-import { start } from '../src/shared/balance.ts'
-import type { Point } from '../src/shared/model.ts'
+import { den, start } from '../src/shared/balance.ts'
+import { atShop, type Point } from '../src/shared/model.ts'
 import { launch, launchPlain } from './chromium.ts'
 import { type Stage, stage } from './stage.ts'
-import { collectErrors, eventually, failShot, origin, shot, topBoxes } from './suite.ts'
+import { collectErrors, eventually, failShot, opened, origin, shot, topBoxes } from './suite.ts'
 
 // Cinder Hollow (map 0), plot 0. Corners and sizes of the buildings the flows place.
 const world = loadMap(0)
@@ -68,6 +68,7 @@ async function play(page: Page, role: 'Gnome' | 'Fiend' = 'Gnome') {
   await page.locator('#gnomes button').first().click()
   await page.locator('#play').click()
   await page.locator('#mini').waitFor()
+  await opened(page)
 }
 
 // Sends the hero to the plot stand by a right click on the minimap, then plays the walk until he is there.
@@ -97,6 +98,7 @@ const flows: Flow[] = [
       await page.locator('#gnomes button').first().click()
       await page.locator('#play').click()
       await page.locator('#mini').waitFor()
+      await opened(page)
       for (const [kind, label] of [
         ['*', 'Blue crystal seam'],
         ['$', 'Yellow crystal seam'],
@@ -288,6 +290,34 @@ const flows: Flow[] = [
       await act(page, 'practice:bots')
     },
     true,
+  ],
+  [
+    // In 3D: the roof stands over ground that is not the stall's, so only the ray finds it.
+    'shop click',
+    async ({ page, s }) => {
+      await play(page, 'Fiend')
+      await act(page, 'skip')
+      await released(s)
+      await act(page, 'menu')
+      await act(page, 'practice:bots')
+      const pit = middle(world.pit),
+        { x, y } = den.props['imp-bazaar']
+      const roof = () => {
+        const p = s.onScreen({ x: pit.x + x, y: pit.y + y })
+        return { x: p.x, y: p.y - 45 }
+      }
+      const first = roof()
+      await page.mouse.click(first.x, first.y)
+      await eventually(async () => assert.match(await inspect(page), /Lv 1/))
+      await key(page, 'Escape')
+      await tray(page).waitFor({ state: 'hidden' })
+      const again = roof()
+      await page.mouse.click(again.x, again.y, { button: 'right' })
+      await eventually(async () => assert.match(await inspect(page), /Lv 1/))
+      await s.run(4)
+      const { unit } = s.game.players[0]
+      assert.ok(atShop(world.pit, unit), 'A right click on the shop did not bring the Fiend to the counter')
+    },
   ],
   [
     'shop size',

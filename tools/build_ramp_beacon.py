@@ -3,8 +3,12 @@
 from math import radians
 from pathlib import Path
 
+import sys
 import bpy
 from mathutils import Euler
+
+sys.path.insert(0, "tools")
+from build_glow import glow
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -38,11 +42,11 @@ def stone(rings, x=0, y=0):
 
 # Buried plinth, battered stone shaft and a projecting sill.
 stone([
-    (-.65, .38, .065, "555052"), (.12, .38, .065, "b8ac98"),
-    (.18, .32, .05, "706966"), (.21, .32, .05, "a49887"),
-    (.74, .295, .05, "c3b39c"), (.78, .27, .04, "50484a"),
-    (.81, .27, .04, "756963"), (.83, .345, .045, "807672"),
-    (.90, .345, .045, "c0ae90"), (.93, .31, .035, "635248"),
+    (-.65, .38, .065, "1a1f38"), (.12, .38, .065, "a3aabd"),
+    (.18, .32, .05, "4a5270"), (.21, .32, .05, "606881"),
+    (.74, .295, .05, "a3aabd"), (.78, .27, .04, "1a1f38"),
+    (.81, .27, .04, "4a5270"), (.83, .345, .045, "626980"),
+    (.90, .345, .045, "a3aabd"), (.93, .31, .035, "313954"),
 ])
 # Amber panes with dark corner mullions.
 stone([(.92, .255, .02, "ffb42c"), (1.45, .255, .02, "ffdf72")])
@@ -50,9 +54,9 @@ for x in (-.253, .253):
     for y in (-.253, .253):
         stone([(.92, .055, .012, "4c3a32"), (1.45, .055, .012, "493328")], x, y)
 stone([
-    (1.42, .30, .04, "362f31"), (1.45, .39, .05, "494347"),
-    (1.51, .39, .05, "969192"), (1.54, .36, .05, "655f62"),
-    (1.75, .08, .015, "a59c8d"),
+    (1.42, .30, .04, "1a1f38"), (1.45, .39, .05, "303850"),
+    (1.51, .39, .05, "a3aabd"), (1.54, .36, .05, "4a5270"),
+    (1.75, .08, .015, "a3aabd"),
 ])
 
 # A golden core and a pair of linked diamonds on every approach.
@@ -99,6 +103,8 @@ bsdf = nodes["Principled BSDF"]
 bsdf.inputs["Roughness"].default_value = 0.82
 material.node_tree.links.new(vertex_color.outputs["Color"], bsdf.inputs["Base Color"])
 mesh.materials.append(material)
+glass = [i for i, c in enumerate(colors) if c in ("ffb42c", "ffdf72", "fff494")]
+glow(mesh, glass, "ffb45a", 1.5)
 
 bpy.context.preferences.filepaths.save_version = 0
 for area in bpy.context.screen.areas:

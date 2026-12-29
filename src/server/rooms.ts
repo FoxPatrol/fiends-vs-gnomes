@@ -6,6 +6,7 @@ import {
   preferences,
   difficulties,
   grace,
+  LOAD_MS,
   type ChatLine,
   type RoomEvent,
   type RoomInfo,
@@ -31,6 +32,8 @@ type Seat = {
   peer?: Peer
   offline?: number
   ready: boolean
+  // Whether this player has the match's assets, or is still behind the curtain.
+  loaded: boolean
   slot?: number
   commands: Command[]
   history: ChatLine[]
@@ -44,6 +47,8 @@ type Room = {
   seats: Seat[]
   settings: Settings
   game?: Game
+  // The match clock stands still until everyone has loaded, or until this time.
+  holdUntil: number
   roster: string[]
   lobby: ChatLine[]
   emptySince?: number
@@ -205,7 +210,17 @@ export class Rooms {
       if (this.rooms.size >= 128) return fail(peer, 'The server is full. Try again later.')
       let id = randomCode()
       while (this.rooms.has(id)) id = randomCode()
-      room = { code: id, open: msg.open === true, host: 1, next: 1, seats: [], settings: opts, lobby: [], roster: [] }
+      room = {
+        code: id,
+        open: msg.open === true,
+        host: 1,
+        next: 1,
+        seats: [],
+        settings: opts,
+        holdUntil: 0,
+        lobby: [],
+        roster: [],
+      }
       this.rooms.set(id, room)
     } else if (msg.action !== 'join' || !room) return fail(peer, TEXT.server.noRoom)
     if (room.game) return fail(peer, 'This match has started. Only returning players can reconnect.')
@@ -220,6 +235,7 @@ export class Rooms {
       history: [],
       chatTimes: [],
       ready: false,
+      loaded: false,
     }
     room.seats.push(seat)
     this.attach(peer, room, seat)
@@ -239,7 +255,7 @@ export class Rooms {
       other.peer?.send({ type: 'chat', line })
     }
   }
-  launch(room: Room, host: Peer) {
+  launch(room: Room, host: Peer, now: number) {
     const people = room.seats,
       opts = room.settings
     if (people.some((p) => !p.peer))
@@ -258,6 +274,7 @@ export class Rooms {
     )
     game.multiplayer = true
     room.game = game
+    room.holdUntil = now + LOAD_MS
     room.roster = game.players.map((p) => 'Bot ' + (p.id || TEXT.game.fiend))
     for (const p of game.players) p.bot = true
     let next = 1
@@ -270,6 +287,7 @@ export class Rooms {
       s.history = []
       s.commands = []
       s.ready = false
+      s.loaded = false
     }
     this.broadcast(room)
     for (const s of people) {
@@ -290,6 +308,10 @@ export class Rooms {
     if (msg.action === 'chat') return this.chat(room, seat, msg, now)
     const host = room.host === seat.id
     if (room.game) {
+      if (msg.action === 'loaded') {
+        seat.loaded = true
+        return
+      }
       if (msg.action === 'lobby' && host && room.game.winner) {
         room.game = undefined
         room.roster = []
@@ -321,7 +343,7 @@ export class Rooms {
       if (!opts || opts.seats < room.seats.length) return fail(peer, 'Keep enough seats for everyone in the room.')
       room.settings = opts
       for (const s of room.seats) s.ready = false
-    } else if (msg.action === 'launch' && host) return this.launch(room, peer)
+    } else if (msg.action === 'launch' && host) return this.launch(room, peer, now)
     else return
     this.broadcast(room)
   }
@@ -388,6 +410,7 @@ export class Rooms {
       }
       if (changed) this.broadcast(room)
       if (!game || game.winner) continue
+      if (now < room.holdUntil && !room.seats.every((s) => s.loaded)) continue
       for (const s of room.seats) {
         const player = game.players[s.slot!]
         for (const cmd of s.commands) game.command(player, cmd)

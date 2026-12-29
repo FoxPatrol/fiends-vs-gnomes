@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { boxed, nextSelection, sameType, spellTarget } from '../src/client/selection.ts'
+import { attackReach, buildings } from '../src/shared/balance.ts'
+import { boxed, nextSelection, reachOf, sameType, spellTarget } from '../src/client/selection.ts'
 import type { Entity } from '../src/shared/model.ts'
 
 const thing = (id: number, kind: string) => ({ id, kind }) as Entity
@@ -73,4 +74,13 @@ test('A box keeps only the player own things, characters first, then units, then
     boxed([tower1, mint, rival, spirit, ghost, gnome, tower2], 1).map((a) => a.id),
     [5, 4, 3, 2, 1],
   )
+})
+
+test('A clicked Tower shows the range of its level, a hunter its claws, and other things nothing', () => {
+  const tower = (level: number) => reachOf(unit(1, 'Tower', 1, level))
+  assert.equal(tower(1), buildings.Tower[0].range)
+  assert.equal(tower(10), buildings.Tower[9].range)
+  assert.notEqual(tower(10), tower(1))
+  for (const kind of ['Fiend', 'Hound']) assert.equal(reachOf({ ...unit(0, kind, 0), size: 2 }), attackReach(2))
+  for (const kind of ['Gnome', 'Mint', 'Sellsword']) assert.equal(reachOf(unit(1, kind, 1)), undefined)
 })

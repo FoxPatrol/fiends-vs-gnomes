@@ -1,7 +1,8 @@
-import { distance, mid, type BuildingHit, type Snapshot } from '../shared/model.ts'
+import { distance, hunter, mid, type BuildingHit, type Snapshot } from '../shared/model.ts'
 import { incomeTexts } from './income.ts'
 import { ctx } from './paint.ts'
 import { EVENT_COLOR, EVENT_COLORS, HIT_FLASH_COLOR } from './consts.ts'
+import { contactDelay } from './struck.ts'
 import type { Board } from './board.ts'
 
 // Floating damage and event numbers. They live on one Board, so a new map starts empty.
@@ -17,7 +18,8 @@ export class Numbers {
       this.seenEvents.clear()
       return
     }
-    const born = performance.now()
+    const born = performance.now(),
+      contact = born + contactDelay(s) * 1000
     for (const hit of s.hits)
       if (
         hit.t > previous.t &&
@@ -26,10 +28,14 @@ export class Numbers {
             event.kind === 'damage' && event.t === hit.t && Math.hypot(event.x - hit.x, event.y - hit.y) < 0.05,
         )
       )
-        this.numbers.push({ ...hit, born })
+        this.numbers.push({ ...hit, born: contact })
     for (const event of s.events) {
-      if (!this.seenEvents.has(event.id) && event.t >= previous.t - 0.1)
-        this.eventNumbers.push({ ...event, label: event.text, born })
+      if (!this.seenEvents.has(event.id) && event.t >= previous.t - 0.1) {
+        // Only hunters hurt what is not a hunter, so that number waits for the claws. A killed hunter is only in `previous`.
+        const units = [...previous.units, ...s.units]
+        const clawed = event.kind === 'damage' && !units.some((a) => a.id === event.entityId && hunter(a))
+        this.eventNumbers.push({ ...event, label: event.text, born: clawed ? contact : born })
+      }
       this.seenEvents.add(event.id)
     }
     for (const n of incomeTexts(previous, s)) this.eventNumbers.push({ ...n, payer: n.id, born })
@@ -47,7 +53,8 @@ export class Numbers {
     ctx.lineWidth = 4
     for (let i = this.numbers.length - 1; i >= 0; i--) {
       const n = this.numbers[i],
-        age = Math.max(0, now - n.born) / 1800
+        age = (now - n.born) / 1800
+      if (age < 0) continue
       const pt = board.screen(n)
       const y = Math.min(pt.y - n.lift * board.zoom - 23 - age * 72, (heights.get(n.id) ?? Infinity) - 23)
       heights.set(n.id, y)
@@ -65,8 +72,9 @@ export class Numbers {
     const eventStacks = new Map<string, number>()
     for (let i = this.eventNumbers.length - 1; i >= 0; i--) {
       const n = this.eventNumbers[i],
-        age = Math.max(0, now - n.born) / 1800,
+        age = (now - n.born) / 1800,
         pt = board.screen(n)
+      if (age < 0) continue
       const cell = Math.round(n.x * 2) + ':' + Math.round(n.y * 2)
       const stack = eventStacks.get(cell) ?? 0
       // Income comes every second: stacking it would make the older number jump.

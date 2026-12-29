@@ -3,6 +3,8 @@ title: Art
 summary: "How 3D models, icons and logos are made, checked and brought into the game"
 covers:
   - "tools/build_*.py"
+  - "tools/build_moonlit.mjs"
+  - "src/client/textures/*"
   - "tools/quills.py"
   - "tools/blender_mcp.py"
   - "tools/asset_pipeline.py"
@@ -33,7 +35,7 @@ Run `tools/build_den.py` in Blender to rebuild the Imp Bazaar, Heartwell, Claw R
 
 ### Clockwork spells
 
-The spell buttons in `src/client/icons/spell-*.png` are individual tiles from the approved Clockwork sheets. Shared spells use the same picture for every caster. Use lowercase names and replace spaces with hyphens. The Pack Speed, Spell Immunity and Spirit aura pictures use the shorter names `pack`, `immunity` and `aura`.
+The spell buttons in `src/client/icons/spell-*.png` are 256 x 256 pictures painted to the edges, with no frame: the client's CSS draws the edge and corners. The background color tells what the spell does, as set in brief A1 of [the Moonlit plan](../art/moonlit-plan.md). Shared spells use the same picture for every caster. Use lowercase names and replace spaces with hyphens. The Pack Speed, Spell Immunity and Spirit aura pictures use the shorter names `pack`, `immunity` and `aura`.
 
 The stealth smoke builder exports a single vertex-painted mesh named `Billow` in `stealth-smoke.glb`. The client reuses it for each puff and adds small octahedral dust particles in `stealth.ts`.
 
@@ -102,15 +104,19 @@ At 24 fps, `Idle` lasts 96 frames and `Walk` lasts 8. The diagonal pairs of feet
 
 The [Dig clip](../art/armadillo/dig.mp4) runs once over 36 frames. The root pitches and sinks while the front paws rake. Eight clods have independent bones so they can land after the tail goes under. The preview checks the last frame against the ground plane. Run `node tools/preview-armadillo.mjs` to check the skin, paint and loop endpoints and redraw the [views](../art/armadillo/views.png) and [motion reel](../art/armadillo/motion.mp4). Compare the [owner's view](../art/armadillo/Gnome.png) with the [Fiend's view](../art/armadillo/Fiend.png).
 
-### Highland Road
+### Moonlit Keep
 
-Run `tools/build_basalt.py` through the Blender bridge to rebuild the [basalt columns](../art/basalt/preview.png) around the raised plots. The column, split stones and grass share one static mesh. The foot extends 0.9 tiles below the origin to meet sloping ground. Run `node tools/preview-boulder.mjs --basalt` to check the inset, cap silhouette and diagonal placements. Without the flag it still renders the lowland boulder.
+Run `node tools/preview-moonlit.mjs` to redraw the [model and texture sheet](../art/moonlit/assets.png) and the [Fiend reel](../art/moonlit/eyes.mp4). Pass `--stills` to skip the reel. The sheet uses a separate Three.js scene to check the Pit layers, mixed wall and mist seams independently of the placement code. The [spell sheet](../art/moonlit/spell-check.png) shows the shipped icons at 60 px in color and grayscale.
+
+Run `tools/build_basalt.py` through the Blender bridge to rebuild the four rocks around the raised plots: [basalt](../art/basalt/preview.png), `basalt-moss`, `basalt-big` (2 x 2 tiles) and `basalt-low`. Each is one static mesh with one material, because the game draws thousands of them. The foot extends 0.9 tiles below the origin to meet sloping ground. Run `node tools/preview-boulder.mjs --basalt` to check the inset, cap silhouette and diagonal placements. Without the flag it still renders the lowland boulder.
 
 Run `tools/build_ramp_beacon.py` through the Blender bridge to rebuild the four-sided stone lantern. Run `node tools/preview-ramp-beacon.mjs` to check the buried plinth against ramp corners on every map and render the [uphill and downhill views](../art/ramp-beacon/preview.png) with the client’s `paintRamp`. Keep the footprint samples in the preview in sync with the builder when changing the base.
 
 ### Client integration
 
 - `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. `UNIT_MODELS` in `models.ts` lists the unit and building models to load. Terrain (`boulder`, `basalt`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `pit-pillar`) is placed by the `stand` helper in `scenery.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. The four Pit props use the same helper.
+- Parts that shine at night (crystals, lamp glass, Pit pillar tops, the Fiend's eyes) carry their emission in the GLB, set by `tools/build_glow.py`, so the client needs no code for them. GLTFLoader splits each two-material terrain mesh into two primitives. Check both when counting triangles.
+- `tools/build_dressing.py` builds `grass-tuft`, `moon-flowers` and `pebbles`. `tools/build_moonlit.mjs` draws the pictures in `src/client/textures/` (Pit floor and runes, mist, hit dust and flash).
 - `tools/build_tower_spells.py` writes `art/tower-spells/source.blend` and `src/client/models/tower-spells.glb`. Each Gale, Fork and Ice row has Cast, Flight and Hit meshes with vertex colors. Each mesh has a one-second clip named after it with a Motion suffix. The client retimes these clips and aims local +X at the target. ForkFlight is one link along local +X, one tile long. Its clip narrows the core as the link ages. Run `node tools/preview-tower-spells.mjs` to render the still and video at normal and quarter speed.
 - The Fiend has its own path. `src/client/fiend.ts::loadFiend` loads `models/fiend.glb` and one `models/fiend-<part>.glb` for each entry in `consts.ts::FIEND_GEAR`, and `board.ts` calls it.
 - `models.ts::modelName` gives the file for a unit: the kind in lower case, plus a form number for kinds in `consts.ts::LEVELS_PER_MODEL` (`tower-2`), `armadillo` for a Builder, or `HOUND_MODELS[look]` for a Hound. A new level past the last form needs a new file. `consts.ts::MODEL_FILES` maps `pit-pillar` to `den-pillar.glb`, the only file with an old name. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are.
@@ -191,6 +197,6 @@ If a node is missing, the code uses `!` on the lookup, so a rename breaks at run
 - [Blender workflow](../art/BLENDER.md): the detailed build, export and review procedure.
 - [Art README](../art/README.md): the list of briefs and the integration rules.
 - [Item and level looks](../art/item-looks.md): what each item and level looks like.
-- [Moonlit Keep plan](../art/moonlit-plan.md): the approved next look, not built yet. Its drafts are in `art/moonlit/`.
+- [Moonlit Keep plan](../art/moonlit-plan.md): the asset briefs and the client changes that use them.
 - [Rebrand](../art/rebrand.md) and [refresh plan](../art/refresh-plan.md): the finished plans behind the current models.
 - [Quills](../art/fiend-quills/PLAN.md) and [Effigy](../art/fiend-effigy/PLAN.md): the [equipped models](../art/fiend-quills/preview.png). `tools/quills.py` builds the same five forward points for all four bodies. The old Claw files and node names remain. The Effigy hangs from the right horn on the Head bone.

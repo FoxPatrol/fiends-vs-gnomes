@@ -1,5 +1,35 @@
+@font-face {
+  font-family: 'Marcellus';
+  src: url('./fonts/marcellus-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('./fonts/alegreya-sans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('./fonts/alegreya-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('./fonts/alegreya-sans-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
+  --title: Marcellus, Georgia, serif;
+  --text: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --glass: linear-gradient(#17233ef2, #0c1428f2);
+  --brass: #c9a565;
+  --cream: #ffe9bd;
+  --night: #0a1124;
   --sand: #f5deb1;
   --gold: #eec179;
   --line: #556269;
@@ -9,10 +39,7 @@
   --gnome-size: 0.28;
   color: #ebeee9;
   background: var(--ink);
-  font:
-    15px/1.45 'Segoe UI',
-    system-ui,
-    sans-serif;
+  font: 16px/1.45 var(--text);
 }
 * {
   box-sizing: border-box;
@@ -64,7 +91,8 @@ h3,
 .role b,
 strong,
 .gold {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--title);
+  font-weight: 400;
   color: var(--sand);
 }
 h2 {
@@ -100,6 +128,24 @@ h3 {
 #vista {
   position: fixed;
 }
+/* Hides the match while its models load. main.ts sets the transition's length. */
+#curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  background: #07121a;
+  color: var(--sand);
+  font: 400 24px var(--title);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity ease-in-out;
+  will-change: opacity;
+}
+#curtain.down {
+  opacity: 1;
+}
 #setup {
   overflow-x: clip;
   min-width: 1000px;
@@ -134,7 +180,7 @@ h3 {
 }
 #setup > header .help {
   margin-left: auto;
-  font: 400 20px Georgia, serif;
+  font: 400 20px var(--title);
 }
 .label,
 label {
@@ -206,7 +252,7 @@ label {
 }
 .role b {
   flex: none;
-  font: 400 clamp(24px, 3.4vh, 34px) Georgia, serif;
+  font: 400 clamp(24px, 3.4vh, 34px) var(--title);
   color: #ffefcf;
   text-shadow: 0 2px 8px #000;
 }
@@ -359,26 +405,22 @@ img:has(+ canvas.idle) {
   height: 22px;
   font-size: 14px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   color: #dfe6e6;
 }
 .art {
   display: block;
   overflow: hidden;
-  border-radius: 11px;
+  border-radius: 19%;
 }
 .art img {
   display: block;
+  border: 1px solid #d9b676;
+  border-radius: 19%;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
   object-position: 0 0;
-}
-/* The long-blink and rally pictures have scraps of text at their bottom edge. */
-.art img[src*='long-blink'],
-.art img[src*='rally'] {
-  transform: scale(1.07);
-  transform-origin: 45% 0;
 }
 
 /* Spell tips sit above the group, and nothing clips them. */
@@ -406,7 +448,7 @@ img:has(+ canvas.idle) {
 .spell-tip b {
   display: block;
   margin-bottom: 6px;
-  font: 400 23px Georgia, serif;
+  font: 400 23px var(--title);
   color: #ffe2ad;
 }
 .spell-tip b + span {
@@ -490,7 +532,7 @@ img:has(+ canvas.idle) {
 #map-name {
   flex: none;
   height: 1.5em;
-  font: 400 clamp(20px, 3vh, 31px) Georgia, serif;
+  font: 400 clamp(20px, 3vh, 31px) var(--title);
   color: #ffefcf;
   text-align: center;
 }
@@ -532,9 +574,9 @@ img:has(+ canvas.idle) {
 #count {
   width: 2ch;
   text-align: right;
-  font: 400 clamp(26px, 4vh, 34px) Georgia, serif;
+  font: 400 clamp(26px, 4vh, 34px) var(--title);
   color: #ffe2ad;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .gold {
   display: flex;
@@ -557,7 +599,7 @@ img:has(+ canvas.idle) {
   width: 100%;
   height: clamp(56px, 10.5vh, 112px);
   border-radius: 12px;
-  font: 700 25px Georgia, serif;
+  font: 400 25px var(--title);
   letter-spacing: 0.06em;
   text-transform: none;
 }
@@ -626,7 +668,7 @@ img:has(+ canvas.idle) {
   height: calc(6 * var(--u));
   min-height: 52px;
   border-radius: 12px;
-  font: 700 max(20px, calc(2.1 * var(--u))) Georgia, serif;
+  font: 400 max(20px, calc(2.1 * var(--u))) var(--title);
   letter-spacing: 0.04em;
   text-transform: none;
 }
@@ -669,7 +711,7 @@ img:has(+ canvas.idle) {
   border: 0;
   outline: none;
   color: #fff;
-  font: 27px Georgia, serif;
+  font: 27px var(--title);
   user-select: text;
 }
 /* The code field is a clear input over the six slots, which draw what it holds. */
@@ -690,7 +732,7 @@ img:has(+ canvas.idle) {
   border: 1px solid #62737a;
   border-radius: 10px;
   color: #ffe2ad;
-  font: 400 max(24px, calc(2.1 * var(--u))) Georgia, serif;
+  font: 400 max(24px, calc(2.1 * var(--u))) var(--title);
 }
 #slots #code {
   position: absolute;
@@ -827,7 +869,7 @@ img:has(+ canvas.idle) {
 .empty b {
   width: 100%;
   margin-top: 18px;
-  font: 400 32px Georgia, serif;
+  font: 400 32px var(--title);
   color: #ffefcf;
   text-align: center;
 }
@@ -856,7 +898,7 @@ img:has(+ canvas.idle) {
 .who b {
   display: block;
   overflow: hidden;
-  font: 400 clamp(20px, 3vh, 27px) Georgia, serif;
+  font: 400 clamp(20px, 3vh, 27px) var(--title);
   color: #ffefcf;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -922,7 +964,7 @@ img:has(+ canvas.idle) {
   width: 420px;
   height: clamp(56px, 10.5vh, 112px);
   border-radius: 12px;
-  font: 700 25px Georgia, serif;
+  font: 400 25px var(--title);
   letter-spacing: 0.06em;
   text-transform: none;
 }
@@ -950,11 +992,40 @@ dialog > .gold {
   width: 100%;
 }
 dialog:has(.result) {
-  --picture: min(380px, calc(50vw - 320px));
-  overflow: visible;
-  width: 620px;
+  width: min(1120px,94vw);
   max-width: 94vw;
+  max-height: 94dvh;
   border-radius: 18px;
+  background: radial-gradient(ellipse at 23% 54%, #294859, transparent 50%), #0d1c26;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:has(.result) { animation: reveal-result .58s cubic-bezier(.18,.8,.24,1) both }
+  dialog[open]:has(.result)::backdrop { animation: dim-field .5s ease both }
+}
+@keyframes reveal-result {
+  from { opacity: 0; transform: translateY(36px) scale(.93) }
+}
+@keyframes dim-field { from { opacity: 0 } }
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(460px, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+.podium { position: relative; aspect-ratio: 1; }
+.podium canvas { width: 100%; position: absolute; inset: 0; }
+.podium > :is(img,.party) { position: absolute; inset: 5% 0 auto; margin: auto; width: 65% }
+.podium .party { display: flex; justify-content: center; width: 100%; top: 21% }
+.podium .gnome { min-width: 0; max-width: 32% }
+.podium > .lost { top: auto; bottom: 1%; filter: grayscale(.65) brightness(.65) }
+.podium .lost .gnome { max-width: 24% }
+.podium img.lost { width: 45% }
+.podium :is(img.lost, .lost img) { transform: rotate(90deg) }
+.podium:has(canvas) img { display: none }
+@media (max-width: 840px) {
+  .result { grid-template-columns: minmax(0,1fr); gap: 0 }
+  .podium { width: min(65vw,32vh); margin: auto }
+  dialog:has(.result) { padding: 14px; width: min(580px,94vw) }
 }
 .result h2 {
   font-size: 54px;
@@ -962,34 +1033,16 @@ dialog:has(.result) {
   text-align: center;
   text-transform: uppercase;
 }
-.result > .fact {
+.result .fact {
   display: flex;
   justify-content: center;
   margin: 6px 0 0;
   font-size: 18px;
 }
-.result > img {
-  position: absolute;
-  bottom: 0;
-  width: var(--picture);
-  pointer-events: none;
-}
-.result > .gnome {
-  right: calc(100% + 20px);
-  /* His feet level with the Fiend's, whose picture has more room below. */
-  bottom: calc(var(--picture) * 0.12);
-  width: calc(var(--picture) * var(--gnome-size));
-}
-.result > .fiend {
-  left: 100%;
-}
-.result > .lost {
-  filter: grayscale(0.8) brightness(0.45);
-}
 .result table {
   table-layout: fixed;
   margin: 10px 0 18px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .result :is(th, td) {
   padding: 5px 8px;
@@ -1053,23 +1106,25 @@ td:first-child {
   --pad: 16px;
   --map: clamp(172px, 15vw, 250px);
 }
-#hud > div {
-  pointer-events: auto;
-  background: var(--panel);
-  border: 1px solid #506065;
-  position: absolute;
-  box-shadow: 0 6px 22px #0005;
-  border-radius: 6px;
-}
+#hud > div,
 #hud > aside {
   pointer-events: auto;
   position: absolute;
-  background: var(--panel);
-  border: 1px solid #506065;
-  box-shadow: 0 6px 22px #0005;
-  border-radius: 6px;
+  background: var(--glass);
+  border: 1px solid #c9a56588;
+  box-shadow: 0 0 0 3px #0a1020cc, 0 8px 22px #0009;
+  border-radius: 14px;
 }
-/* The top bar is three fixed-size wooden boards. Their sizes never change with game state, so nothing reflows. */
+/* Vignette under the panels: darkens the map edges and takes no clicks. */
+#hud:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #0000 55%, #040817b0);
+}
+/* The top bar is three fixed-size glass boards. Their sizes never change with game state, so nothing reflows. */
 #hud #top {
   position: absolute;
   inset: 0 0 auto;
@@ -1078,7 +1133,7 @@ td:first-child {
   border: 0;
   box-shadow: none;
   pointer-events: none;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   border-radius: 0;
 }
 #top .board {
@@ -1087,39 +1142,40 @@ td:first-child {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  border: 3px solid #3a2416;
-  border-top: 0;
-  box-shadow: inset 0 -4px 0 #0003, inset 0 0 0 2px #c08a4e66, 0 6px 14px #0008;
-  background: repeating-linear-gradient(#0000 0 17px, #3a2416 17px 19px),
-    repeating-linear-gradient(91deg, #8a5a34 0 90px, #7d502e 90px 210px, #93623a 210px 300px);
+  background: none;
 }
 #top .resources {
+  top: 12px;
   left: 14px;
-  width: 432px;
+  width: 408px;
   height: 50px;
   gap: 8px;
-  padding: 0 9px;
+  padding: 0;
 }
 #top .cell {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 34px;
-  padding: 0 6px;
-  background: #1d130ce0;
-  border-radius: 4px;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px 0 8px;
+  background: var(--glass);
+  border: 1px solid #c9a56588;
+  box-shadow: 0 0 0 3px #0a1020cc, 0 8px 22px #0009;
+  border-radius: 21px;
   white-space: nowrap;
   overflow: hidden;
 }
 #top .cell b {
   flex: 1;
-  font-size: 17px;
+  font: 800 18px/1.2 var(--text);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.01em;
 }
 #top .cell em {
-  font-size: 11px;
-  font-style: normal;
-  color: #d8c3a0;
+  font: 500 13px var(--text);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #a9b6d3;
 }
 #top .cell .coin {
   width: 26px;
@@ -1159,10 +1215,11 @@ td:first-child {
   color: var(--sand);
 }
 #top .players {
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
   width: 674px;
-  height: 74px;
+  height: 84px;
   padding: 0 12px;
   gap: 12px;
   justify-content: center;
@@ -1181,16 +1238,16 @@ td:first-child {
 #top .medal {
   position: relative;
   margin-right: auto;
-  width: 66px;
-  height: 66px;
+  width: 72px;
+  height: 72px;
   flex: none;
   box-sizing: border-box;
   border-radius: 50%;
   background: #4a1626;
-  border: 4px solid #e0ab56;
-  outline: 3px solid #3a2416;
+  border: 2px solid #e0ab56;
+  outline: 3px solid #0a1020cc;
   overflow: hidden;
-  box-shadow: 0 0 16px #ff5a3c99;
+  box-shadow: 0 0 26px #ff5a3caa;
 }
 #top .medal.me {
   outline-color: #fff3cf;
@@ -1213,14 +1270,14 @@ td:first-child {
 }
 #top .face {
   position: relative;
-  width: 43px;
-  height: 50px;
+  width: 46px;
+  height: 52px;
   flex: none;
-  border-radius: 5px;
+  border-radius: 23px 23px 10px 10px;
   overflow: hidden;
-  border: 2px solid #2a190e;
-  border-bottom: 5px solid var(--c);
-  background: linear-gradient(color-mix(in srgb, var(--c) 38%, #160e09), color-mix(in srgb, var(--c) 62%, #160e09));
+  border: 2px solid #c9a56588;
+  border-bottom: 4px solid var(--c);
+  background: linear-gradient(color-mix(in srgb, var(--c) 38%, var(--night)), color-mix(in srgb, var(--c) 62%, var(--night)));
 }
 #top .logo {
   position: absolute;
@@ -1230,11 +1287,12 @@ td:first-child {
   top: -2px;
 }
 #top .face.me {
-  outline: 3px solid #fff3cf;
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
 }
 #top .waiting,
 #top .left-game {
-  background: #1b1512;
+  background: var(--night);
 }
 #top .waiting .logo,
 #top .left-game .logo,
@@ -1250,28 +1308,38 @@ td:first-child {
 }
 #top .clock {
   position: relative;
-  width: 200px;
-  height: 58px;
+  width: 196px;
+  height: 70px;
   flex: none;
   display: grid;
   place-items: center;
   text-align: center;
   overflow: hidden;
-  border-radius: 4px;
-  background: #1d130cee;
+  border: 1px solid #c9a56588;
+  box-shadow: 0 0 0 3px #0a1020cc, 0 8px 22px #0009;
+  border-radius: 10px 10px 35px 35px / 10px 10px 26px 26px;
+  background: var(--glass);
 }
 #top .clock small {
   display: block;
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: #c9b88f;
+  font: 500 14px var(--text);
+  letter-spacing: 0.02em;
+  color: #b9c5e2;
   white-space: nowrap;
 }
 #top .clock b {
   display: block;
-  font: 700 29px/31px 'Segoe UI', system-ui, sans-serif;
-  color: var(--sand);
+  width: 120px;
+  font: 400 33px/33px var(--title);
+  text-align: center;
+  color: var(--cream);
+}
+/* Marcellus digits differ in width, so each one gets a box of its own and the clock stays still. */
+#top .clock b i {
+  display: inline-block;
+  width: 0.74em;
+  font-style: normal;
 }
 #top .clock.urgent b {
   color: #ff8a5c;
@@ -1280,15 +1348,16 @@ td:first-child {
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 5px;
-  background: #ff7a4d;
+  height: 3px;
+  background: #ffb45a;
 }
 #top .clock button {
-  width: 32px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   font-size: 14px;
-  bottom: 9px;
+  bottom: 14px;
   position: absolute;
+  box-shadow: none;
 }
 #top .clock button:first-of-type {
   left: 7px;
@@ -1297,25 +1366,27 @@ td:first-child {
   right: 7px;
 }
 #top .options {
+  top: 10px;
   right: 14px;
   width: 144px;
   height: 50px;
   gap: 6px;
-  padding: 0 9px;
+  padding: 0;
   justify-content: flex-end;
 }
 #top button {
-  width: 36px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   padding: 0;
   display: grid;
   place-items: center;
   font-size: 16px;
   font-weight: 700;
-  background: linear-gradient(#e0ab56, #b27a30);
-  border: 2px solid #3a2416;
-  border-radius: 4px;
-  color: #2a190e;
+  background: #223155;
+  border: 1px solid #c9a56588;
+  border-radius: 50%;
+  color: var(--cream);
+  box-shadow: 0 0 0 3px #0a1020cc;
   position: relative;
   flex: none;
 }
@@ -1373,7 +1444,6 @@ em {
   top: 140px;
   color: #ffcb90;
   pointer-events: none;
-  border-color: #976546;
 }
 #objective:empty,
 #notice:empty {
@@ -1385,44 +1455,49 @@ em {
   width: var(--map);
 }
 #hud #mapbox {
-  border: 5px solid #7d502e;
-  outline: 3px solid #3a2416;
-  border-radius: 3px;
+  background: var(--glass);
+  border: 1px solid #c9a56588;
+  box-shadow: 0 0 0 3px #0a1020cc, 0 8px 22px #0009;
+  outline: 0;
+  border-radius: 14px;
+  padding: 6px;
+  overflow: hidden;
 }
 #mini {
   display: block;
   width: 100%;
+  border-radius: 9px;
   cursor: crosshair;
 }
 /* The dock, with the tray on top of it. Both have a fixed size, whatever they show. */
 #hud #deck {
   --s: 60px;
   left: 50%;
-  bottom: 0;
+  bottom: 14px;
   width: 434px;
   margin-left: -217px;
   background: none;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  font: 14px/1.3 'Segoe UI', system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font: 14px/1.3 var(--text);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 #deck .bd {
-  border: 3px solid #3a2416;
-  border-bottom: 0;
-  box-shadow: inset 0 0 0 2px #c08a4e66, 0 6px 14px #0008;
-  background: repeating-linear-gradient(#0000 0 17px, #3a2416 17px 19px),
-    repeating-linear-gradient(91deg, #8a5a34 0 90px, #7d502e 90px 210px, #93623a 210px 300px);
+  border: 1px solid #c9a56588;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #0a1020cc, 0 8px 22px #0009;
+  background: var(--glass);
 }
 #deck .tr {
-  height: 178px;
-  padding: 8px 10px;
+  height: 184px;
+  margin-bottom: 8px;
+  padding: 11px;
 }
 #deck .dk {
   display: flex;
   gap: 6px;
-  height: 82px;
+  height: 84px;
   padding: 10px;
 }
 #deck button {
@@ -1439,11 +1514,11 @@ em {
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  font: 700 12px/18px system-ui, sans-serif;
+  font: 700 13px/18px var(--text);
   text-align: center;
-  color: #2a190e;
-  background: #e0ab56;
-  border-radius: 0 0 5px 0;
+  color: var(--cream);
+  background: #0a1124e0;
+  border-radius: 0 0 8px 0;
 }
 #deck .coin {
   width: 13px;
@@ -1465,12 +1540,12 @@ em {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: center;
-  font: 700 15px/24px system-ui, sans-serif;
+  text-align: left;
+  font: 400 21px/24px var(--title);
   letter-spacing: 0;
   text-transform: none;
-  background: #1d130ce0;
-  border-radius: 4px;
+  color: var(--cream);
+  background: none;
 }
 #deck .hm,
 #deck .pg {
@@ -1481,7 +1556,7 @@ em {
 }
 #deck .hm {
   flex: 1;
-  font: 700 13px/20px system-ui, sans-serif;
+  font: 700 14px/20px var(--text);
   white-space: nowrap;
 }
 #deck .hm button,
@@ -1495,8 +1570,8 @@ em {
   padding: 0 7px 0 0;
   overflow: hidden;
   color: #ebeee9;
-  background: #1d130c;
-  border: 2px solid #2a190e;
+  background: var(--night);
+  border: 1px solid #c9a56588;
   border-radius: 4px;
 }
 #deck .pg > span,
@@ -1534,9 +1609,10 @@ em {
   place-items: center;
   width: 28px;
   height: 26px;
-  color: #2a190e;
-  background: linear-gradient(#e0ab56, #b27a30);
-  border: 2px solid #3a2416;
+  color: var(--cream);
+  background: #223155;
+  border: 1px solid #c9a56588;
+  border-radius: 8px;
 }
 #deck .cl svg {
   width: 16px;
@@ -1568,9 +1644,9 @@ em {
   width: 96px;
   height: 96px;
   overflow: hidden;
-  background: #1d130c;
-  border: 2px solid #2a190e;
-  border-radius: 6px;
+  background: radial-gradient(circle at 50% 30%, #2b3d68, #121b34);
+  border: 1px solid #6e7fae88;
+  border-radius: 10px;
 }
 #deck .n .pt {
   width: 78px;
@@ -1590,9 +1666,9 @@ em {
   right: 0;
   top: 0;
   padding: 0 3px;
-  font: 700 11px/17px system-ui, sans-serif;
-  color: #f5deb1;
-  background: #140c07d9;
+  font: 800 12px/17px var(--text);
+  color: var(--sand);
+  background: #0a1124d9;
   border-radius: 0 0 0 5px;
 }
 #deck .zz img {
@@ -1606,17 +1682,17 @@ em {
   height: 20px;
   overflow: hidden;
   text-align: center;
-  font: 700 12px/16px system-ui, sans-serif;
+  font: 800 14px/17px var(--text);
   color: #fff;
   text-shadow: 0 1px 2px #000, 0 0 3px #000;
-  background: #351f2a;
-  border: 2px solid #2a190e;
-  border-radius: 4px;
+  background: var(--night);
+  border: 1px solid #6e7fae88;
+  border-radius: 10px;
 }
 #deck .hb i {
   position: absolute;
   inset: 0 auto 0 0;
-  background: #2b8f70;
+  background: linear-gradient(#5fd6a8, #2b8f70);
 }
 #deck .en i {
   background: #b04040;
@@ -1657,8 +1733,8 @@ em {
   width: 44px;
   height: 44px;
   overflow: hidden;
-  background: #1d130ce0;
-  border: 2px solid #2a190e;
+  background: var(--night);
+  border: 1px solid #c9a56588;
   border-radius: 4px;
 }
 #deck .grp .it {
@@ -1695,9 +1771,9 @@ em {
   height: 26px;
   padding: 0 8px 0 26px;
   overflow: hidden;
-  font: 700 12px/22px system-ui, sans-serif;
-  background: #1d130c;
-  border: 2px solid #2a190e;
+  font: 700 13px/22px var(--text);
+  background: var(--night);
+  border: 1px solid #c9a56588;
 }
 #deck .tc kbd {
   height: 22px;
@@ -1734,17 +1810,17 @@ em {
   width: var(--s);
   height: var(--s);
   overflow: hidden;
-  background: #1d130c;
-  border: 2px solid #2a190e;
-  border-radius: 5px;
+  background: radial-gradient(circle at 50% 30%, #2b3d68, #121b34);
+  border: 1px solid #6e7fae88;
+  border-radius: 10px;
 }
 #deck .no {
-  background: #1d130c80;
-  border-color: #2a190e88;
+  background: var(--night);
+  border-color: #33406466;
 }
 #deck .no kbd {
-  background: #8a6a3c;
-  opacity: 0.55;
+  background: none;
+  color: #7f8cb0;
 }
 #deck .sl > img {
   position: absolute;
@@ -1759,7 +1835,8 @@ em {
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 17%;
+  border: 1px solid #d9b676;
+  border-radius: 19%;
 }
 #deck .gl {
   position: absolute;
@@ -1779,8 +1856,9 @@ em {
   align-items: center;
   justify-content: center;
   height: 18px;
-  font: 700 12px/18px system-ui, sans-serif;
-  background: #140c07e0;
+  font: 800 14px/18px var(--text);
+  font-variant-numeric: lining-nums tabular-nums;
+  background: linear-gradient(#0a112400, #0a1124f0 45%);
 }
 #deck .sl b i {
   display: flex;
@@ -1808,7 +1886,8 @@ em {
   opacity: 0.55;
 }
 #deck .hot {
-  outline: 3px solid #fff3cf;
+  outline: 2px solid #ffd58a;
+  box-shadow: 0 0 16px #ffb45a99;
 }
 #deck em.x10 {
   color: #2a190e;
@@ -1831,7 +1910,7 @@ em {
   inset: 0;
   display: grid;
   place-items: center;
-  font: 700 22px/1 system-ui, sans-serif;
+  font: 800 22px/1 var(--text);
   text-shadow: 0 1px 3px #000;
 }
 #deck .st {
@@ -1842,11 +1921,12 @@ em {
   gap: 3px;
   width: var(--s);
   height: var(--s);
-  background: #1d130c99;
+  background: #0a112499;
   border-radius: 5px;
 }
 #deck .st b {
-  font: 700 13px/15px system-ui, sans-serif;
+  font: 800 18px/18px var(--text);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 #deck .st svg,
 #deck .st .coin {
@@ -1868,7 +1948,7 @@ em {
   grid-row: 1 / 3;
   padding: 10px;
   color: #ebeee9;
-  background: #1d130c99;
+  background: #0a112499;
   border-radius: 5px;
 }
 /* Names and details, above the whole board so that nothing clips or moves. */
@@ -1881,17 +1961,19 @@ em {
   width: max-content;
   max-width: 420px;
   padding: 7px 12px;
-  font-size: 13px;
+  font: 500 15px/1.35 var(--text);
   text-align: center;
   color: #ebeee9;
   pointer-events: none;
-  background: #1d130cf2;
-  border: 3px solid #3a2416;
-  box-shadow: inset 0 0 0 2px #c08a4e66, 0 6px 14px #0008;
+  background: var(--glass);
+  border: 1px solid #c9a56588;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px #0a1020cc, 0 8px 22px #0009;
 }
 #deck .tip strong {
   display: block;
-  font: 700 15px/1.3 system-ui, sans-serif;
+  font: 400 19px/1.3 var(--title);
+  color: var(--cream);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1901,7 +1983,7 @@ em {
 }
 small {
   display: block;
-  font: 12px/1.4 system-ui;
+  font: 13px/1.4 var(--text);
   color: #b1c7d0;
   margin-top: 3px;
 }

@@ -5,15 +5,54 @@ import { landscape } from './art.ts'
 import { dialog, el } from './dom.ts'
 import { Board } from './board.ts'
 import { cancel, hud } from './actions.ts'
-import { connect } from './connection.ts'
+import { connect, send } from './connection.ts'
 import { help, result, showParty } from './dialogs.ts'
 import { listenInput } from './input.ts'
 import { menu } from './setup.ts'
 import { config, dead, ui } from './state.ts'
+import { CURTAIN_MS, NIGHT } from './consts.ts'
+import { LOAD_MS } from '../shared/rooms.ts'
+import { TEXT } from '../shared/text.ts'
 import { mid, type Snapshot, type World } from '../shared/model.ts'
 
-function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
+type GameMessage = Snapshot | { world: World; seat?: number }
+const curtain = el('curtain')
+curtain.style.transitionDuration = CURTAIN_MS + 'ms'
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+// Messages kept back while the curtain closes over the menu.
+let held: GameMessage[] | undefined
+// Whether this player's assets are in, or took too long.
+let loaded = false
+
+function receiveGame(msg: GameMessage) {
+  if (held) {
+    held.push(msg)
+    return
+  }
+  // A reconnect during a match keeps the board on screen, so only a start from the menu closes the curtain.
+  if (!('world' in msg) || el('menu').hidden) return play(msg)
+  held = [msg]
+  curtain.textContent = TEXT.setup.loading
+  curtain.classList.add('down')
+  setTimeout(() => {
+    const msgs = held!
+    held = undefined
+    msgs.forEach(play)
+  }, CURTAIN_MS)
+}
+// Tells the server when everything the first view shows is here. It holds the match until every player has said so.
+async function load() {
+  const icons = [...el('hud').querySelectorAll('img')].map((icon) => icon.decode().catch(() => {}))
+  // The ground's light is drawn once the last model has rested for waitMs.
+  const assets = Promise.all([...ui.board.pending, ...icons]).then(() => wait(NIGHT.bake.waitMs))
+  // The server's wait began when the curtain did.
+  await Promise.race([assets, wait(LOAD_MS - CURTAIN_MS)])
+  loaded = true
+  send('loaded')
+}
+function play(msg: GameMessage) {
   if ('world' in msg) {
+    loaded = false
     ui.lastHero = undefined
     el('menu').hidden = true
     el('game').hidden = false
@@ -28,6 +67,7 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
     ui.board.drag = undefined
     ui.board.positions.clear()
     ui.board.jumps.clear()
+    ui.board.onResult = undefined
     ui.board.state = undefined
     ui.board.cam = mid(ui.board.w.pit)
     ui.board.zoom = Math.max(21, Math.min(34, innerWidth / 42))
@@ -78,8 +118,13 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
   board.impacts(s)
   board.state = s
   if (!ui.holding) hud()
-  if (s.winner && dialog.open && !dialog.querySelector('table')) dialog.close()
-  if (s.winner && !dialog.open) result()
+  if (!previous) load()
+  // The server sends the first view at once and the next one when the match runs. An ended match sends only one.
+  if (s.winner || (loaded && previous)) curtain.classList.remove('down')
+  if (s.winner && !previous?.winner) {
+    if (dialog.open) dialog.close()
+    board.endMatch(s, result)
+  }
 }
 listenInput()
 ui.multi = new Multiplayer(config, receiveGame, () => {
@@ -94,7 +139,7 @@ ui.multi = new Multiplayer(config, receiveGame, () => {
     el('game').hidden = true
   } else if (ui.board?.state) {
     ui.board.names = ui.multi.info!.roster
-    if (ui.s.winner) result()
+    if (ui.s.winner && !ui.board.onResult) result()
     else if (dialog.open && dialog.querySelector('#volume')) showParty()
   }
 })

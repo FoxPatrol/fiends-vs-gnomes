@@ -21,7 +21,7 @@ await studio(async (page) => {
       throw new Error('Boulder must be one static vertex-painted mesh')
     const bounds = new T.Box3().setFromObject(model, true)
     const dimensions = bounds.getSize(new T.Vector3())
-    const inset = basalt ? .90 : 0
+    const inset = .90
     const width = basalt ? 1.36 : 1.42
     if (Math.abs(bounds.min.y + inset) > 1e-6 || Math.abs(dimensions.x - width) > 0.01)
       throw new Error('Unexpected root placement or width')
@@ -69,8 +69,8 @@ await studio(async (page) => {
       ctx.fillText(name, x, y)
     }
     scene.add(model)
-    if (basalt) render.localClippingEnabled = true
-    if (basalt) meshes[0].material.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0)]
+    render.localClippingEnabled = true
+    meshes[0].material.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0)]
     for (const [i, [yaw, tilt, title]] of [[0, 4, 'FRONT'], [90, 4, 'SIDE'], [38, 29, 'DIAGONAL']].entries()) {
       view(840, 840, 2.2, new T.Vector3(0, 0.77, 0), yaw, tilt)
       ctx.drawImage(render.domElement, i*420, 84, 420, 420)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { FOG_QUAD_SIZE, SCENERY_FOG_DIVISOR } from './consts.ts'
+import { FOG_QUAD_SIZE, NIGHT, SCENERY_FOG_DIVISOR } from './consts.ts'
 import { distance, seesTile, type Point, type Snapshot } from '../shared/model.ts'
 import { ctx, tilt } from './paint.ts'
 import type { Board } from './board.ts'
@@ -7,7 +7,7 @@ import type { Board } from './board.ts'
 function layer(stencilFunc: T.StencilFunc) {
   const canvas = document.createElement('canvas')
   const map = new T.CanvasTexture(canvas)
-  map.colorSpace = T.SRGBColorSpace
+  // No color space: an sRGB texture makes the browser copy the canvas through the CPU, about 27 ms a frame at 1080p.
   map.generateMipmaps = false
   map.minFilter = T.LinearFilter
   const material = new T.MeshBasicMaterial({
@@ -19,6 +19,10 @@ function layer(stencilFunc: T.StencilFunc) {
     stencilFunc,
     stencilRef: 1,
   })
+  // The canvas already holds display colors, so they go out as they are.
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', '')
+  }
   return { canvas, map, material }
 }
 
@@ -82,7 +86,7 @@ function paintFog(board: Board, s: Snapshot, canvas: HTMLCanvasElement, clipElev
   }
   fc.globalCompositeOperation = 'source-over'
   fc.clearRect(0, 0, w, h)
-  fc.fillStyle = '#071327aa'
+  fc.fillStyle = NIGHT.fog
   fc.fillRect(0, 0, w, h)
   fc.globalCompositeOperation = 'destination-out'
   fc.save()

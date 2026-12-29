@@ -61,8 +61,10 @@ await studio(async (page) => {
       if (o.name) nodes.push(o.name)
       if (o.isMesh) meshes.push(o)
     })
-    if (animations.length || meshes.length !== 1 || !meshes[0].geometry.attributes.color || meshes[0].isSkinnedMesh)
-      throw Error('Expected one static painted mesh')
+    if (animations.length || meshes.length !== 2 ||
+        !meshes.some(m => m.material.name === 'Glow' && m.material.emissive.getHex() !== 0) ||
+        meshes.some(m => !m.geometry.attributes.color || m.isSkinnedMesh))
+      throw Error('Expected painted stone and glowing glass')
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
     const scene = new T.Scene()
     const light = new T.DirectionalLight('#fff0cb', 2.3)
@@ -131,9 +133,8 @@ await studio(async (page) => {
     label('UPHILL', 210, 912); label('DOWNHILL', 630, 912)
     label('32 PX/TILE', 1050, 760); label('16 PX/TILE', 1050, 912)
     label(`${mapName.toUpperCase()} / PLOT ${plotId}    •    FOUR INDEPENDENT FOOTINGS`, 630, 960)
-    const mesh = meshes[0]
     return { png: sheet.toDataURL(), nodes, box: { min: box.min.toArray(), max: box.max.toArray() },
-      triangles: mesh.geometry.index.count / 3, material: mesh.material.name, clips: animations.map(a => a.name) }
+      triangles: meshes.reduce((sum,m) => sum + m.geometry.index.count/3, 0), materials: meshes.map(m => m.material.name), clips: animations.map(a => a.name) }
   }, { bases, heights, span, center, min, plot, outward: plot.outward, mapName: world.name, plotId: plot.id })
   const { png, ...measurements } = result
   console.log(measurements)
