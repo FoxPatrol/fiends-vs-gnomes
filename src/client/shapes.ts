@@ -114,7 +114,7 @@ export function parts(a: Entity, pos: Point, t: number, me: number): Part[] {
       ['pillar', x + 1.23, y + 0.6, 1.1, 0.18, 2.1, 0.18, '#553c32'],
       ['box', x + 1.23, y + 0.6, 2.1, 0.94, 0.64, 0.6, '#ac9490'],
     ]
-  if (k === 'Gnome' || k === 'Sellsword')
+  if (k === 'Gnome' || k === 'Sellsword' || k === 'Builder')
     return [
       ['cone', x, y, 0.6, 1.23, 1.45, 1.1, base],
       ['ball', x, y, 1.35, 0.96, 1, 0.92, k === 'Sellsword' ? stone : a.owner === me ? '#56e7ad' : '#90aaff'],

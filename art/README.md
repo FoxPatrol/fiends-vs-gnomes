@@ -24,7 +24,7 @@ These 13 models are in the game and still come from their brief. The other model
 
 ## Scope and integration
 
-The Den uses four copies of one pillar and a painted floor. Upgrades share silhouettes in these studies; [refresh-plan.md](refresh-plan.md) replaces that with a new form every six levels. Keep UI, floor markings, particles, icons and sound separate.
+The Den uses four corner pillars and a painted floor around the [Imp Bazaar, Heartwell, Claw Rack and Fang Vault](den.png). See [Pit props](../docs/art.md#pit-props) for the builder and preview. Upgrades share silhouettes in these studies; [refresh-plan.md](refresh-plan.md) replaces that with a new form every six levels. Keep UI, floor markings, particles, icons and sound separate.
 
 For a later integration change, follow [fiend.ts](../src/client/fiend.ts) and [board.ts](../src/client/board.ts). Load each GLB once. Clone skinned hierarchies independently, share immutable geometry, instance static assets and keep procedural fallbacks while loading or on failure. Preserve simulation positions, picking, fog, visibility, time scaling and restart behavior. Dispose resources on teardown.
 

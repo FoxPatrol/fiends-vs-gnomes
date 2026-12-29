@@ -13,6 +13,11 @@ export const PRACTICE_FUNDS = { gold: 1000, crystal: 100, hunterCrystal: 1 }
 export const PRACTICE_RICH = { gold: 10_000_000, crystal: 3_000_000, hunterCrystal: 512 }
 // Seconds between a Mole's checks that it is still heading for its mine.
 export const MOLE_RETRY_SECONDS = 3
+// How units go around each other. look: tiles ahead a unit checks for others. near: tiles around it where others count
+// as obstacles for the new path. crowd: tiles the new path may end from the old end when the goal is taken.
+// retry and wait: seconds before it may search again, after a new path and after finding none.
+// patience: seconds a unit stands blocked before it gives up its walk, or two that want past each other never would.
+export const AVOID = { look: 1, near: 3, crowd: 4, retry: 0.25, wait: 1, patience: 3 }
 // Seconds between a bot's turns to think.
 export const THINK_SECONDS = 0.5
 // Chance a bot that is waiting to return revives as a Hound, not a Spirit, while Hounds are below the cap.

@@ -19,8 +19,8 @@ test('Fiend is absent for 40s and auto-attacks a gate blocking an order', () => 
   run(22)
   assert.equal(wall.hp, 0)
   assert.equal(r.damage, 60)
-  // Income stops at 60.5 s, when the Fiend kills the Gnome behind the gate.
-  assert.equal(r.gold, 40 + 31 + 40)
+  // Income stops when the Fiend kills the Gnome behind the gate.
+  assert.equal(r.gold, 40 + 30 + 40)
 })
 
 test('Stopped Fiend acquires a nearby visible Gnome and deals damage without a target command', () => {
@@ -53,8 +53,8 @@ test('Wall repairs cap at one full and one half rate', () => {
   const b = build('Wall', site.gate)
   run(5)
   b.hp = 10
-  for (const player of g.players.slice(1)) {
-    Object.assign(player.unit, { x: b.x - 1, y: b.y })
+  for (const [i, player] of g.players.slice(1).entries()) {
+    Object.assign(player.unit, { x: b.x - 1, y: b.y + i })
     g.command(player, { action: 'target', id: b.id })
   }
   run(1)

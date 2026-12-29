@@ -3,7 +3,7 @@ import { mid, distance, gap, hunter } from '../shared/model.ts'
 import { stat, crowd, auraOf, seamRate } from './rules.ts'
 import { drive } from './transport.ts'
 import { MOLE_RETRY_SECONDS } from './consts.ts'
-import { sendToMine, followPatrol } from './movement.ts'
+import { resumeMining, followPatrol } from './movement.ts'
 import { demolish } from './economy.ts'
 import { fire } from './combat.ts'
 import type { Game } from './game.ts'
@@ -32,6 +32,11 @@ export function stepUnits(g: Game) {
       if (a.ward <= t) a.hp = 0
       continue
     }
+    // An Apprentice only walks: it has no stat, income or fire.
+    if (a.kind === 'Builder') {
+      followPatrol(g, a)
+      continue
+    }
 
     const p = g.players[a.owner]
     if (a.finish && a.finish <= t) {
@@ -45,14 +50,11 @@ export function stepUnits(g: Game) {
       boost = a.surge > t ? surgeBoost : 1
     followPatrol(g, a)
     if (a.kind === 'Mole') {
-      if (
-        !g.patrol.has(a.id) &&
-        g.tick % (hz * MOLE_RETRY_SECONDS) === 0 &&
-        gap(a, { ...g.workers.get(a.id)!, size: 1 }) > 0
-      )
-        sendToMine(g, a, g.workers.get(a.id)!)
-      const mine = g.workers.get(a.id)!
-      if (gap(a, { ...mine, size: 1 }) === 0) p.mining += b.rate * auraOf(livingSpirits, a) * seamRate(g, mine)
+      const mine = g.workers.get(a.id)
+      if (!mine) continue
+      const away = gap(a, { ...mine, size: 1 }) > 0
+      if (away && !g.patrol.has(a.id) && g.tick % (hz * MOLE_RETRY_SECONDS) === 0) resumeMining(g, a, mine)
+      if (!away) p.mining += b.rate * auraOf(livingSpirits, a) * seamRate(g, mine)
       continue
     }
     if (b.rate) p.income += b.rate * boost * (1 - crowding.loss * crowd(g, a))

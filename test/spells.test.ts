@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gear, hz, scans, start } from '../src/shared/balance.ts'
-import { distance, type Command } from '../src/shared/model.ts'
+import { distance, gap, overlaps, type Command } from '../src/shared/model.ts'
 import { TEXT } from '../src/shared/text.ts'
 import { arena, match } from './setup.ts'
 import { hurt } from '../src/sim/combat.ts'
@@ -129,7 +129,8 @@ test('Rally lands after three seconds where the ally stands by then', () => {
   assert.deepEqual([p.unit.x, p.unit.y], [20, 20])
   Object.assign(friend, { x: 30, y: 28 })
   run(0.05)
-  assert.deepEqual([p.unit.x, p.unit.y], [30, 28])
+  assert.equal(gap(p.unit, friend), 0)
+  assert.ok(!overlaps(p.unit, friend), 'beside the ally, not inside')
   assert.equal(p.cooldown.Rally, g.t + 60)
 })
 

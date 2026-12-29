@@ -411,3 +411,37 @@ test('A size 4 shaft keeps its scale and lifts its bucket SHAFT_LIFT times as fa
   assert.deepEqual(big.scale, [PLAIN_SCALE, PLAIN_SCALE, PLAIN_SCALE])
   assert.ok(Math.abs(big.lift - SHAFT_LIFT * small.lift) < LIFT_TOLERANCE)
 })
+
+test('Pit idles follow snapshot time without moving bases, drifting on pause or surviving teardown', async () => {
+  const land = new T.Scene()
+  const models = new Models(new T.Scene())
+  for (const [name, node, at] of [
+    ['imp-bazaar', 'Tongue', 2],
+    ['heartwell', 'Bubble0', 1],
+    ['heartwell', 'Steam0', 1],
+    ['claw-rack', 'Left', 0.5],
+    ['fang-vault', 'Lid', 3.3],
+  ] as const) {
+    if (!models.assets.has(name)) {
+      models.assets.set(name, await loadModel(name))
+      models.place(land, name, [{ x: 6, y: 5, z: 0, turn: 0 }])
+    }
+    const root = land.children.at(-1)!
+    const moving = root.getObjectByName(node)!
+    const base = root.getObjectByName('Base')!
+    const sample = (t: number) => {
+      models.animateScenery(t)
+      land.updateMatrixWorld(true)
+      return moving.matrixWorld.clone()
+    }
+    const start = sample(0)
+    const ground = base.matrixWorld.clone()
+    const pose = sample(at)
+    assert.ok(!pose.equals(start), node)
+    assert.ok(base.matrixWorld.equals(ground))
+    assert.ok(sample(at).equals(pose))
+    assert.ok(sample(0).equals(start))
+  }
+  models.dispose()
+  assert.equal(land.children.length, 0)
+})

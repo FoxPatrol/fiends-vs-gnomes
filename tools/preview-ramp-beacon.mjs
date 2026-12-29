@@ -1,3 +1,4 @@
+import { build } from 'vite'
 import { studio, savePng } from './studio.ts'
 import { loadMap } from '../src/sim/map.ts'
 import { Terrain, rampPoint } from '../src/client/terrain.ts'
@@ -19,8 +20,8 @@ for (let map = 0; map < maps.length; map++) {
   for (const plot of world.plots) for (const depth of depths) for (const offset of offsets) {
     const point = rampPoint(plot, depth, offset), base = terrain.at(point.x, point.y)
     for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4
-      const gap = base - meshHeight(point.x + 0.248 * Math.cos(a), point.y + 0.248 * Math.sin(a))
+      const u = [.315,.38,.38,.315,-.315,-.38,-.38,-.315][i], v = [-.38,-.315,.315,.38,.38,.315,-.315,-.38][i]
+      const gap = base - meshHeight(point.x + u, point.y + v)
       if (gap > maxDrop) {
         maxDrop = gap
         selected = { world, terrain, plot }
@@ -28,7 +29,7 @@ for (let map = 0; map < maps.length; map++) {
     }
   }
 }
-assert(maxDrop < 0.32, 'Beacon skirt must reach the ground triangles')
+assert(maxDrop < 0.65, 'Beacon skirt must reach the ground triangles')
 const { world, terrain, plot } = selected
 const center = rampPoint(plot, 1.5, 2)
 const min = { x: Math.floor(center.x) - 8, y: Math.floor(center.y) - 8 }
@@ -41,11 +42,15 @@ const bases = depths.flatMap(depth => offsets.map(offset => {
   const { x, y } = rampPoint(plot, depth, offset)
   return { x: x - center.x, z: y - center.y, y: terrain.at(x, y), depth, offset }
 }))
-const start = rampPoint(plot, 0, 0)
-console.log({ map: world.name, plot: plot.id, bases, maxDrop, centralLane: 4.06 - 0.55 })
+const [{ output }] = await build({
+  configFile: false, logLevel: 'silent',
+  build: { write: false, lib: { entry: 'src/client/terrain.ts', formats: ['iife'], name: 'terrainArt' } },
+})
+console.log({ map: world.name, plot: plot.id, bases, maxDrop, centralLane: 4.06 - 0.78 })
 
 await studio(async (page) => {
-  const output = await page.evaluate(async ({ bases, heights, span, center, min, start, outward, mapName, plotId }) => {
+  await page.addScriptTag({ content: output[0].code })
+  const result = await page.evaluate(async ({ bases, heights, span, center, min, plot, outward, mapName, plotId }) => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
     const { scene: model, animations } = await new GLTFLoader().loadAsync('/ramp-beacon.glb')
@@ -70,7 +75,7 @@ await studio(async (page) => {
     ctx.fillStyle = '#173935'; ctx.fillRect(0, 0, 1260, 84)
     ctx.fillStyle = '#fff4d8'; ctx.font = 'bold 40px DejaVu Serif'; ctx.fillText('Ramp beacon', 30, 56)
     ctx.fillStyle = '#e6bc74'; ctx.font = 'bold 20px DejaVu Sans Mono'; ctx.textAlign = 'right'
-    ctx.fillText('THORNHOLD   /   TERRAIN PROP', 1226, 52)
+    ctx.fillText('FIENDS VS GNOMES   /   TERRAIN PROP', 1226, 52)
     ctx.textAlign = 'center'
     const renderView = (x, y, w, h, unitsPerPixel, yaw, tilt, target) => {
       renderer.setSize(w * 2, h * 2)
@@ -88,46 +93,27 @@ await studio(async (page) => {
     groundLine.rotation.x = -Math.PI / 2
     scene.add(groundLine)
     for (const [i, angle, elevation, name] of [[0, 0, 5, 'FRONT'], [1, 90, 5, 'SIDE'], [2, 38, 24, 'ELEVATED DIAGONAL']]) {
-      renderView(i * 420, 100, 420, 380, 2.25 / 380, angle * Math.PI / 180, elevation * Math.PI / 180, new T.Vector3(0, 0.82, 0))
+      renderView(i * 420, 100, 420, 380, 2.65 / 380, angle * Math.PI / 180, elevation * Math.PI / 180, new T.Vector3(0, 0.55, 0))
       label(name, i * 420 + 210, 505)
     }
     ctx.fillStyle = '#28524b'; ctx.font = '12px DejaVu Sans Mono'; ctx.textAlign = 'left'
-    ctx.fillText('GROUND 0', 292, 432)
-    ctx.fillText('0.32 INSET', 269, 461)
+    ctx.fillText('GROUND 0', 292, 365)
+    ctx.fillText('0.65 INSET', 288, 450)
     ctx.textAlign = 'center'
     scene.remove(model, groundLine)
     const geometry = new T.PlaneGeometry(span, span, span, span)
     for (let i = 0; i < heights.length; i++) geometry.attributes.position.setZ(i, heights[i])
     geometry.computeVertexNormals()
     const floorCanvas = document.createElement('canvas')
-    floorCanvas.width = floorCanvas.height = 960
-    const g = floorCanvas.getContext('2d'), scale = 960 / span
-    g.fillStyle = '#6f8069'; g.fillRect(0, 0, 960, 960)
+    floorCanvas.width = floorCanvas.height = 256
+    const g = floorCanvas.getContext('2d'), scale = 256 / span
+    g.fillStyle = '#6f8069'; g.fillRect(0, 0, 256, 256)
     g.strokeStyle = '#65745e'; g.lineWidth = 1
     for (let i = 0; i <= span; i++) {
-      g.beginPath(); g.moveTo(i * scale, 0); g.lineTo(i * scale, 960); g.stroke()
-      g.beginPath(); g.moveTo(0, i * scale); g.lineTo(960, i * scale); g.stroke()
+      g.beginPath(); g.moveTo(i * scale, 0); g.lineTo(i * scale, 256); g.stroke()
+      g.beginPath(); g.moveTo(0, i * scale); g.lineTo(256, i * scale); g.stroke()
     }
-    g.save()
-    g.scale(scale, scale)
-    g.translate(start.x - min.x, start.y - min.y)
-    g.transform(outward.x, outward.y, Math.abs(outward.y), Math.abs(outward.x), 0, 0)
-    const gradient = g.createLinearGradient(0, 0, 3, 0)
-    gradient.addColorStop(0, '#e1c387'); gradient.addColorStop(0.55, '#ac8c63'); gradient.addColorStop(1, '#65503f')
-    g.fillStyle = gradient; g.fillRect(0, 0, 3, 4)
-    for (let i = 0; i < 6; i++) {
-      g.fillStyle = '#362a2580'; g.fillRect(i * 0.5 + 0.425, 0, 0.075, 4)
-      g.fillStyle = '#ffedbd88'; g.fillRect(i * 0.5, 0, 0.065, 4)
-    }
-    for (const i of [0, 3.8]) {
-      g.fillStyle = '#392a20'; g.fillRect(0, i, 3, 0.2)
-      g.fillStyle = '#ffce69'; g.fillRect(0, i + 0.055, 3, 0.09)
-    }
-    for (const d of [0.7, 1.65]) {
-      g.beginPath(); g.moveTo(d + 0.55, 1.08); g.lineTo(d, 2); g.lineTo(d + 0.55, 2.92)
-      g.lineWidth = 0.12; g.strokeStyle = '#5e472b'; g.stroke()
-    }
-    g.restore()
+    terrainArt.paintRamp(g, { ...plot, door: { x: plot.door.x - min.x, y: plot.door.y - min.y } }, scale)
     const texture = new T.CanvasTexture(floorCanvas); texture.colorSpace = T.SRGBColorSpace
     const terrain = new T.Mesh(geometry, new T.MeshBasicMaterial({ map: texture }))
     terrain.rotation.x = -Math.PI / 2
@@ -148,8 +134,8 @@ await studio(async (page) => {
     const mesh = meshes[0]
     return { png: sheet.toDataURL(), nodes, box: { min: box.min.toArray(), max: box.max.toArray() },
       triangles: mesh.geometry.index.count / 3, material: mesh.material.name, clips: animations.map(a => a.name) }
-  }, { bases, heights, span, center, min, start, outward: plot.outward, mapName: world.name, plotId: plot.id })
-  const { png, ...measurements } = output
+  }, { bases, heights, span, center, min, plot, outward: plot.outward, mapName: world.name, plotId: plot.id })
+  const { png, ...measurements } = result
   console.log(measurements)
   await savePng('art/ramp-beacon/preview.png', png)
 }, (file) => file === '/ramp-beacon.glb' ? 'src/client/models/ramp-beacon.glb' : undefined)

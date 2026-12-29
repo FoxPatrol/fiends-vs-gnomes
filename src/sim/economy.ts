@@ -29,7 +29,7 @@ import { type Kind, type Action, type Point, type Entity, mid, distance } from '
 import { TEXT } from '../shared/text.ts'
 import { freeTilesAround } from './rules.ts'
 import { entity, type Player } from './player.ts'
-import { sendToMine } from './movement.ts'
+import { sendMole, sendTo, sendToMine } from './movement.ts'
 import type { Game } from './game.ts'
 
 // Sends gold or crystal to a friend on the same side.
@@ -48,7 +48,7 @@ export function give(g: Game, p: Player, id: number | undefined, key: string, ti
   p.tell(TEXT.game.sentSupplies(friend.unit.kind, friend.id), t, true)
 }
 // What a hunter buys and sells at the Pit.
-export function shop(p: Player, action: Action, key: string, tier: number, t: number) {
+export function shop(p: Player, action: Action, key: string, tier: number, t: number, nearWell: boolean) {
   const u = p.unit
   const fail = (msg: string) => p.tell(msg, t)
   if (action === 'crystal') {
@@ -80,7 +80,7 @@ export function shop(p: Player, action: Action, key: string, tier: number, t: nu
     p.crystal += item.c
   }
   u.max = (p.id ? spirits.houndHP : fiendHP) + p.bonus('Pauldron')
-  u.hp = action === 'buy' ? u.max : Math.min(u.hp, u.max)
+  u.hp = nearWell && action === 'buy' && key === 'Pauldron' ? u.max : Math.min(u.hp, u.max)
 }
 const has = (g: Game, p: Player, kind: Kind, level = 1) =>
   g.own(p, kind).some((a) => a.ready <= g.t && a.level >= level)
@@ -92,20 +92,22 @@ function buyTier(g: Game, p: Player, b: Tier) {
   }
   return p.pay(b, g.t)
 }
-export function build(g: Game, p: Player, key: BuildingKind, tier: number, pos: Point) {
+export function build(g: Game, p: Player, key: BuildingKind, tier: number, pos: Point, id?: number) {
   const t = g.t
   const fail = (msg: string) => p.tell(msg, t)
   const b = buildings[key][key === 'Shaft' ? tier - 1 : 0]
   if (!b) return
+  const digger = key === 'Shaft' ? g.byId(id) : p.unit
+  if (!digger || (key === 'Shaft' && (digger.owner !== p.id || digger.kind !== 'Builder' || digger.ready > t)))
+    return fail(TEXT.game.trainBurrow)
   const box = { ...pos, size: b.size }
-  if (distance(mid(box), mid(p.unit)) > buildReach) return fail(TEXT.game.moveToBuild(buildReach))
+  if (distance(mid(box), mid(digger)) > buildReach) return fail(TEXT.game.moveToBuild(buildReach))
   if (!g.free(box)) return fail(TEXT.game.blockedPit)
   if (g.own(p, key).length >= (limits[key] ?? Infinity)) return fail(TEXT.game.limitReached(key))
-  if (key === 'Shaft' && !(p.builders[0] <= t)) return fail(TEXT.game.trainBurrow)
   if (!buyTier(g, p, b)) return
   const a = entity(g.nextId++, p.id, key, pos, b.size, b.hp)
   if (key === 'Shaft') {
-    p.builders.shift()
+    g.remove(digger)
     a.level = tier
   }
   a.ready = t + b.seconds
@@ -151,8 +153,13 @@ function train(g: Game, p: Player, obj: Entity, key: string, tier: number) {
   const fail = (msg: string) => p.tell(msg, t)
   if (obj.kind === 'Burrow' && key === 'Cart') return makeCart(g, p, obj, tier)
   if (obj.kind === 'Burrow' && key === 'Builder') {
-    if (p.builders.length >= limits.Builder) return fail(TEXT.game.limitReached('Builder'))
-    if (p.pay({ g: builder.g, c: builder.c }, t)) p.builders.push(t + builder.seconds)
+    if (g.own(p, 'Builder').length >= limits.Builder) return fail(TEXT.game.limitReached('Builder'))
+    if (!p.pay({ g: builder.g, c: builder.c }, t)) return
+    const spawn = freeTilesAround(g, obj, obj.waypoint ?? u) || u
+    const worker = entity(g.nextId++, p.id, 'Builder', spawn, 1, builder.hp)
+    worker.ready = t + builder.seconds
+    g.units.push(worker)
+    if (obj.waypoint) sendTo(g, worker, obj.waypoint)
     return
   }
   const mining = key === 'Mole'
@@ -170,11 +177,13 @@ function train(g: Game, p: Player, obj: Entity, key: string, tier: number) {
   if (!dest) return fail(TEXT.game.buildBurrow)
   if (!p.pay(b, t)) return
   // Spawn outside the training building, leaving the hero selectable.
-  const spawn = freeTilesAround(g, obj, dest) || u
+  const { waypoint } = obj
+  const spawn = freeTilesAround(g, obj, waypoint ?? dest) || u
   const worker = entity(g.nextId++, p.id, mining ? 'Mole' : 'Sellsword', spawn, 1, b.hp)
   worker.level = tier
   g.units.push(worker)
-  if (mining) sendToMine(g, worker, dest)
+  if (waypoint) (mining ? sendMole : sendTo)(g, worker, waypoint)
+  else if (mining) sendToMine(g, worker, dest)
 }
 export function demolish(g: Game, obj: Entity) {
   if (!isBuilding(obj.kind)) return
@@ -196,13 +205,14 @@ export function makeCart(g: Game, p: Player, source: Entity, tier: number, free 
   const spec = carts[tier - 1]
   if (!spec) return
   if (g.own(p, 'Cart').some((a) => a.level === tier)) return p.tell(TEXT.game.sameCart, g.t)
-  const dest = freeTilesAround(g, source, p.unit)
+  const dest = freeTilesAround(g, source, source.waypoint ?? p.unit)
   if (!dest) return p.tell(TEXT.game.noCartSpace, g.t)
   if (!free && !p.pay(spec, g.t)) return
   const cart = entity(g.nextId++, p.id, 'Cart', dest, 1, spec.hp)
   cart.level = tier
   cart.passengers = []
   g.units.push(cart)
+  if (source.waypoint) sendTo(g, cart, source.waypoint)
 }
 // Takes the drops within reach: loose gold for Gnomes, Mint caches for hunters.
 export function pickUp(g: Game, p: Player) {

@@ -1,12 +1,14 @@
 import { studio, savePng } from './studio.ts'
 
+const basalt = process.argv.includes('--basalt')
+const slug = basalt ? 'basalt' : 'boulder'
 const assets = {
-  '/boulder.glb': 'src/client/models/boulder.glb',
+  '/boulder.glb': `src/client/models/${slug}.glb`,
   '/pine.glb': 'art/pine/draft.glb',
   '/seam.glb': 'art/crystal-seam/draft.glb',
 }
 await studio(async (page) => {
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (basalt) => {
     const T = await import('three')
     const { GLTFLoader } = await import('/examples/jsm/loaders/GLTFLoader.js')
     const loader = new GLTFLoader()
@@ -19,7 +21,9 @@ await studio(async (page) => {
       throw new Error('Boulder must be one static vertex-painted mesh')
     const bounds = new T.Box3().setFromObject(model, true)
     const dimensions = bounds.getSize(new T.Vector3())
-    if (Math.abs(bounds.min.y) > 1e-6 || Math.abs(dimensions.x - 1.42) > 0.01)
+    const inset = basalt ? .90 : 0
+    const width = basalt ? 1.36 : 1.42
+    if (Math.abs(bounds.min.y + inset) > 1e-6 || Math.abs(dimensions.x - width) > 0.01)
       throw new Error('Unexpected root placement or width')
 
     const render = new T.WebGLRenderer({ antialias: true, alpha: true })
@@ -38,11 +42,11 @@ await studio(async (page) => {
     ctx.fillRect(0, 0, 1260, 84)
     ctx.fillStyle = '#fff4d8'
     ctx.font = 'bold 40px DejaVu Serif'
-    ctx.fillText('Boulder', 30, 56)
+    ctx.fillText(basalt ? 'Basalt columns' : 'Boulder', 30, 56)
     ctx.textAlign = 'right'
     ctx.fillStyle = '#e6bc74'
     ctx.font = 'bold 20px DejaVu Sans Mono'
-    ctx.fillText('THORNHOLD   /   TERRAIN STUDY', 1226, 52)
+    ctx.fillText('FIENDS VS GNOMES   /   TERRAIN STUDY', 1226, 52)
 
     const view = (width, height, size, target, yaw, tilt) => {
       render.setSize(width, height)
@@ -65,12 +69,15 @@ await studio(async (page) => {
       ctx.fillText(name, x, y)
     }
     scene.add(model)
+    if (basalt) render.localClippingEnabled = true
+    if (basalt) meshes[0].material.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0)]
     for (const [i, [yaw, tilt, title]] of [[0, 4, 'FRONT'], [90, 4, 'SIDE'], [38, 29, 'DIAGONAL']].entries()) {
       view(840, 840, 2.2, new T.Vector3(0, 0.77, 0), yaw, tilt)
       ctx.drawImage(render.domElement, i*420, 84, 420, 420)
       label(title, i*420 + 210, 495)
     }
     scene.remove(model)
+    render.localClippingEnabled = false
 
     const terrain = new T.Group()
     scene.add(terrain)
@@ -113,7 +120,7 @@ await studio(async (page) => {
     for (const x of placements) {
       const rock = place(model, ...x)
       const bb = new T.Box3().setFromObject(rock, true)
-      if (Math.abs(bb.min.y-x[2]) > 1e-6) throw Error('Raised or sunken sole')
+      if (Math.abs(bb.min.y+inset*x[4]-x[2]) > 1e-6) throw Error('Raised or sunken sole')
     }
     place(pine,3.8,-2.4,1.22,.45)
     place(seam,1.9,2.6,0,-.25)
@@ -139,8 +146,8 @@ await studio(async (page) => {
       meshes: meshes.map(m => ({ name:m.name, material:m.material.name, vertexColors:m.geometry.attributes.color.count,
         triangles:(m.geometry.index?.count ?? m.geometry.attributes.position.count)/3 })),
     }
-  })
-  await savePng('art/boulder/preview.png', result.png)
+  }, basalt)
+  await savePng(`art/${slug}/preview.png`, result.png)
   delete result.png
   console.log(JSON.stringify(result, null, 2))
 }, (file) => assets[file])

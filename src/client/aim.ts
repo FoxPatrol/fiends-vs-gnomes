@@ -1,44 +1,72 @@
 import { buildGrid, fitsBuilding } from './terrain.ts'
-import { buildReach, jump, spells } from '../shared/balance.ts'
-import { distance, mid, overlaps, sees, type Box, type Entity, type Snapshot } from '../shared/model.ts'
+import { attackReach, buildReach, jump, spells } from '../shared/balance.ts'
+import { walkable, distance, mid, overlaps, sees, type Box, type Entity, type Snapshot } from '../shared/model.ts'
+import { nameOf } from '../shared/text.ts'
 import { spellTarget } from './selection.ts'
 import { ctx, gold, green, red, type Paint } from './paint.ts'
+import { REACH_ALPHA, SPELL_COLOR } from './consts.ts'
 import type { Board } from './board.ts'
 
-// The aim-only previews: the jump spot, the spell being aimed and the build grid.
+// The only circles on the board: the reach of an attack-move, and the range, area and targets of the player's own spell.
+export function drawCircles(
+  board: Board,
+  s: Snapshot,
+  circles: Pick<Paint, 'ring' | 'area'>,
+  mine: Entity | undefined,
+) {
+  if (board.skill === 'Jump') {
+    const cart = s.units.find((a) => a.id === board.selected)
+    if (cart) circles.ring(mid(cart), jump.range, gold)
+  }
+  // The area stays while the player's own cast runs.
+  const cast = mine?.cast
+  if (cast?.radius && cast.x !== undefined && cast.y !== undefined && cast.end > s.t)
+    circles.area({ x: cast.x, y: cast.y }, cast.radius, SPELL_COLOR[cast.key])
+  if (board.skill === 'Attack' && mine)
+    circles.area(board.positions.get(mine.id) ?? mid(mine), attackReach(mine.size), red, REACH_ALPHA)
+  if (board.preview && mine) {
+    const { target, range = Infinity, radius = 0.3 } = board.preview
+    const origin = mid(mine),
+      near = (b: Box) => distance(origin, mid(b)) <= range
+    if (range < Infinity) circles.ring(origin, range, '#b8eaffbb')
+    if (target === 'Ground') {
+      const tile = board.skill === 'Barrier' ? board.ghost() : board.tile(board.pointer.x, board.pointer.y)
+      const blink = board.skill === 'Blink' || board.skill === 'Long Blink'
+      const ok =
+        near(tile) &&
+        (!blink || walkable(board.w, tile.x, tile.y)) &&
+        (board.skill !== 'Blink' || s.sight.some((a) => sees(board.w, a, tile)))
+      circles.area(mid(tile), radius, ok ? '#ffe49b' : '#ff8278')
+    } else {
+      const hit = board.aimed()
+      for (const a of s.units)
+        if (near(a) && spellTarget([a], target, s.me))
+          circles.ring(board.positions.get(a.id) ?? mid(a), a.size * 0.7, a === hit ? '#ffe49b' : green)
+      if (!hit || !near(hit)) circles.ring(board.point(board.pointer.x, board.pointer.y), 0.3, '#ff8278')
+    }
+  }
+}
+// The aim-only previews in squares: the jump spot and the build grid.
 export function drawAim(board: Board, s: Snapshot, paint: Paint, mine: Entity | undefined) {
   if (board.skill === 'Jump') {
     const cart = s.units.find((a) => a.id === board.selected)
     if (cart) {
       const tile = board.tile(board.pointer.x, board.pointer.y)
-      paint.ring(mid(cart), jump.range, gold)
       const ok =
         distance(cart, tile) <= jump.range &&
-        '.DS'.includes(board.w.rows[tile.y]?.[tile.x] ?? '!') &&
+        walkable(board.w, tile.x, tile.y) &&
         !s.units.some((a) => overlaps(tile, a))
       paint.box(tile, ok ? green : red)
     }
   }
-  if (board.preview && mine) {
-    const { target, range = Infinity, radius = 0.3 } = board.preview
-    const origin = mid(mine),
-      near = (b: Box) => distance(origin, mid(b)) <= range
-    if (range < Infinity) paint.ring(origin, range, '#b8eaffbb')
-    if (target === 'Ground') {
-      const tile = board.skill === 'Barrier' ? board.ghost() : board.tile(board.pointer.x, board.pointer.y)
-      const ok = near(tile) && (board.skill !== 'Blink' || s.sight.some((a) => sees(board.w, a, tile)))
-      paint.area(mid(tile), radius, ok ? '#ffe49b' : '#ff8278')
-    } else {
-      const hit = board.aimed()
-      for (const a of s.units)
-        if (near(a) && spellTarget([a], target, s.me))
-          paint.ring(board.positions.get(a.id) ?? mid(a), a.size * 0.7, a === hit ? '#ffe49b' : green)
-      if (!hit || !near(hit)) paint.ring(board.point(board.pointer.x, board.pointer.y), 0.3, '#ff8278')
-    }
-  }
-  if (mine && (board.build || board.skill === 'Barrier')) {
+  // A Shaft reaches from the selected Builder, so its grid is gone when that Builder is.
+  const from =
+    board.build === 'Shaft'
+      ? s.units.find((a) => a.id === board.selected && a.kind === 'Builder' && a.owner === s.me)
+      : mine
+  if (from && (board.build || board.skill === 'Barrier')) {
     const b = board.ghost(),
-      center = mid(mine),
+      center = mid(from),
       reach = board.build ? buildReach : spells.Barrier.range!,
       obstacles = [...s.units, ...s.rubble]
     const key = [s.t, s.me, reach, b.size, center.x, center.y].join(',')
@@ -81,9 +109,8 @@ export function drawAim(board: Board, s: Snapshot, paint: Paint, mine: Entity | 
     paint.text(
       v.x,
       v.y + 4,
-      ok ? board.build || board.skill : distance(center, mid(b)) > reach ? 'Out of reach' : 'Blocked',
+      ok ? nameOf(board.build || board.skill) : distance(center, mid(b)) > reach ? 'Out of reach' : 'Blocked',
       ok ? '#d9f6ff' : '#ffb2a1',
     )
-    if (board.build === 'Tower') paint.ring(mid(b), 6, '#ffda8fcc')
   }
 }

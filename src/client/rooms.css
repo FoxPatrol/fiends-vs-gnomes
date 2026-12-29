@@ -149,6 +149,10 @@ input:focus {
   margin-top: 8%;
 }
 .seat.fiend .face {
+  width: 14vh;
+  height: 14vh;
+  /* Grows upwards, so the name below stays clear of the map. */
+  margin-top: -4vh;
   background: #3a1a22;
   border-color: #e0596d;
 }
@@ -190,6 +194,9 @@ input:focus {
   border-radius: 50%;
   color: #b9c7cc;
   font-size: 14px;
+}
+.seat.fiend .badge {
+  top: -4vh;
 }
 .host .badge {
   background: #e2ac58;
@@ -248,12 +255,35 @@ input:focus {
   width: 30px;
   height: 30px;
 }
+/* Both sides' spells share one cell, so the panel keeps its size when the role changes. */
+#my-spells {
+  display: grid;
+}
+#my-spells > * {
+  grid-area: 1 / 1;
+}
+#my-spells > .off {
+  visibility: hidden;
+}
+#gnome-spells {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#fiend-spells {
+  position: relative;
+  align-self: center;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
 #assist.frame,
 #dash.frame {
   gap: 8px;
 }
 #assist.frame button,
-#dash.frame button {
+#dash.frame button,
+#fiend-spells .ability {
   flex: 0 0 min(calc((100% - 32px) / 5), 8.4vh);
 }
 #lobby-chat.panel {

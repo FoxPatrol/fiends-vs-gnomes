@@ -1,13 +1,15 @@
+import { Stealth, renderUnits } from './stealth.ts'
 import { TowerSpells } from './towerSpells.ts'
 import { Snare } from './snare.ts'
 import { Recall } from './recall.ts'
 import { WindupRam, barricade } from './clockwork.ts'
 import { SpellFx } from './spellFx.ts'
+import { flag } from './spellArt.ts'
 import * as T from 'three'
 import { type Fiend, loadFiend } from './fiend.ts'
 import { TEXT } from '../shared/text.ts'
 import { Models, UNIT_MODELS } from './models.ts'
-import { AIM_SLACK, DRAG_PIXELS, MIN_PICK_RISE } from './consts.ts'
+import { DEN_ART, STEALTH, AIM_SLACK, DRAG_PIXELS, MIN_PICK_RISE, MARK_SIZE } from './consts.ts'
 import { Terrain } from './terrain.ts'
 import { spellTarget } from './selection.ts'
 import { isBuilding, jump, start, tiersOf, type BuildingKind, type SpellKey } from '../shared/balance.ts'
@@ -15,9 +17,10 @@ import { distance, hunter, mid, type Box, type Point, type Snapshot, type World 
 import { Batch, color, parts } from './shapes.ts'
 import { Paint, canvas, clamp, ctx, gold, green, incline, overlay, red, rock, tilt } from './paint.ts'
 import { buildLand } from './scenery.ts'
-import { drawFog, sizeFog } from './fog.ts'
+import { Fog } from './fog.ts'
 import { Numbers } from './numbers.ts'
-import { drawAim } from './aim.ts'
+import { Circles } from './circles.ts'
+import { drawAim, drawCircles } from './aim.ts'
 import { drawUnits } from './status.ts'
 import { drawShots } from './shots.ts'
 import { drawMinimap } from './minimap.ts'
@@ -39,14 +42,17 @@ export class Board {
   drag?: Point
   build: BuildingKind | '' = ''
   tier = 1
-  skill: SpellKey | 'Jump' | '' = ''
+  skill: SpellKey | 'Jump' | 'Attack' | '' = ''
   preview?: { target: string; range?: number; radius?: number }
   keys = new Set<string>()
-  click?: Point & { time: number }
+  click?: Point & { time: number; attack?: boolean }
   scene = new T.Scene()
   camera = new T.OrthographicCamera()
   renderer?: T.WebGLRenderer
+  private fog = new Fog()
+  private circles: Circles
   towerSpells = new TowerSpells()
+  private stealth = new Stealth()
   private snare = new Snare()
   private recall = new Recall()
   private ram?: WindupRam
@@ -54,9 +60,12 @@ export class Board {
   private lastGameTime = 0
   private landings = new Map<number, number>()
   private fiend?: Fiend
+  get fiendModelVisible() {
+    return this.fiend?.model.visible ?? false
+  }
   private disposed = false
   models = new Models(this.scene)
-  land = new T.Group()
+  land = new T.Scene()
   actors = new Batch()
   floor = document.createElement('canvas')
   map = document.createElement('canvas')
@@ -69,15 +78,15 @@ export class Board {
   numbers = new Numbers()
   private raycaster = new T.Raycaster()
   statusStarts = new Map<string, { end: number; start: number }>()
-  impactFxs: { key: string; pos: Point; born: number; hunt: boolean; snare?: boolean }[] = []
   sightTiles = new Map<string, Point[]>()
   constructor(w: World) {
     this.w = w
     this.ground = new Terrain(w)
+    this.circles = new Circles(this.ground)
     this.cam = mid(w.pit)
     const canvas3d = canvas('terrain')
-    if (canvas3d.getContext('webgl2', { antialias: true })) {
-      this.renderer = new T.WebGLRenderer({ canvas: canvas3d, antialias: true })
+    if (canvas3d.getContext('webgl2', { antialias: true, stencil: true })) {
+      this.renderer = new T.WebGLRenderer({ canvas: canvas3d, antialias: true, stencil: true })
       this.renderer.setClearColor('#102029')
       loadFiend()
         .then((actor) => {
@@ -86,20 +95,22 @@ export class Board {
           this.scene.add(actor.model)
         })
         .catch((error) => console.warn('Using fallback Fiend', error))
-      for (const name of [...UNIT_MODELS, 'tower-spells', 'gold-pickup', 'hunter-cache']) this.models.load(name)
+      for (const name of [...UNIT_MODELS, 'stealth-smoke', 'tower-spells', 'gold-pickup', 'hunter-cache'])
+        this.models.load(name)
     }
     const sun = new T.DirectionalLight('#fff0cb', 2.3)
     sun.position.set(-5, 9, 5)
-    this.scene.add(sun, new T.HemisphereLight('#e1faff', '#af9f85', 1.72), this.land, this.actors.group)
+    const sky = new T.HemisphereLight('#e1faff', '#af9f85', 1.72)
+    this.scene.add(sun, sky, this.actors.group)
     this.plane = buildLand(this)
-    this.scene.add(this.plane)
+    this.land.add(sun.clone(), sky.clone(), this.plane)
     this.resize()
     this.draw(performance.now())
   }
   resize() {
     overlay.width = innerWidth
     overlay.height = innerHeight
-    sizeFog()
+    this.fog.resize()
     this.renderer?.setSize(innerWidth, innerHeight)
   }
   get cy() {
@@ -192,28 +203,31 @@ export class Board {
   }
   impacts(s: Snapshot) {
     const previous = this.state
-    if (!previous || s.t < previous.t) this.impactFxs = []
     this.numbers.impacts(previous, s)
   }
   dispose() {
     cancelAnimationFrame(this.frame)
     this.disposed = true
     this.towerSpells.dispose()
+    this.stealth.dispose()
     this.snare.dispose()
     this.recall.dispose()
     this.ram?.dispose()
     this.fiend?.dispose()
-    for (const mesh of this.land.children.flatMap((g) => g.children)) (mesh as T.InstancedMesh).dispose()
+    for (const mesh of this.land.children.flatMap((g) => g.children))
+      if (mesh instanceof T.InstancedMesh) mesh.dispose()
     this.models.dispose()
     this.actors.dispose()
     this.plane.geometry.dispose()
     this.plane.material.map?.dispose()
     this.plane.material.dispose()
+    this.fog.dispose()
+    this.circles.dispose()
     this.renderer?.dispose()
   }
   // Eases each unit's drawn position toward where it is going, and arcs a cart that jumps.
-  private smoothPositions(s: Snapshot, delta: number) {
-    for (const a of s.units) {
+  private smoothPositions(s: Snapshot, delta: number, units: Snapshot['units']) {
+    for (const a of units) {
       const dst = a.motion ?? mid(a),
         p = this.positions.get(a.id) ?? dst
       if (a.kind === 'Cart' && a.jumpAt) {
@@ -244,12 +258,13 @@ export class Board {
     }
   }
   // Puts each unit into the 3D scene, or draws its flat stand-in when there is no WebGL.
-  private drawUnitModels(s: Snapshot, delta: number) {
+  private drawUnitModels(s: Snapshot, delta: number, units: Snapshot['units']) {
     const z = this.zoom
     let drewRam = false
     let drewFiend = false
     const modelled = new Set<number>()
-    for (const a of s.units) {
+    for (const a of units) {
+      const masked = s.silhouettes?.some((v) => v.id === a.id)
       const pos = this.positions.get(a.id)!
       if (this.renderer) {
         if (a.kind === 'Fiend' && (a.hex ?? 0) > s.t) {
@@ -278,13 +293,14 @@ export class Board {
           modelled.add(a.id)
           continue
         }
+        if (masked) continue
         const model = parts(a, pos, s.t, s.me)
         if (height) for (const part of model) part[3] += height
         this.actors.add(model)
       } else {
         const p = this.screen(pos)
-        ctx.globalAlpha = a.hidden > s.t || (a.stealthUntil ?? 0) > s.t ? 0.38 : 1
-        ctx.fillStyle = a.ghost ? rock : color[a.kind] || (hunter(a) ? red : green)
+        ctx.globalAlpha = masked ? STEALTH.fallbackAlpha : a.hidden > s.t || (a.stealthUntil ?? 0) > s.t ? 0.38 : 1
+        ctx.fillStyle = masked ? 'black' : a.ghost ? rock : color[a.kind] || (hunter(a) ? red : green)
         ctx.fillRect(p.x - z * a.size * 0.44, p.y - z * a.size * 0.4, z * a.size * 0.88, z * a.size * 0.8)
         ctx.globalAlpha = 1
       }
@@ -307,11 +323,11 @@ export class Board {
     const mine = s.units.find((a) => a.id === (s.riding ?? s.me))
     if (s.t < this.lastGameTime) {
       this.landings.clear()
-      this.impactFxs = []
       this.spells = new SpellFx()
     }
     this.lastGameTime = s.t
-    this.smoothPositions(s, delta)
+    const drawn = renderUnits(s)
+    this.smoothPositions(s, delta, drawn)
     const dx = Number(this.keys.has('ArrowRight')) - Number(this.keys.has('ArrowLeft'))
     const dy = Number(this.keys.has('ArrowDown')) - Number(this.keys.has('ArrowUp'))
     if (dx || dy) {
@@ -345,32 +361,48 @@ export class Board {
     ctx.clearRect(0, 0, w, h)
     const corner = this.screen({ x: 0, y: 0 })
     if (!this.renderer) ctx.drawImage(this.floor, corner.x, corner.y, this.w.w * z, this.w.h * z * tilt)
-    this.drawUnitModels(s, delta)
-    if (this.renderer) this.towerSpells.draw(this, s, delta)
+    const { renderer } = this
+    const paint = new Paint((p) => this.screen(p), z)
+    const autoClear = renderer?.autoClear
     try {
-      this.renderer?.render(this.scene, camera)
+      // Keep terrain depth through fog and actors so rocks still occlude units.
+      if (renderer) {
+        this.models.animateScenery(s.t)
+        renderer.render(this.land, camera)
+        renderer.autoClear = false
+      }
+      this.fog.draw(this, s)
+      drawCircles(this, s, renderer ? this.circles : paint, mine)
+      if (renderer) this.circles.render(renderer, camera)
+      this.drawUnitModels(s, delta, drawn)
+      if (renderer) {
+        this.towerSpells.draw(this, s, delta)
+        this.stealth.draw(this, s, drawn, delta)
+        for (const a of s.silhouettes ?? [])
+          this.stealth.mask(a.kind === 'Fiend' ? this.fiend?.model : this.models.actorRoot(a.id))
+        renderer.render(this.scene, camera)
+      }
     } finally {
+      if (renderer) renderer.autoClear = autoClear!
+      this.stealth.restore()
       this.recall.restore()
       this.snare.restore()
     }
-    drawFog(this, s)
-    const paint = new Paint((p) => this.screen(p), z)
     const pit = this.screen(mid(this.w.pit))
-    if (s.t < start || distance(this.cam, mid(this.w.pit)) > 6) paint.text(pit.x, pit.y + 4, TEXT.board.pit, gold)
+    if (s.t < start || distance(this.cam, mid(this.w.pit)) > 6)
+      paint.text(pit.x, pit.y + DEN_ART.labelOffset * z, TEXT.board.pit, gold)
     for (const drop of s.drops) {
       const pt = mid({ ...drop, size: 1 }),
         p = this.screen(pt)
-      paint.ring(pt, 0.29, gold)
       if (this.models.assets.has(drop.cache ? 'hunter-cache' : 'gold-pickup')) continue
       ctx.fillStyle = gold
       ctx.fillRect(p.x - 3, p.y - 4, 6, 8)
     }
     drawAim(this, s, paint, mine)
     if (this.click && now >= this.click.time && now - this.click.time < 500)
-      paint.ring(this.click, (now - this.click.time) / 400, green)
-    if (s.goal && mine) {
-      const stops = [s.goal, ...s.queue],
-        p = this.screen(mid(mine))
+      paint.cross(this.click, MARK_SIZE, this.click.attack ? red : green)
+    const route = (from: Point, stops: Point[]) => {
+      const p = this.screen(from)
       ctx.strokeStyle = '#fffffc77'
       ctx.lineWidth = 1.5
       ctx.setLineDash([4, 6])
@@ -382,10 +414,20 @@ export class Board {
       }
       ctx.stroke()
       ctx.setLineDash([])
-      for (const stop of stops) paint.ring(stop, 0.39, gold)
+    }
+    if (s.goal && mine) {
+      const stops = [s.goal, ...s.queue]
+      route(mid(mine), stops)
+      for (const stop of stops) paint.cross(stop, MARK_SIZE, gold)
+    }
+    for (const a of s.units) {
+      if (!a.waypoint || !this.group.includes(a.id)) continue
+      const end = mid({ ...a.waypoint, size: 1 })
+      route(mid(a), [end])
+      flag(this.screen(end), z)
     }
     this.spells.draw(this, s, paint)
-    drawShots(this, s, paint, now)
+    drawShots(this, s)
     drawUnits(this, s, paint)
     if (this.drag && this.boxing()) {
       const x0 = Math.min(this.drag.x, this.pointer.x),

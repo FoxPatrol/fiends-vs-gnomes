@@ -1,4 +1,5 @@
 import type { Kind, Role } from './model.ts'
+import { nameOf } from './text.ts'
 export const maps = ['Cinder Hollow', 'Blackbriar Basin', 'Drowned Reach']
 // Fewest and most players each map suits, as in maps.md. A hint for the menu: any number may play any map.
 export const mapPlayers = [
@@ -146,12 +147,12 @@ export const descriptions: Record<BuildingKind, string> = {
   Wall: 'Seal the middle of a four-tile entrance.',
   Tower: 'Fires automatically. Place behind a wall.',
   Market: 'Trade crystal and unlock higher tiers.',
-  Burrow: 'Train Digger Moles to mine crystal and Apprentices to dig shafts.',
-  Library: 'Unlock advanced towers and Quartz Lanterns.',
+  Burrow: `Train ${nameOf('Mole')}s to mine crystal and ${nameOf('Builder')}s to dig shafts.`,
+  Library: `Unlock advanced towers and ${nameOf('Lantern')}s.`,
   Lantern: 'Reveal invisible enemies within 10 tiles. Sight 20.',
-  Hall: 'Hire ranged Sellswords.',
-  Granary: 'Raise the Digger Mole cap by 5.',
-  Shaft: 'Uses up an Apprentice for passive gold.',
+  Hall: `Hire ranged ${nameOf('Sellsword')}s.`,
+  Granary: `Raise the ${nameOf('Mole')} cap by 5.`,
+  Shaft: `Uses up an ${nameOf('Builder')} for passive gold.`,
 }
 export const isBuilding = (kind: string): kind is BuildingKind => Object.hasOwn(buildings, kind)
 export const tiersOf = (kind: string): Tier[] | undefined => (isBuilding(kind) ? buildings[kind] : undefined)
@@ -205,7 +206,7 @@ export const isItem = (name: string): name is ItemName => Object.hasOwn(gear, na
 // Tiles per second without boots. Prowl scales the whole speed by prowl / base.
 export const fiendSpeed = { base: 5.25, prowl: 7 }
 // Tiles per second for the units a Gnome owns.
-export const ownedSpeed: Partial<Record<Kind, number>> = { Cart: 5, Mole: 10 / 3, Sellsword: 10 / 3 }
+export const ownedSpeed: Partial<Record<Kind, number>> = { Cart: 5, Mole: 10 / 3, Sellsword: 10 / 3, Builder: 10 / 3 }
 // Health of a Gnome and of a Spirit, who shares all of a Gnome's base stats. Units: HP.
 export const gnomeHP = 10
 // Health of the Fiend. Units: HP.
@@ -241,6 +242,20 @@ export const snareSpeed = 10
 export const pack = { range: 6, speed: 1.1 }
 // Speed multipliers while Fleet, Haste, Veil or Silent Claws is up, for hunters and for Gnomes.
 export const quick = { hunter: 1.2, gnome: 1.5 }
+// Offsets from the Pit center. Spawn is the top-left tile of a two-tile hunter.
+export const den = {
+  // Ground footprints, centered on each model. The counter is the stall's front edge.
+  props: {
+    heartwell: { x: 0, y: 0, width: 2, depth: 2 },
+    'imp-bazaar': { x: -2.5, y: -5, width: 3, depth: 2 },
+    'claw-rack': { x: 2.5, y: -5, width: 3, depth: 2 },
+    'fang-vault': { x: 5, y: -2, width: 2, depth: 2 },
+  },
+  spawn: { x: -4, y: 1 },
+  shopRadius: 6.25,
+  wellRadius: 4,
+}
+
 // Regen: delay in seconds after a hit, gnome HP per second, and the share of max HP per second at the Pit.
 export const regen = { delay: 5, gnome: 1, pit: 0.1 }
 // Repair: share of max HP per second for the first and second helper, and the most helpers per target.
@@ -265,8 +280,8 @@ export const limits: Partial<Record<BuildingKind, number>> & Record<'Sellsword' 
   Sellsword: 10,
   Builder: 5,
 }
-// One builder costs g gold and c crystal, and seconds to train.
-export const builder = { g: 0, c: 1, seconds: 5 }
+// One Apprentice costs g gold and c crystal, and seconds to train. Health matches a Mole.
+export const builder = { g: 0, c: 1, hp: 8, seconds: 5 }
 // Seconds to demolish a building.
 export const demolishSeconds = 2
 // Gold per second a hunter earns on its own.
@@ -301,6 +316,8 @@ export const fireDelay = (kind: Kind, level: number) => (level >= (rapidFire[kin
 export const drops = { perGnome: 12, value: 10, reach: 1.6 }
 // Tiles within which a unit acquires a Gnome or a defender.
 export const acquireRange = 12
+// Tiles from a hunter's center to the nearest edge he can hit: his own half width, corners included.
+export const attackReach = (size: number) => size * 0.71
 // Gold left by selling a Mint of this level: none below level 2, then 25, 50, 100 and so on.
 export const mintCache = (level: number) => (level > 1 ? 25 * 2 ** (level - 2) : 0)
 // Gifts a player may send a friend: gold, crystal, and crystal for a hunter. None before `from` seconds.

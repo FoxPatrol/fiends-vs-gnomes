@@ -3,7 +3,7 @@ import { cartOrders, type CartOrder, distance, gap, inside, type Entity, type Po
 import { TEXT } from '../shared/text.ts'
 import type { Game } from './game.ts'
 import type { Player } from './player.ts'
-import { followPatrol, sendTo } from './movement.ts'
+import { followPatrol, landing, sendTo } from './movement.ts'
 
 // A rider keeps their player slot, but only the cart can be targeted in the world.
 export function boardCart(g: Game, cart: Entity, p: Player) {
@@ -33,21 +33,7 @@ export function disembark(g: Game, cart: Entity, only?: number) {
   for (const id of [...riders]) {
     if (only !== undefined && id !== only) continue
     const p = g.players[id]
-    const points = [
-      [-1, 0],
-      [1, 0],
-      [0, -1],
-      [0, 1],
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
-    ]
-    const pos = points
-      .map(([x, y]) => ({ x: cart.x + x, y: cart.y + y }))
-      .find((a) => g.grid.fits(a.x, a.y, 1) && !g.units.some((u) => inside(a, u)))
-    p.unit.x = pos?.x ?? cart.x
-    p.unit.y = pos?.y ?? cart.y
+    Object.assign(p.unit, landing(g, p.unit, cart))
     p.riding = undefined
     riders.splice(riders.indexOf(id), 1)
     if (!p.death) g.units.push(p.unit)

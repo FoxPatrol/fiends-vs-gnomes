@@ -3,15 +3,13 @@ import { el } from './dom.ts'
 import { line } from './glyphs.ts'
 import { img } from './icons.ts'
 import { idle } from './idle.ts'
-import { mapOptions, pick, skillIcon, spellOption } from './pick.ts'
+import { fiendAbilities, mapOptions, pick, skillIcon, spellOption } from './pick.ts'
 import { GNOME_COLORS } from './consts.ts'
 import { config } from './state.ts'
 import { maps, mobility, support, type SpellKey } from '../shared/balance.ts'
 import type { Config } from '../shared/model.ts'
 import { difficulties } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
-
-const FIEND_ABILITIES: SpellKey[] = ['Recall', 'Prowl', 'Silent Claws', 'Scan']
 
 export type Screen = 'home' | 'friends' | 'solo' | 'rooms'
 // Shows one screen of the menu. Friends opens over the home page's buttons, so the title and picture stay put.
@@ -55,16 +53,7 @@ export function menu(start: () => void, help: () => void) {
   })
   el('support-label').textContent = TEXT.setup.support
   el('movement-label').textContent = TEXT.setup.movement
-  el('abilities').replaceChildren(
-    ...FIEND_ABILITIES.map((key) => {
-      const option = spellOption(key)
-      const b = document.createElement('button')
-      b.className = 'ability'
-      b.setAttribute('aria-label', option.label)
-      b.innerHTML = option.html
-      return b
-    }),
-  )
+  el('abilities').replaceChildren(...fiendAbilities())
   const markSupport = pick('support', support.map(spellOption), (value) => {
     config.support = value as SpellKey
     config.hunt = false

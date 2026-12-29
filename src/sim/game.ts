@@ -29,11 +29,15 @@ import {
   type Snapshot,
   mid,
   overlaps,
+  pitSpawn,
+  atShop,
+  atWell,
   inside,
   legalGround,
   hunter,
   isRole,
   structure,
+  trainer,
 } from '../shared/model.ts'
 import type { Difficulty } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
@@ -50,7 +54,7 @@ import { Grid } from './map.ts'
 import { think } from './bots.ts'
 import { disembark, isCartOrder, cartOrder } from './transport.ts'
 import { roleOf, entity, type Patrol, Player } from './player.ts'
-import { followOrder, sendTo, sendToMine } from './movement.ts'
+import { followOrder, landing, sendTo, sendMole } from './movement.ts'
 import { startCast, finishCast } from './spells.ts'
 import { give, shop, build, manage, makeCart, pickUp } from './economy.ts'
 import { stepShots, heal, acquire } from './combat.ts'
@@ -109,7 +113,10 @@ export class Game {
         : ['Recall', 'Prowl', 'Silent Claws', 'Scan']
       this.players.push(new Player(u, i !== this.me, plots[Math.max(0, i - 1)], abilities))
       this.players[i].tactic = this.random()
-      if (i) this.units.push(u)
+      if (i) {
+        Object.assign(u, landing(this, u, u))
+        this.units.push(u)
+      }
     }
     for (let i = 0; i < drops.perGnome * c.gnomes; i++) {
       const x = Math.floor(this.random() * w.w),
@@ -152,7 +159,7 @@ export class Game {
     return this.players[0]
   }
   pit() {
-    return { x: this.w.pit.x + 5, y: this.w.pit.y + 5 }
+    return pitSpawn(this.w.pit)
   }
   atPit(p: Player) {
     return inside(mid(p.unit), this.w.pit)
@@ -169,9 +176,9 @@ export class Game {
   free(b: Box) {
     return legalGround(this.w, b) && ![...this.units, ...this.rubble].some((u) => overlaps(u, b))
   }
-  order(p: Player, goal: Box, action = 'Moving', target?: number, queue: Box[] = []) {
+  order(p: Player, goal: Box, action = 'Moving', target?: number, queue: Box[] = [], sweep?: Box) {
     p.unit.repairing = undefined
-    p.order = { goal, action, target, path: [], version: -1, queue }
+    p.order = { goal, action, target, path: [], version: -1, queue, sweep }
   }
   command(p: Player, c: Command) {
     // Read as raw: the network can send any field for any action, so each check below stays.
@@ -214,7 +221,8 @@ export class Game {
     if (action === 'move' && valid) {
       const goal = { ...pos, size: u.size }
       // Only a move has an end to queue behind: a repair goes on until another order.
-      if (raw.queue !== true || p.order?.action !== 'Moving') this.order(p, goal)
+      if (raw.queue !== true || !p.order || (p.order.action !== 'Moving' && !p.order.sweep))
+        this.order(p, goal, 'Moving', undefined, [], raw.attack === true && p.hunter ? goal : undefined)
       else if (p.order.queue.length < MAX_QUEUE) p.order.queue.push(goal)
       else fail(TEXT.game.routeFull)
       return
@@ -227,15 +235,22 @@ export class Game {
     if (action === 'spell' && isSpell(key) && p.spells.includes(key))
       return startCast(this, p, key, { obj, pos, valid })
     if (u.kind === 'Spirit') return
-    if (p.hunter) return this.atPit(p) ? shop(p, action, key, tier, t) : fail(TEXT.game.returnPit)
-    if (action === 'build' && valid && isBuilding(key)) return build(this, p, key, tier, pos)
+    if (p.hunter)
+      return atShop(this.w.pit, p.unit)
+        ? shop(p, action, key, tier, t, atWell(this.w.pit, u))
+        : fail(TEXT.game.returnPit)
+    if (action === 'build' && valid && isBuilding(key)) return build(this, p, key, tier, pos, raw.id)
     if (!obj || obj.owner !== p.id) return
-    if (action === 'mine' && obj.kind === 'Mole' && valid && '*$'.includes(this.w.rows[pos.y][pos.x])) {
-      sendToMine(this, obj, pos)
+    if (action === 'mine' && obj.kind === 'Mole' && valid) {
+      sendMole(this, obj, pos)
       return
     }
-    if (action === 'send' && obj.kind === 'Sellsword' && valid) {
+    if (action === 'send' && (obj.kind === 'Sellsword' || obj.kind === 'Builder') && valid) {
       sendTo(this, obj, pos)
+      return
+    }
+    if (action === 'waypoint' && trainer(obj) && valid) {
+      obj.waypoint = inside(pos, obj) ? undefined : pos
       return
     }
     manage(this, p, obj, action, key, tier)
@@ -254,7 +269,10 @@ export class Game {
     this.tick++
     const t = this.t,
       r = this.fiend
-    if (this.tick === start * hz) this.units.push(r.unit)
+    if (this.tick === start * hz) {
+      Object.assign(r.unit, landing(this, r.unit, r.unit))
+      this.units.push(r.unit)
+    }
     this.rubble = this.rubble.filter((spot) => spot.until > t)
     if (this.hits.length) this.hits = this.hits.filter((hit) => t - hit.t < HIT_SECONDS)
     if (this.events.length) this.events = this.events.filter((event) => t - event.t < EVENT_SECONDS)
@@ -289,7 +307,10 @@ export class Game {
         think(this, p)
         p.nextThink = t + THINK_SECONDS
       }
-      if (u.kind === 'Fiend' && !p.order) acquire(this, p)
+      if (!p.order) {
+        if (u.kind === 'Fiend') acquire(this, p)
+      } else if (p.order.sweep && this.byId(p.order.target)?.kind !== 'Gnome')
+        acquire(this, p, p.order.target === undefined)
       followOrder(this, p, repairs)
       pickUp(this, p)
     }

@@ -254,6 +254,45 @@ test('Top bar stats mark only the Gnome who left, and filled seats are never lef
   assert.equal(b.state.stats[a.state.me].left, true)
   assert.equal(b.state.stats.filter((s) => s.left).length, 1)
 })
+test('Gnomes win when the Fiend leaves, or stays offline for 60 seconds', () => {
+  for (const leaves of [true, false]) {
+    const { server, a, b, c, join, ready, launch, resume } = setup()
+    join(b, 'B', 'Fiend')
+    ready(b)
+    launch()
+    if (leaves) server.receive(b, { action: 'leave' })
+    else {
+      server.disconnect(b, 1000)
+      server.tick(60999)
+      assert.equal(a.state.winner, '')
+      // Back in time: the match goes on, and a new drop gets the full wait again.
+      resume(c, b)
+      server.tick(61000)
+      assert.equal(a.state.winner, '')
+      server.disconnect(c, 62000)
+      server.tick(121999)
+      assert.equal(a.state.winner, '')
+    }
+    server.tick(122000)
+    assert.equal(a.state.winner, 'Gnomes')
+    assert.equal(a.info.phase, 'finished')
+    assert.equal(a.state.stats[0].left, true)
+  }
+})
+test('A Fiend who leaves after winning does not change the result', () => {
+  const { server, a, b, room, join, ready, launch } = setup()
+  join(b, 'B', 'Fiend')
+  ready(b)
+  launch()
+  const g = room.game!
+  for (const p of g.players.slice(1)) defeat(g, p)
+  server.tick()
+  assert.equal(a.state.winner, 'Fiend')
+  server.receive(b, { action: 'leave' })
+  server.tick()
+  assert.equal(g.winner, 'Fiend')
+  assert.equal(g.fiend.death, 0)
+})
 test('A disconnected lobby host gets 60 seconds and inactive rooms expire', () => {
   const { server, a, b, c, room, join, resume } = setup()
   join(b, 'B', 'Fiend')

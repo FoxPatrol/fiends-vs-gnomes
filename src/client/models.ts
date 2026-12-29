@@ -5,6 +5,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { carts, isBuilding, swords, tiersOf } from '../shared/balance.ts'
 import { mid, distance, type Entity, type Point, type Snapshot, type World } from '../shared/model.ts'
 import {
+  APPRENTICE_SCALE,
   GNOME_COLORS,
   HOUND_MODELS,
   LEVELS_PER_FORM,
@@ -12,12 +13,13 @@ import {
   MODEL_FILES,
   RECOIL_LIFTS,
   RECOIL_TIMES,
+  SCENERY_ORDER,
   SHAFT_LIFT,
 } from './consts.ts'
 import { equip, wear } from './gear.ts'
 import { turn, turnEase } from './turn.ts'
 
-export type Place = { x: number; y: number; z: number; turn: number }
+export type Place = { x: number; y: number; z: number; turn: number; scaleY?: number }
 type Actor = {
   name: string
   root: T.Object3D
@@ -41,6 +43,8 @@ const RECOIL = new T.LinearInterpolant(new Float64Array(RECOIL_TIMES), new Float
 // The model file for a unit. A form is a run of levels that share one file.
 export function modelName(a: Pick<Entity, 'kind' | 'level' | 'look'>) {
   if (a.kind === 'Hound') return HOUND_MODELS[a.look ?? 0]
+  // Stand-in until the Builder has its own model.
+  if (a.kind === 'Builder') return 'gnome'
   const per = LEVELS_PER_MODEL[a.kind]
   return per ? a.kind.toLowerCase() + '-' + Math.ceil(a.level / per) : a.kind.toLowerCase()
 }
@@ -67,6 +71,7 @@ export class Models {
   private actors = new Map<number, Actor>()
   private tints = new Map<string, T.Material>()
   private fades = new Map<string, T.Material>()
+  private idles: T.AnimationMixer[] = []
   private scenery: T.InstancedMesh[] = []
   private drops: T.Object3D[] = []
   private lastTime = -1
@@ -91,9 +96,30 @@ export class Models {
       .catch((error) => console.warn('Using fallback ' + name, error))
   }
 
-  // Static map pieces: one instanced draw per mesh, however many cells use it.
-  place(name: string, places: Place[]) {
-    const source = this.assets.get(name)!.scene
+  // Sample the game clock so a late load, pause or rematch keeps the same pose.
+  animateScenery(time: number) {
+    for (const mixer of this.idles) mixer.setTime(time)
+  }
+
+  // Static map pieces share instances. Keep the node hierarchy for animated props.
+  place(land: T.Scene, name: string, places: Place[]) {
+    const { scene: source, animations } = this.assets.get(name)!
+    const idle = animations.find((clip) => clip.name === 'Idle')
+    if (idle) {
+      for (const p of places) {
+        const root = source.clone()
+        root.position.set(p.x, p.z, p.y)
+        root.rotation.y = p.turn
+        root.traverse((node) => {
+          if (node instanceof T.Mesh) sceneryMaterial(node)
+        })
+        land.add(root)
+        const mixer = new T.AnimationMixer(root)
+        mixer.clipAction(idle).play()
+        this.idles.push(mixer)
+      }
+      return
+    }
     source.updateMatrixWorld(true)
     const at = new T.Object3D(),
       matrix = new T.Matrix4()
@@ -103,12 +129,14 @@ export class Models {
       places.forEach((p, i) => {
         at.position.set(p.x, p.z, p.y)
         at.rotation.y = p.turn
+        at.scale.y = p.scaleY ?? 1
         at.updateMatrix()
         mesh.setMatrixAt(i, matrix.multiplyMatrices(at.matrix, node.matrixWorld))
       })
       mesh.frustumCulled = false
+      sceneryMaterial(mesh)
       this.scenery.push(mesh)
-      this.scene.add(mesh)
+      land.add(mesh)
     })
   }
 
@@ -134,8 +162,9 @@ export class Models {
     const walking = s.t < actor.movingUntil
     root.position.set(pos.x, height, pos.y)
     root.visible = true
-    const [wide, tall] = a.kind === 'Shaft' ? shaftSize[a.size] : [1, 1]
-    root.scale.set(wide, tall, wide)
+    const [wide, tall] = a.kind === 'Shaft' ? shaftSize[a.size] : [1, 1],
+      small = a.kind === 'Builder' ? APPRENTICE_SCALE : 1
+    root.scale.set(wide * small, tall * small, wide * small)
     if (a.finish > s.t) root.scale.y *= 1 + Math.sin(s.t * 19) * 0.025
     this.paint(actor, a, s)
     if (a.kind === 'Hound') equip(root, a.items ?? [])
@@ -283,6 +312,13 @@ export class Models {
     this.disposed = true
     for (const id of this.actors.keys()) this.remove(id)
     for (const drop of this.drops) drop.removeFromParent()
+    for (const mixer of this.idles) {
+      mixer.stopAllAction()
+      const root = mixer.getRoot() as T.Object3D
+      root.removeFromParent()
+      mixer.uncacheRoot(root)
+    }
+    this.idles = []
     for (const mesh of this.scenery) mesh.removeFromParent().dispose()
     for (const asset of this.assets.values()) release(asset.scene)
     for (const material of this.tints.values()) material.dispose()
@@ -315,8 +351,8 @@ export class Models {
 
   private paint(actor: Actor, a: Entity, s: Snapshot) {
     const mine = a.owner === s.me
-    const unit = a.kind === 'Gnome' || a.kind === 'Spirit'
-    const team = a.ghost ? '#899399' : unit ? GNOME_COLORS[a.owner - 1] : mine ? '#116c67' : '#4657a3'
+    const unit = a.kind === 'Gnome' || a.kind === 'Spirit' || a.kind === 'Builder'
+    const team = unit ? GNOME_COLORS[a.owner - 1] : mine ? '#116c67' : '#4657a3'
     const levels = tiersOf(a.kind)?.length ?? 3
     const rank = Math.min(2, Math.floor(((a.level - 1) * 3) / levels))
     const slots: Record<string, string> = {
@@ -347,7 +383,7 @@ export class Models {
     actor.root.traverse((node) => {
       if (!(node instanceof T.Mesh)) return
       const base = node.userData.base as T.MeshStandardMaterial
-      const color = slots[base.name] ?? (a.ghost ? '#abb9bd' : '')
+      const color = a.ghost ? (base.name === 'Team' ? '#354050' : '#556070') : (slots[base.name] ?? '')
       if (!color) return void (node.material = base)
       const key = base.uuid + color
       let tint = this.tints.get(key)
@@ -418,4 +454,17 @@ function release(root: T.Object3D) {
     node.geometry.dispose()
     for (const material of [node.material].flat()) material.dispose()
   })
+}
+
+function sceneryMaterial(mesh: T.Mesh) {
+  mesh.renderOrder = SCENERY_ORDER
+  for (const material of [mesh.material].flat()) {
+    if (material.transparent) {
+      material.depthWrite = false
+      continue
+    }
+    material.stencilWrite = true
+    material.stencilRef = 1
+    material.stencilZPass = T.ReplaceStencilOp
+  }
 }

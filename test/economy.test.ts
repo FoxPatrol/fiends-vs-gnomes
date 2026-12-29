@@ -1,10 +1,37 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bulk, limits, market, moleCap, buildings, carts, crystalPrice, gifts, start } from '../src/shared/balance.ts'
-import type { Command, Fields } from '../src/shared/model.ts'
+import {
+  builder,
+  bulk,
+  limits,
+  market,
+  moleCap,
+  buildings,
+  carts,
+  crystalPrice,
+  gifts,
+  start,
+} from '../src/shared/balance.ts'
+import { distance, type Command, type Fields } from '../src/shared/model.ts'
 import { nameOf, TEXT } from '../src/shared/text.ts'
 import { arena, match } from './setup.ts'
 import { hurt } from '../src/sim/combat.ts'
+
+const FUNDS = 1e9
+const HOME = { x: 22, y: 20 }
+const RIVAL_HOME = { x: 12, y: 22 }
+const RIVAL_UNIT = { x: 12, y: 18 }
+const SITE = { x: 16, y: 22 }
+const FAR_SITE = { x: 4, y: 36 }
+const BESIDE_FAR_SITE = { x: 6, y: 36 }
+const FAR_GNOME = { x: 36, y: 4 }
+const MINE = { x: 30, y: 22 }
+const SHAFT_TIER = 2
+const LOW_TIER = 0
+const HIGH_TIER = 99
+const SEND_TO = { x: 30, y: 30 }
+const SEND_SECONDS = 8
+const ARRIVED = 1.5
 
 test('A group upgrade starts only the own Walls, each once, and charges each once', () => {
   const { g, p, site, build, run } = match(2)
@@ -95,9 +122,88 @@ test('Market, crystal mining, training and shaft income', () => {
   p.crystal = 33
   g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
   run(5)
-  assert.ok(build('Shaft', site.towers[0]))
+  const apprentice = g.own(p, 'Builder').at(-1)!
+  g.command(p, { action: 'build', key: 'Shaft', tier: 1, id: apprentice.id, ...site.towers[0] })
+  assert.ok(g.own(p, 'Shaft').at(-1))
   run(5)
   assert.equal(p.income, 1)
+})
+
+// A Burrow with a ready Apprentice and a Mole, one still training, and a rival Burrow with a ready Apprentice.
+function shaftScene() {
+  const all = arena(2)
+  const { g, p, q, run, build } = all
+  p.gold = p.crystal = q.gold = q.crystal = FUNDS
+  Object.assign(q.unit, RIVAL_UNIT)
+  const rival = build('Burrow', RIVAL_HOME, q)
+  const burrow = build('Burrow', HOME)
+  run(buildings.Burrow[0].seconds)
+  g.command(q, { action: 'train', key: 'Builder', id: rival.id })
+  g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
+  const apprentice = g.own(p, 'Builder').at(-1)!
+  const rivalApprentice = g.own(q, 'Builder').at(-1)!
+  run(builder.seconds)
+  g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
+  const training = g.own(p, 'Builder').at(-1)!
+  g.w.mines.push(MINE)
+  g.command(p, { action: 'train', key: 'Mole', tier: 1, id: burrow.id })
+  const mole = g.own(p, 'Mole').at(-1)!
+  return { ...all, burrow, apprentice, training, mole, rivalApprentice }
+}
+type Scene = ReturnType<typeof shaftScene>
+type Attempt = { id?: number; tier: number; site: { x: number; y: number }; gnome?: { x: number; y: number } }
+const REFUSALS: [string, (s: Scene) => Partial<Attempt>][] = [
+  ['no id', () => ({ id: undefined })],
+  ["another player's Apprentice", (s) => ({ id: s.rivalApprentice.id })],
+  ['own Mole', (s) => ({ id: s.mole.id })],
+  ['own Burrow', (s) => ({ id: s.burrow.id })],
+  ['an Apprentice still training', (s) => ({ id: s.training.id })],
+  ['a site out of reach of the Apprentice', () => ({ site: FAR_SITE, gnome: BESIDE_FAR_SITE })],
+  [`tier ${LOW_TIER}`, () => ({ tier: LOW_TIER })],
+  [`tier ${HIGH_TIER}`, () => ({ tier: HIGH_TIER })],
+]
+for (const [name, pick] of REFUSALS) {
+  test(`A Shaft is refused with ${name}: no charge, no Shaft, no Apprentice lost`, () => {
+    const s = shaftScene()
+    const { g, p, apprentice } = s
+    const { id, tier, site, gnome } = { id: apprentice.id, tier: SHAFT_TIER, site: SITE, ...pick(s) }
+    if (gnome) Object.assign(p.unit, gnome)
+    const before = { gold: p.gold, crystal: p.crystal }
+    g.command(p, { action: 'build', key: 'Shaft', tier, id, ...site })
+    assert.equal(p.gold, before.gold)
+    assert.equal(p.crystal, before.crystal)
+    assert.deepEqual(g.own(p, 'Shaft'), [])
+    assert.ok(g.own(p, 'Builder').includes(apprentice))
+  })
+}
+
+test('A Shaft far from the Gnome but in reach of the Apprentice is built at its tier and uses the Apprentice up', () => {
+  const { g, p, apprentice } = shaftScene()
+  Object.assign(p.unit, FAR_GNOME)
+  const before = p.crystal
+  g.command(p, { action: 'build', key: 'Shaft', tier: SHAFT_TIER, id: apprentice.id, ...SITE })
+  const shaft = g.own(p, 'Shaft').at(-1)!
+  assert.equal(shaft.level, SHAFT_TIER)
+  assert.equal(p.crystal, before - buildings.Shaft[SHAFT_TIER - 1].c)
+  assert.ok(!g.own(p, 'Builder').includes(apprentice))
+})
+
+test('Training stops at limits.Builder, with no charge', () => {
+  const { g, p, burrow } = shaftScene()
+  for (let n = g.own(p, 'Builder').length; n < limits.Builder; n++)
+    g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
+  const crystal = p.crystal
+  g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
+  assert.equal(g.own(p, 'Builder').length, limits.Builder)
+  assert.equal(p.crystal, crystal)
+  assert.equal(p.notice, TEXT.game.limitReached('Builder'))
+})
+
+test('send moves a trained Apprentice to the tile', () => {
+  const { g, p, run, apprentice } = shaftScene()
+  g.command(p, { action: 'send', id: apprentice.id, ...SEND_TO })
+  run(SEND_SECONDS)
+  assert.ok(distance(apprentice, SEND_TO) < ARRIVED)
 })
 
 test('Bulk trades charge the sum of ten sequential lot prices', () => {
@@ -255,6 +361,54 @@ test('Sellswords come from a Hall and Moles from a Burrow, up to their limits', 
   assert.equal(g.own(p, 'Mole').length, moleCap(1))
 })
 
+test('New Moles, Sellswords and Carts walk to the waypoint of their building, which only its owner sets and sees', () => {
+  const { g, p, q, r, build, run } = arena(2)
+  g.w.rows[22] = '.'.repeat(31) + '*' + '.'.repeat(8)
+  g.w.mines.push({ x: 31, y: 22 })
+  p.gold = p.crystal = 1e9
+  const hall = build('Hall', { x: 22, y: 17 }),
+    burrow = build('Burrow', { x: 22, y: 22 }),
+    wall = build('Wall', { x: 17, y: 23 })
+  run(20)
+  const point = (a: { id: number }, x: number, y: number, by = p) =>
+    g.command(by, { action: 'waypoint', id: a.id, x, y })
+  const train = (key: Fields['train']['key'], id: number) => {
+    g.command(p, { action: 'train', key, id, tier: 1 })
+    return g.units.at(-1)!
+  }
+  point(hall, 30, 30, q)
+  point(hall, 40, 30)
+  point(wall, 30, 30)
+  assert.equal(hall.waypoint, undefined, 'not by another player, nor off the map')
+  assert.equal(wall.waypoint, undefined, 'a Wall makes no units')
+
+  g.command(p, { action: 'waypoint', ids: [hall.id, burrow.id], x: 28, y: 30 })
+  const units = [train('Sellsword', hall.id), train('Mole', burrow.id), train('Cart', burrow.id)]
+  assert.deepEqual(
+    units.map((a) => a.kind),
+    ['Sellsword', 'Mole', 'Cart'],
+  )
+  run(8)
+  for (const a of units) assert.ok(distance(a, { x: 28, y: 30 }) < 1.5, a.kind)
+  assert.equal(p.mining, 0)
+
+  // Beside the Hall, so the Fiend sees it.
+  Object.assign(r.unit, { x: 24, y: 15 })
+  const seenBy = (seat: number) => g.view(seat).units.find((a) => a.id === hall.id)!
+  assert.deepEqual(seenBy(p.id).waypoint, { x: 28, y: 30 })
+  assert.equal(seenBy(q.id).waypoint, undefined)
+  assert.equal(seenBy(r.id).waypoint, undefined)
+  Object.assign(r.unit, { x: 3, y: 36 })
+
+  point(burrow, 31, 22)
+  train('Mole', burrow.id)
+  run(5)
+  assert.ok(p.mining > 0, 'a waypoint on a crystal makes a new Mole mine it')
+
+  point(burrow, burrow.x + 1, burrow.y + 1)
+  assert.equal(burrow.waypoint, undefined, 'a point inside the building removes it')
+})
+
 const GIFTS = [
   { key: 'gold', stock: 'gold', amount: gifts.gold },
   { key: 'resource', stock: 'crystal', amount: gifts.crystal },
@@ -324,4 +478,75 @@ test('Building names are distinct, Mint reads Foundry and Wall keeps its name', 
   assert.equal(new Set(names).size, names.length)
   assert.equal(nameOf('Mint'), 'Foundry')
   assert.equal(nameOf('Wall'), 'Wall')
+})
+
+test('Spawn and Recall reach both services, while the well and counter have independent ranges', () => {
+  const { g, r, run } = arena()
+  const u = r.unit
+  r.gold = 1e6
+  const buy = () => g.command(r, { action: 'buy', key: 'Claw' })
+  u.hp = 100
+  buy()
+  run(1)
+  assert.equal(u.hp, 150)
+  assert.equal(r.items.length, 1)
+  // Three tiles east of the well, still inside the Pit.
+  Object.assign(u, { x: 10, y: 7 })
+  buy()
+  g.command(r, { action: 'sellItem', tier: 1 })
+  g.command(r, { action: 'crystal' })
+  run(1)
+  assert.equal(u.hp, 200)
+  assert.equal(r.items.length, 1)
+  assert.equal(r.crystal, 0)
+  // At the west end of the counter, outside healing range.
+  Object.assign(u, { x: 3, y: 5 })
+  buy()
+  run(1)
+  assert.equal(r.items.length, 2)
+  assert.equal(u.hp, 200)
+  Object.assign(u, { x: 12, y: 12 })
+  buy()
+  run(1)
+  assert.equal(r.items.length, 2)
+  assert.equal(u.hp, 200)
+  g.command(r, { action: 'spell', key: 'Recall' })
+  run(2)
+  buy()
+  assert.equal(r.items.length, 3)
+  assert.ok(u.hp > 200)
+})
+
+test('Trade and well range use the moving center, including the boundary', () => {
+  const { g, r } = arena()
+  const u = r.unit
+  r.gold = 1000
+  const buy = () => g.command(r, { action: 'buy', key: 'Claw' })
+  const rate = () => g.view(r.id).units.find((a) => a.id === u.id)?.regenRate
+  // The rounded tile stays fixed as the hunter crosses each limit.
+  Object.assign(u, { x: 10, y: 7, motion: { x: 10.5, y: 7.75 } })
+  buy()
+  assert.equal(r.items.length, 1)
+  u.motion = { x: 10.51, y: 7.75 }
+  buy()
+  assert.equal(r.items.length, 1)
+  Object.assign(u, { x: 11, y: 7, motion: { x: 12, y: 8 } })
+  assert.equal(rate(), 50)
+  u.motion = { x: 12.01, y: 8 }
+  assert.equal(rate(), 0)
+})
+
+test('A Hound can buy while healing and cannot refill at the counter alone', () => {
+  const { g, p, enter, run } = match(2)
+  enter('Hound')
+  p.gold = 1000
+  p.unit.hp = 100
+  g.command(p, { action: 'buy', key: 'Claw' })
+  run(1)
+  assert.equal(p.items.length, 1)
+  assert.equal(p.unit.hp, 135)
+  Object.assign(p.unit, { x: g.w.pit.x + 1, y: g.w.pit.y + 2 })
+  g.command(p, { action: 'buy', key: 'Pauldron' })
+  assert.equal(p.items.length, 2)
+  assert.equal(p.unit.hp, 135)
 })

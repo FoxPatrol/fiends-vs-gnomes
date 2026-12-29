@@ -4,6 +4,7 @@ import { TEXT } from '../shared/text.ts'
 import { immuneUntil } from './rules.ts'
 import { roleOf, entity, type Player } from './player.ts'
 import { sightOf, visible } from './view.ts'
+import { landing } from './movement.ts'
 import type { Game } from './game.ts'
 
 // What an order points at: the unit it names, and the tile, when that tile is on the map.
@@ -79,13 +80,13 @@ export function finishCast(g: Game, p: Player, cast: NonNullable<Entity['cast']>
   let { cooldown } = spells[cast.key],
     done = true
   if (cast.key === 'Recall') {
-    Object.assign(u, g.pit())
+    Object.assign(u, landing(g, u, g.pit()))
     u.motion = undefined
     p.order = undefined
   } else if (cast.key === 'Blink' || cast.key === 'Long Blink') {
     const point = { x: cast.x ?? u.x, y: cast.y ?? u.y }
     if (g.grid.fits(point.x, point.y, u.size)) {
-      Object.assign(u, point)
+      Object.assign(u, landing(g, u, point))
       u.motion = undefined
       p.order = undefined
     } else done = false
@@ -111,8 +112,7 @@ export function finishCast(g: Game, p: Player, cast: NonNullable<Entity['cast']>
   } else if (cast.key === 'Rally') {
     const friend = g.byId(cast.target)
     if (friend) {
-      u.x = friend.x
-      u.y = friend.y
+      Object.assign(u, landing(g, u, friend))
       u.motion = undefined
       p.order = undefined
     } else done = false

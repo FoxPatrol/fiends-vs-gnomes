@@ -15,6 +15,7 @@ export function objective() {
   if (s.t < start && !s.me)
     return TEXT.hud.gnomesBuilding + Math.ceil(start - s.t) + 's. ' + (multi.playing ? '' : btn('skip', 'Start hunt'))
   if (board.skill === 'Jump') return 'Left-click open ground within ' + jump.range + ' tiles · Right-click to cancel'
+  if (board.skill === 'Attack') return TEXT.hud.attackMoveHint
   if (board.skill === 'Snare') return TEXT.hud.snareHint
   if (board.skill === 'Hex') return TEXT.hud.hexHint
   if (board.build || board.skill === 'Barrier')

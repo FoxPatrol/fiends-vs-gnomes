@@ -9,7 +9,9 @@ export const ui = {
   s: undefined as unknown as Snapshot,
   panel: '',
   // The page each panel shows. Remembered during a match.
-  levels: { shop: 1, Shaft: 1, Burrow: 1, Hall: 1 },
+  levels: { shop: 1, Hall: 1 },
+  // The unit whose tiers the Digsite shows, or '' for its own buttons.
+  grid: '' as '' | 'Mole' | 'Cart',
   selling: false,
   confirmSell: false,
   shift: false,

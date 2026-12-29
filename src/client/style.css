@@ -5,6 +5,8 @@
   --line: #556269;
   --ink: #09151c;
   --panel: #0b1821f5;
+  /* The Gnome's picture next to the Fiend's, as big as in a match: their models' sizes, with FIEND_SCALE. */
+  --gnome-size: 0.28;
   color: #ebeee9;
   background: var(--ink);
   font:
@@ -158,8 +160,8 @@ label {
 }
 /* A side card: a figure button, and the spells below it. A card that is not chosen is dimmed. */
 .side {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: subgrid;
   min-width: 0;
   min-height: 0;
   padding: clamp(12px, 2vh, 20px);
@@ -184,7 +186,7 @@ label {
   z-index: 2;
 }
 .role {
-  flex: 1;
+  container-type: size;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -211,6 +213,12 @@ label {
 .figure {
   display: block;
   object-fit: contain;
+  object-position: bottom;
+}
+/* Only drawn smaller, so both cards keep the same layout. The lift puts his feet level with the Fiend's. */
+#gnome-side .figure {
+  transform: translateY(-10cqmin) scale(var(--gnome-size));
+  transform-origin: bottom;
 }
 /* The moving character takes the place of its still picture (idle.ts). */
 img:has(+ canvas.idle) {
@@ -232,13 +240,15 @@ img:has(+ canvas.idle) {
   text-transform: none;
 }
 #support.frame button,
-#mobility.frame button {
+#mobility.frame button,
+#abilities .ability {
   flex: 0 0 calc((100% - 16px) / 5);
 }
 #abilities {
   flex-direction: row;
+  align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 4px;
 }
 
 /* A row of buttons, one chosen. The marker slides to it. */
@@ -417,8 +427,6 @@ img:has(+ canvas.idle) {
 }
 .ability {
   position: static;
-  flex: none;
-  width: clamp(46px, 5.2vw, 66px);
   padding: 0;
   background: none;
   border: 0;
@@ -443,7 +451,12 @@ img:has(+ canvas.idle) {
   min-height: 560px;
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(400px, 1.4fr) minmax(220px, 1fr);
-  gap: clamp(14px, 2vw, 32px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0 clamp(14px, 2vw, 32px);
+}
+/* Both cards share the two rows, so their figures and spells line up. */
+#solo > * {
+  grid-row: span 2;
 }
 #middle {
   display: flex;
@@ -591,9 +604,9 @@ img:has(+ canvas.idle) {
   width: calc(47.5 * var(--u));
 }
 #home-art .home-gnome {
-  right: calc(30.6 * var(--u));
-  bottom: calc(3.1 * var(--u));
-  width: calc(26.25 * var(--u));
+  right: calc(34 * var(--u));
+  bottom: calc(8 * var(--u));
+  width: calc(47.5 * var(--u) * var(--gnome-size));
 }
 #ways,
 #friends {
@@ -937,6 +950,7 @@ dialog > .gold {
   width: 100%;
 }
 dialog:has(.result) {
+  --picture: min(380px, calc(50vw - 320px));
   overflow: visible;
   width: 620px;
   max-width: 94vw;
@@ -957,11 +971,14 @@ dialog:has(.result) {
 .result > img {
   position: absolute;
   bottom: 0;
-  width: min(380px, calc(50vw - 320px));
+  width: var(--picture);
   pointer-events: none;
 }
 .result > .gnome {
-  right: 100%;
+  right: calc(100% + 20px);
+  /* His feet level with the Fiend's, whose picture has more room below. */
+  bottom: calc(var(--picture) * 0.12);
+  width: calc(var(--picture) * var(--gnome-size));
 }
 .result > .fiend {
   left: 100%;
@@ -1694,7 +1711,7 @@ em {
   gap: 3px;
   font-style: normal;
 }
-#deck .poor b {
+#deck .poor .lack {
   color: #ff9a86;
 }
 /* The keys */

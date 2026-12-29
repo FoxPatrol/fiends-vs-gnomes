@@ -13,7 +13,7 @@ import {
   hunter,
   structure,
 } from '../shared/model.ts'
-import { TEXT } from '../shared/text.ts'
+import { nameOf, TEXT } from '../shared/text.ts'
 import { stat, crowd, auraOf, attackDamage, attackDelay, moveSpeed, regenRate, seamRate } from './rules.ts'
 import { roleOf, type Player } from './player.ts'
 import type { Game } from './game.ts'
@@ -57,6 +57,11 @@ export function visible(g: Game, p: Player, u: Entity, areas = sightOf(g, p)) {
     return false
   return areas.some((a) => sees(g.w, a, u))
 }
+// Only the direction, because the full offset would give the spot away.
+function toward(a: Point, b: Point) {
+  const length = distance(a, b) || 1
+  return { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
+}
 // Everything one player receives. Filter each new field here by sight, elevation, stealth and side.
 export function snapshot(g: Game, seat: number): Snapshot {
   const p = g.players[seat],
@@ -76,15 +81,19 @@ export function snapshot(g: Game, seat: number): Snapshot {
     .filter((u) => visible(g, p, u, sight))
     .map((u) => {
       const { cast } = u
+      const spot = cast && seen({ x: cast.x ?? -1, y: cast.y ?? -1 }) ? { x: cast.x!, y: cast.y! } : undefined
       // An enemy's cast shows, but never whom it targets, nor a spot out of sight.
+      // Nor the area of a spell, only the way the caster faces.
       const a =
         !cast || hunter(u) === p.hunter
           ? u
           : {
               ...u,
-              cast: seen({ x: cast.x ?? -1, y: cast.y ?? -1 })
-                ? { ...cast, target: undefined }
-                : { key: cast.key, start: cast.start, end: cast.end },
+              facing: cast.radius && spot ? toward(mid(u), spot) : u.facing,
+              cast:
+                spot && !cast.radius
+                  ? { ...cast, target: undefined }
+                  : { key: cast.key, start: cast.start, end: cast.end },
             }
       const owner = g.players[a.owner]
       if (hunter(a)) {
@@ -108,6 +117,7 @@ export function snapshot(g: Game, seat: number): Snapshot {
           regenRate: g.t - a.hit > regen.delay ? regen.gnome : 0,
         }
       if (a.kind === 'Cart') return { ...a, armor: 0, moveSpeed: ownedSpeed.Cart }
+      if (a.kind === 'Builder') return { ...a, armor: 0, moveSpeed: ownedSpeed.Builder }
       if (a.kind === 'Barrier') return { ...a, armor: 0 }
       const tier = stat(a)
       const boost = a.surge > g.t ? surgeBoost : 1
@@ -136,6 +146,7 @@ export function snapshot(g: Game, seat: number): Snapshot {
         const towerCrowd = a.kind === 'Tower' ? crowd(g, a) : 0
         return {
           ...a,
+          waypoint: a.owner === p.id ? a.waypoint : undefined,
           armor: tier.armor,
           attackDamage: tier.dmg ? tier.dmg * (1 - crowding.loss * towerCrowd) * aura : undefined,
           attackRate: tier.dmg ? boost / fireDelay(a.kind, a.level) : undefined,
@@ -169,6 +180,19 @@ export function snapshot(g: Game, seat: number): Snapshot {
     winner: g.winner,
     remaining: g.players.slice(1).filter((q) => !q.death).length,
     units,
+    // Render only. Keep these out of units, combat events, targeting and item disclosure.
+    silhouettes: g.units.flatMap((u) => {
+      if (
+        u.hidden <= g.t ||
+        !u.stealthKind ||
+        u.stealthKind === 'Spawn' ||
+        visible(g, p, u, sight) ||
+        !sight.some((area) => sees(g.w, area, u))
+      )
+        return []
+      const { id, kind, x, y, size, stealthStart } = u
+      return [{ id, kind, x, y, size, stealthStart }]
+    }),
     sight,
     // Gnomes always see each other's buildings, so this tells them nothing new. Hunters never build.
     rubble: p.hunter ? [] : g.rubble,
@@ -196,7 +220,6 @@ export function snapshot(g: Game, seat: number): Snapshot {
     items: p.items,
     fiendItems: p.id && units.some((a) => a.id === 0 && !a.ghost) ? g.fiend.items : undefined,
     claws: p.claws,
-    builders: p.builders.filter((time) => time <= g.t).length,
     damage: p.damage,
     earned: p.earned,
     spells: p.spells,
@@ -212,7 +235,7 @@ export function snapshot(g: Game, seat: number): Snapshot {
     message: p.until > g.t ? p.notice : '',
     refused: p.refused,
     stats: g.players.map((q) => ({
-      name: q.id ? q.unit.kind + ' ' + q.id : TEXT.game.fiend,
+      name: q.id ? nameOf(q.unit.kind) + ' ' + q.id : TEXT.game.fiend,
       role: roleOf(q.unit),
       look: q.unit.look,
       waiting: q.waiting || !!q.respawn,

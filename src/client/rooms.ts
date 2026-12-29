@@ -3,7 +3,7 @@ import { activate } from './sound.ts'
 import { line } from './glyphs.ts'
 import { img, logo } from './icons.ts'
 import { idle } from './idle.ts'
-import { mapOptions, pick, skillIcon, spellOption } from './pick.ts'
+import { fiendAbilities, mapOptions, pick, skillIcon, spellOption } from './pick.ts'
 import { maps, support, mobility, type SpellKey } from '../shared/balance.ts'
 import { TEXT } from '../shared/text.ts'
 import { show, type Screen } from './setup.ts'
@@ -160,6 +160,7 @@ export class Multiplayer {
       ),
     }
     for (const b of el('skill').querySelectorAll('button')) b.title = b.ariaLabel!
+    el('fiend-spells').replaceChildren(...fiendAbilities())
     el('assist-label').textContent = TEXT.setup.support
     el('dash-label').textContent = TEXT.setup.movement
     el('capacity-icon').innerHTML = line('friends')
@@ -578,6 +579,9 @@ export class Multiplayer {
     this.marks.choices(this.me.role)
     this.marks.assist(this.me.support)
     this.marks.dash(this.me.mobility)
+    const fiend = this.me.role === 'Fiend'
+    el('gnome-spells').classList.toggle('off', fiend)
+    el('fiend-spells').classList.toggle('off', !fiend)
     for (const [i, picture] of [...el('table-map').children].entries()) (picture as HTMLElement).hidden = i !== opts.map
     el('table-name').textContent = maps[opts.map]
     // Hats in the order the server gives out Gnome seats.

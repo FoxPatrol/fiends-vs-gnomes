@@ -32,7 +32,7 @@ function receiveGame(msg: Snapshot | { world: World; seat?: number }) {
     ui.board.cam = mid(ui.board.w.pit)
     ui.board.zoom = Math.max(21, Math.min(34, innerWidth / 42))
     cancel(true)
-    ui.levels = { shop: 1, Shaft: 1, Burrow: 1, Hall: 1 }
+    ui.levels = { shop: 1, Hall: 1 }
     ui.inspectionOpen = false
     ui.inspectedTile = undefined
     return

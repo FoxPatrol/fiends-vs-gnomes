@@ -1,4 +1,4 @@
-import { distance, inside, mid, type Entity, type Point } from '../shared/model.ts'
+import { atWell, distance, inside, mid, type Entity, type Point } from '../shared/model.ts'
 import {
   attack,
   buildings,
@@ -66,9 +66,9 @@ export function moveSpeed(g: Game, p: Player) {
   return speed
 }
 
-// Hunter HP per second: Helmet, plus a share of max HP at the Pit. max is the unit's max HP.
+// Hunter HP per second: Helmet, plus a share of max HP near the Heartwell. max is the unit's max HP.
 export function regenRate(g: Game, p: Player, max: number) {
-  return p.bonus('Helmet') + (g.atPit(p) ? max * regen.pit : 0)
+  return p.bonus('Helmet') + (atWell(g.w.pit, p.unit) ? max * regen.pit : 0)
 }
 
 // Time a hunter is immune to a Snare or Hex until. Boots and Cloak add to it.

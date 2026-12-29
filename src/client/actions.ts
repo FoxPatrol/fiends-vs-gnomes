@@ -8,12 +8,12 @@ import { tray, dock } from './tray.ts'
 import { maxLevel, view } from './views.ts'
 import { BULK_TIER, SELECT_GAP } from './consts.ts'
 import { play } from './sound.ts'
-import { cartSelected, grouped, hero, nextLevel, ownBuildings, selected, ui, config } from './state.ts'
+import { cartSelected, dead, grouped, hero, nextLevel, ownBuildings, selected, ui, config } from './state.ts'
 import { gear, isBuilding, isSpell, scans, spells, type ItemName } from '../shared/balance.ts'
 import { mid, type Action, type CartOrder, type Entity, type Fields, type Point } from '../shared/model.ts'
 
 // One message for a whole group. Nothing goes for an empty list.
-export function sendGroup<A extends 'sell' | 'upgrade' | 'mine' | 'send' | 'cart'>(
+export function sendGroup<A extends 'sell' | 'upgrade' | 'mine' | 'waypoint' | 'send' | 'cart'>(
   action: A,
   units: Entity[],
   ...data: A extends 'sell' | 'upgrade' ? [] : [Omit<Fields[A], 'id' | 'ids'>]
@@ -31,6 +31,7 @@ export function cart(key: CartOrder, pos?: Point) {
 export function cancel(closeShop = false) {
   const { board } = ui
   if (closeShop || ui.panel !== 'shop') ui.panel = ''
+  if (closeShop) ui.grid = ''
   if (!ui.panel) ui.selling = false
   ui.confirmSell = false
   board.build = ''
@@ -39,10 +40,13 @@ export function cancel(closeShop = false) {
   board.tier = 1
   el('overlay').style.cursor = 'default'
 }
-export function move(pt: Point, queue = false) {
+export function move(pt: Point, queue = false, attack = false) {
   const { board } = ui
-  send('move', { x: Math.floor(pt.x), y: Math.floor(pt.y), queue })
-  board.click = { ...pt, time: performance.now() }
+  const x = Math.floor(pt.x),
+    y = Math.floor(pt.y)
+  send('move', { x, y, queue, attack })
+  // The unit's middle ends up here, as in the server's goal.
+  board.click = { ...mid({ x, y, size: ui.s.hunter ? 2 : 1 }), time: performance.now(), attack }
 }
 export function selectGroup(units: Entity[]) {
   const { board } = ui
@@ -53,6 +57,8 @@ export function selectGroup(units: Entity[]) {
 }
 export function hud() {
   const { s, board } = ui
+  // Only the selected Apprentice can dig, so losing him ends the placing.
+  if (board.build === 'Shaft' && selected()?.kind !== 'Builder') cancel()
   if (view()) {
     if (!ui.trayOpen) play('ui_open')
     ui.trayOpen = true
@@ -69,7 +75,7 @@ export function select(press?: () => void) {
   if (before || !ui.trayOpen) play('ui_select', SELECT_GAP)
 }
 export function act(id: string) {
-  const [action, key] = id.split(':')
+  const [action, key, tier] = id.split(':')
   const { s, board, multi } = ui
   // A pending sell is only confirmed by a second sell. Any other act just cancels it.
   if (ui.confirmSell && id !== 'sell') {
@@ -134,6 +140,11 @@ export function act(id: string) {
     board.skill = 'Jump'
     el('overlay').style.cursor = 'crosshair'
   }
+  if (action === 'attackMove' && s.hunter && !dead()) {
+    cancel()
+    board.skill = 'Attack'
+    el('overlay').style.cursor = 'crosshair'
+  }
   if (action === 'pause') {
     if (s.speed) ui.previousSpeed = s.speed
     send('speed', { value: s.speed ? 0 : ui.previousSpeed })
@@ -172,7 +183,7 @@ export function act(id: string) {
     else if (ui.panel) cancel(true)
     else {
       const open = view()
-      return act(open && !open.fixed ? 'cancel' : 'menu')
+      return act(open?.back ? 'grid:' : open && !open.fixed ? 'cancel' : 'menu')
     }
   }
   if (action === 'pick') board.selected = +key
@@ -183,23 +194,15 @@ export function act(id: string) {
     ui.panel = old === action ? '' : action
   }
   if (action === 'level') {
-    const line =
-      ui.panel === 'build'
-        ? 'Shaft'
-        : ui.panel === 'shop'
-          ? 'shop'
-          : a?.kind === 'Burrow'
-            ? 'Burrow'
-            : a?.kind === 'Hall'
-              ? 'Hall'
-              : undefined
+    const line = ui.panel === 'shop' ? 'shop' : a?.kind === 'Hall' ? 'Hall' : undefined
     if (line) ui.levels[line] = Math.max(1, Math.min(maxLevel(line), ui.levels[line] + Number(key)))
   }
+  if (action === 'grid') ui.grid = key as typeof ui.grid
   if (action === 'selling') ui.selling = !ui.selling
   if (action === 'place' && isBuilding(key)) {
     cancel()
     board.build = key
-    board.tier = key === 'Shaft' ? ui.levels.Shaft : 1
+    board.tier = +tier || 1
     el('overlay').style.cursor = 'crosshair'
   }
   if (action === 'spell' && isSpell(key) && s.spells.includes(key)) {
@@ -233,7 +236,7 @@ export function act(id: string) {
       send('train', {
         key: key as 'Mole' | 'Sellsword' | 'Cart' | 'Builder',
         id: a.id,
-        tier: key === 'Sellsword' ? ui.levels.Hall : ui.levels.Burrow,
+        tier: +tier,
       })
   }
   if (action === 'buy')

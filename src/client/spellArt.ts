@@ -62,23 +62,6 @@ export function burst(p: Point, r: number, color: string, f: number) {
   }
   ctx.restore()
 }
-export function portal(p: Point, r: number, color: string, phase: number, f: number) {
-  ctx.save()
-  ctx.translate(p.x, p.y)
-  ctx.scale(1, tilt)
-  ctx.rotate(phase)
-  ctx.strokeStyle = color
-  ctx.lineWidth = FX.line
-  ctx.beginPath()
-  ctx.arc(0, 0, r, 0, TAU)
-  ctx.stroke()
-  ctx.setLineDash([r * FX.dash, r * FX.gap])
-  ctx.lineWidth = FX.line * 2
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 1.14, 0, TAU * f)
-  ctx.stroke()
-  ctx.restore()
-}
 export function flag(p: Point, z: number) {
   line(p, { x: p.x, y: p.y - z }, BRASS)
   ctx.beginPath()
@@ -111,36 +94,4 @@ export function anchor(p: Point, r: number) {
   oval(top, r, BRASS, tilt)
   oval(top, r * 0.63, '#474251', tilt)
   oval(around(top, r * 0.28, -2), r * 0.23, LIGHT)
-}
-// A brief expanding lattice, followed by a quiet translucent shell.
-export function dome(p: Point, r: number, f: number, t: number) {
-  const c = colors.Ward
-  ctx.save()
-  ctx.beginPath()
-  ctx.arc(p.x, p.y, r, 0, TAU)
-  ctx.strokeStyle = c
-  ctx.lineWidth = FX.line
-  ctx.stroke()
-  ctx.clip()
-  const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r)
-  g.addColorStop(0, c + '04')
-  g.addColorStop(1, c + '48')
-  ctx.fillStyle = g
-  ctx.fill()
-  ctx.globalAlpha *= FX.shieldOpacity + FX.shieldPulse * Math.sin(t * FX.turn)
-  ctx.lineWidth = 1
-  const side = r / 3
-  for (let x = -2; x <= 2; x++)
-    for (let y = -2; y <= 2; y++) {
-      if (Math.hypot(x, y) > 1 + f * 3) continue
-      const center = { x: p.x + x * side * 1.5, y: p.y + (y + Math.abs(x % 2) / 2) * side * Math.sqrt(3) }
-      ctx.beginPath()
-      for (let i = 0; i < FX.hexSides; i++) {
-        const pt = around(center, side, (i * TAU) / FX.hexSides)
-        ctx.lineTo(pt.x, pt.y)
-      }
-      ctx.closePath()
-      ctx.stroke()
-    }
-  ctx.restore()
 }

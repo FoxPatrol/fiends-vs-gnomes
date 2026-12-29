@@ -42,11 +42,26 @@ type Order = {
   version: number
   lastX?: number
   lastY?: number
+  // The path breaks through walls.
+  breach?: boolean
+  // Earliest time to look again for a way around other units.
+  detourAt?: number
+  // When other units brought it to a halt.
+  blockedAt?: number
   // Where to walk once this move ends.
   queue: Box[]
+  // Where an attack-move leads. It stays while the hunter fights on the way.
+  sweep?: Box
 }
 // Where a Mole, Sellsword or Cart is sent. An adjacent goal is reached from any tile next to it.
-export type Patrol = { goal: Box; adjacent: boolean; path: Point[]; version: number }
+export type Patrol = {
+  goal: Box
+  adjacent: boolean
+  path: Point[]
+  version: number
+  detourAt?: number
+  blockedAt?: number
+}
 export class Player {
   unit: Entity
   bot: boolean
@@ -82,7 +97,6 @@ export class Player {
   mining = 0
   scan?: Omit<Sight, 'height'> & { end: number }
   memory = new Map<number, Entity>()
-  builders: number[] = []
   notice = ''
   refused = 0
   until = 0

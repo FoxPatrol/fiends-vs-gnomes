@@ -27,9 +27,15 @@ covers:
 
 Every 3D model comes from a script. A Blender builder, `tools/build_<name>.py`, writes a `.blend` source and a GLB, and the browser client loads the GLBs when a match is drawn. Change the builder, never the exported file. The Blender procedure itself is in [art/BLENDER.md](../art/BLENDER.md).
 
+### Pit props
+
+Run `tools/build_den.py` in Blender to rebuild the Imp Bazaar, Heartwell, Claw Rack and Fang Vault together. It writes each source under `art/<slug>/source.blend` and each vertex-painted model directly into `src/client/models/`. Each model holds separate moving parts and one looping `Idle` clip (the imp and his tongue, the well's heart, bubbles and steam, the hanging claws, the vault's lid and tongue). `Models.animateScenery` samples it at the game clock, so it stops on pause. Run `node tools/preview-den.mjs` to validate the exports and regenerate the [comparison sheet](../art/den.png) and the [idle reel](../art/den-idles.mp4). With `--stills` it skips the reel. The [client capture](../art/heartwell/ingame.png) shows the outer props at the edge of the Pit. The [gameplay clip](../art/heartwell/shop.mp4) shows a purchase during healing and a walk between the counter and the well. See [rendering](rendering.md) for placement and effects.
+
 ### Clockwork spells
 
 The spell buttons in `src/client/icons/spell-*.png` are individual tiles from the approved Clockwork sheets. Shared spells use the same picture for every caster. Use lowercase names and replace spaces with hyphens. The Pack Speed, Spell Immunity and Spirit aura pictures use the shorter names `pack`, `immunity` and `aura`.
+
+The stealth smoke builder exports a single vertex-painted mesh named `Billow` in `stealth-smoke.glb`. The client reuses it for each puff and adds small octahedral dust particles in `stealth.ts`.
 
 The temporary ram and barricade use Three.js geometry in `src/client/clockwork.ts`. Adjust the legs, key, wool and horns in `WindupRam` and the telescoping posts and steel plates in `barricade`. The match no longer loads the old Barrier GLB.
 
@@ -88,9 +94,15 @@ The `asset-maker` agent (`.claude/agents/asset-maker.md`) is a second, newer way
 5. `tools/shoot-asset.ts` draws the model under its draft in `art/<slug>/preview.png`, and two large views, front and back, in `close.png`. The agent checks both. With a clip name it draws four moments of that clip in `preview-<clip>.png`.
 6. `npm run assets` serves `art/world.html` on port 5390: every `art/*/model.glb` on a tile grid, with the game's lights, an orbit camera, the draft, the triangle count and a button for each clip.
 
+### Highland Road
+
+Run `tools/build_basalt.py` through the Blender bridge to rebuild the [basalt columns](../art/basalt/preview.png) around the raised plots. The column, split stones and grass share one static mesh. The foot extends 0.9 tiles below the origin to meet sloping ground. Run `node tools/preview-boulder.mjs --basalt` to check the inset, cap silhouette and diagonal placements. Without the flag it still renders the lowland boulder.
+
+Run `tools/build_ramp_beacon.py` through the Blender bridge to rebuild the four-sided stone lantern. Run `node tools/preview-ramp-beacon.mjs` to check the buried plinth against ramp corners on every map and render the [uphill and downhill views](../art/ramp-beacon/preview.png) with the client’s `paintRamp`. Keep the footprint samples in the preview in sync with the builder when changing the base.
+
 ### Client integration
 
-- `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. The name list in `board.ts` decides which GLBs are actually loaded. It holds the 19 unit, structure and pickup names. Terrain (`boulder`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `pit-pillar`) is placed by the `stand` helper in `scenery.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. Every one of the 26 GLBs is referenced somewhere in `src/client`.
+- `src/client/models.ts::Models.load` loads a GLB by name. Its `import.meta.glob('./models/*.glb')` bundles every file in the folder. The name list in `board.ts` decides which GLBs are actually loaded. It holds the 19 unit, structure and pickup names. Terrain (`boulder`, `basalt`, `pine`, `crystal-seam`, `gold-seam`, `ramp-beacon`, `pit-pillar`) is placed by the `stand` helper in `scenery.ts`. That helper collects the places into a scenery batch, which is loaded and placed with `Models.place`, and it keeps procedural fallback parts. The four Pit props use the same helper.
 - `tools/build_tower_spells.py` writes `art/tower-spells/source.blend` and `src/client/models/tower-spells.glb`. Each Gale, Fork and Ice row has Cast, Flight and Hit meshes with vertex colors. Each mesh has a one-second clip named after it with a Motion suffix. The client retimes these clips and aims local +X at the target. ForkFlight is one link along local +X, one tile long. Its clip narrows the core as the link ages. Run `node tools/preview-tower-spells.mjs` to render the still and video at normal and quarter speed.
 - The Fiend has its own path. `src/client/fiend.ts::loadFiend` loads `models/fiend.glb` and one `models/fiend-<part>.glb` for each entry in `consts.ts::FIEND_GEAR`, and `board.ts` calls it.
 - `models.ts::modelName` gives the file for a unit: the kind in lower case, plus a form number for kinds in `consts.ts::LEVELS_PER_MODEL` (`tower-2`), or `HOUND_MODELS[look]` for a Hound. A new level past the last form needs a new file. `consts.ts::MODEL_FILES` maps `pit-pillar` to `den-pillar.glb`, the only file with an old name. Hyphenated names such as `gold-pickup` and `hunter-cache` are used as they are.

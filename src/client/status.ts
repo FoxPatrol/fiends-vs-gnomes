@@ -1,7 +1,7 @@
-import { hunter, type Snapshot } from '../shared/model.ts'
-import { buildings, durations, isBuilding, spirits, tiersOf } from '../shared/balance.ts'
-import { BOLA, DIG, SPELL_COLOR, FIEND_BAR_LIFT, GNOME_COLORS } from './consts.ts'
-import { TEXT } from '../shared/text.ts'
+import { atWell, mid, hunter, type Snapshot } from '../shared/model.ts'
+import { builder, durations, isBuilding, tiersOf } from '../shared/balance.ts'
+import { DEN_ART, BOLA, SPELL_COLOR, FIEND_BAR_LIFT, FIEND_MODEL_BAR_LIFT, GNOME_COLORS } from './consts.ts'
+import { nameOf, TEXT } from '../shared/text.ts'
 import { clamp, blue, ctx, gold, green, red, type Paint } from './paint.ts'
 import type { Board } from './board.ts'
 
@@ -15,25 +15,34 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       p = board.screen(pos)
     if (p.x < -4 * z || p.y < -4 * z || p.x > w + 4 * z || p.y > h + 4 * z) continue
     const col = hunter(a) !== s.hunter ? red : a.owner === s.me ? green : blue
-    if (
-      board.group.includes(a.id) &&
-      a.cast?.key !== 'Recall' &&
-      a.cast?.key !== 'Snare' &&
-      !(a.arrival?.key === 'Recall' && s.t - a.arrival.t < DIG.close)
-    ) {
-      paint.ring(pos, a.size * 0.7, '#fff6b8')
-      if (board.group.length === 1 && a.kind === 'Spirit') paint.ring(pos, spirits.aura, '#adbeffcc')
-      if (board.group.length === 1 && a.kind === 'Tower')
-        paint.ring(pos, buildings.Tower[a.level - 1].range, '#ffdd9b99')
-    }
     if (a.ghost) continue
+    if (s.hunter && hunter(a) && a.hp < a.max && a.hp > 0 && atWell(board.w.pit, a)) {
+      const well = board.screen(mid(board.w.pit))
+      const fx = DEN_ART.cross
+      ctx.save()
+      ctx.shadowColor = '#36ffab'
+      ctx.shadowBlur = fx.blur
+      ctx.fillStyle = '#caffef'
+      for (let i = 0; i < fx.count; i++) {
+        const t = (s.t / fx.period + i / fx.count) % 1
+        ctx.globalAlpha = Math.sin(t * Math.PI)
+        const x = well.x + (p.x - well.x) * t
+        const y = well.y + (p.y - well.y) * t - z * fx.lift
+        const size = z * fx.size,
+          stroke = z * fx.stroke
+        ctx.fillRect(x - size / 2, y - stroke / 2, size, stroke)
+        ctx.fillRect(x - stroke / 2, y - size / 2, stroke, size)
+      }
+      ctx.restore()
+    }
+    const fiendLift = board.fiendModelVisible ? FIEND_MODEL_BAR_LIFT : FIEND_BAR_LIFT
     const yy =
         p.y -
         z *
           ((a.cast?.key === 'Snare' && board.renderer ? BOLA.barLift : 0) +
             0.57 * (board.jumps.get(a.id)?.height ?? 0) +
             Math.max(
-              a.size * 0.43 + (a.kind === 'Tower' ? 1.72 : a.kind === 'Fiend' ? FIEND_BAR_LIFT : 1.04),
+              a.size * 0.43 + (a.kind === 'Tower' ? 1.72 : a.kind === 'Fiend' ? fiendLift : 1.04),
               0.57 * board.models.top(a.id) + a.size * 0.2,
             )),
       len = clamp(z * a.size, 32, 90)
@@ -55,8 +64,8 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
                 ? 'Lv ' + a.level
                 : ''
     if (a.id === a.owner && a.id !== s.me && board.names[a.id]) label = board.names[a.id]
-    if (a.kind === 'Cart') label = 'Cart · ' + (a.passengers?.length ?? 0)
-    if (a.kind === 'Spirit' || a.kind === 'Hound') label = (a.id === s.me ? 'YOU · ' : '') + a.kind
+    if (a.kind === 'Cart') label = nameOf(a.kind) + ' · ' + (a.passengers?.length ?? 0)
+    if (a.kind === 'Spirit' || a.kind === 'Hound') label = (a.id === s.me ? 'YOU · ' : '') + nameOf(a.kind)
     if ((a.hex ?? 0) > s.t) label = 'Hexed'
     if ((a.haste ?? 0) > s.t) label = 'Haste'
     if (a.stun > s.t) label = 'Stunned'
@@ -83,7 +92,12 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
     if (a.cast && a.cast.end > s.t) bars.push(['cast', a.cast.end, SPELL_COLOR[a.cast.key], a.cast.start])
     if (a.finish > s.t) bars.push(['build', a.finish, '#ffc477', a.finish - (tiersOf(a.kind)?.[a.level]?.seconds ?? 6)])
     if (a.ready > s.t)
-      bars.push(['ready', a.ready, '#ffc477', a.ready - (tiersOf(a.kind)?.[a.level - 1]?.seconds ?? 6)])
+      bars.push([
+        'ready',
+        a.ready,
+        '#ffc477',
+        a.ready - (a.kind === 'Builder' ? builder.seconds : (tiersOf(a.kind)?.[a.level - 1]?.seconds ?? 6)),
+      ])
     let barY = yy + 11
     if (a.kind === 'Mint' && (a.incomePenalty ?? 0) > 0) {
       paint.text(p.x, barY + 9, '−' + Math.round(a.incomePenalty! * 100) + '% income', '#ffbc87')
@@ -116,6 +130,5 @@ export function drawUnits(board: Board, s: Snapshot, paint: Paint) {
       ctx.fillText(name + ' ' + Math.ceil(end - s.t) + 's', p.x + bw / 2 + 5, barY + 4)
       barY += 11
     }
-    if (s.t - a.hit < 0.22) paint.ring(pos, a.size * 0.66, red)
   }
 }

@@ -1,6 +1,6 @@
 """Build the static Ramp Beacon for Thornhold in Blender 4.5."""
 
-from math import cos, sin, pi, radians
+from math import radians
 from pathlib import Path
 
 import bpy
@@ -11,55 +11,69 @@ scene = bpy.context.scene
 scene.render.fps = 24
 root = Path.cwd()
 
-# A single watertight stepped profile. The lower skirt is embedded in the
-# ramp; the nominal ground plane is at Z=0, directly through the boot.
-# Each ring lists height, radius and the paint on the surface above it.
-profile = [
-    (-0.32, 0.248, "303137"),
-    (0.00, 0.275, "303137"),
-    (0.07, 0.275, "59606a"),
-    (0.12, 0.236, "3e3a37"),
-    (0.24, 0.185, "514239"),
-    (0.28, 0.172, "422f28"),
-    (0.31, 0.172, "926030"),
-    (0.33, 0.198, "c38c46"),
-    (0.40, 0.198, "e6a649"),
-    (0.42, 0.173, "47352d"),
-    (0.96, 0.153, "504139"),
-    (1.00, 0.177, "9f713b"),
-    (1.02, 0.216, "c38c46"),
-    (1.10, 0.216, "ad7737"),
-    (1.12, 0.187, "392f2c"),
-    (1.16, 0.186, "49403a"),
-    (1.20, 0.176, "80532c"),
-    (1.22, 0.104, "cf832e"),
-    (1.40, 0.186, "ffcb59"),
-]
-
 verts, faces, colors = [], [], []
-sides = 8
-for height, radius, _ in profile:
-    for j in range(sides):
-        angle = j * 2 * pi / sides
-        verts.append((radius * cos(angle), radius * sin(angle), height))
 
-faces.append(tuple(reversed(range(sides))))
-colors.append("303137")
-for i, (_, _, color) in enumerate(profile[:-1]):
-    for j in range(sides):
-        a = i * sides + j
-        b = i * sides + (j + 1) % sides
-        faces.append((a, b, b + sides, a + sides))
-        # Alternate sparse facets of the amber glass across its lower flanks.
-        colors.append("ae6026" if i == len(profile) - 2 and j % 4 == 2 else color)
 
-tip = len(verts)
-verts.append((0, 0, 1.75))
-for j in range(sides):
-    a = (len(profile) - 1) * sides + j
-    b = (len(profile) - 1) * sides + (j + 1) % sides
-    faces.append((a, b, tip))
-    colors.append(["ffcf60", "ffe18c", "ffca50", "eba344"][j % 4])
+def face(indices, color):
+    faces.append(tuple(indices))
+    colors.append(color)
+
+
+def stone(rings, x=0, y=0):
+    """Stack chamfered squares. Each ring paints the band above it."""
+    start = len(verts)
+    for i, (z, r, cut, color) in enumerate(rings):
+        a = r - cut
+        for u, v in [(-a, -r), (a, -r), (r, -a), (r, a),
+                     (a, r), (-a, r), (-r, a), (-r, -a)]:
+            verts.append((x + u, y + v, z))
+        if i:
+            base = start + (i - 1) * 8
+            for j in range(8):
+                u, v = base + j, base + (j + 1) % 8
+                face((u, v, v + 8, u + 8), rings[i - 1][3])
+    face(reversed(range(start, start + 8)), rings[0][3])
+    face(range(len(verts) - 8, len(verts)), rings[-1][3])
+
+
+# Buried plinth, battered stone shaft and a projecting sill.
+stone([
+    (-.65, .38, .065, "555052"), (.12, .38, .065, "b8ac98"),
+    (.18, .32, .05, "706966"), (.21, .32, .05, "a49887"),
+    (.74, .295, .05, "c3b39c"), (.78, .27, .04, "50484a"),
+    (.81, .27, .04, "756963"), (.83, .345, .045, "807672"),
+    (.90, .345, .045, "c0ae90"), (.93, .31, .035, "635248"),
+])
+# Amber panes with dark corner mullions.
+stone([(.92, .255, .02, "ffb42c"), (1.45, .255, .02, "ffdf72")])
+for x in (-.253, .253):
+    for y in (-.253, .253):
+        stone([(.92, .055, .012, "4c3a32"), (1.45, .055, .012, "493328")], x, y)
+stone([
+    (1.42, .30, .04, "362f31"), (1.45, .39, .05, "494347"),
+    (1.51, .39, .05, "969192"), (1.54, .36, .05, "655f62"),
+    (1.75, .08, .015, "a59c8d"),
+])
+
+# A golden core and a pair of linked diamonds on every approach.
+for side in range(4):
+    def panel(points, depth, color):
+        start = len(verts)
+        for u, z in points:
+            x, y = u, -depth
+            for _ in range(side):
+                x, y = -y, x
+            verts.append((x, y, z))
+        face(range(start, len(verts)), color)
+
+    panel([(-.105, 1.02), (.105, 1.02), (.105, 1.29), (-.105, 1.29)], .257, "fff494")
+    for center, depth in [(-.075, .322), (.075, .323)]:
+        def diamond(radius):
+            return [(center + radius * u, .49 + radius * v)
+                    for u, v in [(0, -1), (1, 0), (0, 1), (-1, 0)]]
+        outer, inner = diamond(.133), diamond(.074)
+        for j in range(4):
+            panel([outer[j-1], outer[j], inner[j], inner[j-1]], depth, "564d49")
 
 mesh = bpy.data.meshes.new("Ramp beacon mesh")
 mesh.from_pydata(verts, [], faces)

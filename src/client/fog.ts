@@ -1,18 +1,75 @@
+import * as T from 'three'
+import { FOG_QUAD_SIZE, SCENERY_FOG_DIVISOR } from './consts.ts'
 import { distance, seesTile, type Point, type Snapshot } from '../shared/model.ts'
 import { ctx, tilt } from './paint.ts'
 import type { Board } from './board.ts'
 
-const fog = document.createElement('canvas'),
-  fc = fog.getContext('2d')!
-
-// Matches the fog canvas to the window.
-export function sizeFog() {
-  fog.width = innerWidth
-  fog.height = innerHeight
+function layer(stencilFunc: T.StencilFunc) {
+  const canvas = document.createElement('canvas')
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.generateMipmaps = false
+  map.minFilter = T.LinearFilter
+  const material = new T.MeshBasicMaterial({
+    map,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    stencilWrite: true,
+    stencilFunc,
+    stencilRef: 1,
+  })
+  return { canvas, map, material }
 }
 
-// Darkens the map except where the sight of each unit reaches, then draws it over the overlay.
-export function drawFog(board: Board, s: Snapshot) {
+export class Fog {
+  private ground = layer(T.NotEqualStencilFunc)
+  private scenery = layer(T.EqualStencilFunc)
+  private scene = new T.Scene()
+  private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  private quad = new T.PlaneGeometry(FOG_QUAD_SIZE, FOG_QUAD_SIZE)
+
+  constructor() {
+    for (const { material } of [this.ground, this.scenery]) this.scene.add(new T.Mesh(this.quad, material))
+  }
+
+  resize() {
+    this.ground.map.dispose()
+    this.scenery.map.dispose()
+    this.ground.canvas.width = innerWidth
+    this.ground.canvas.height = innerHeight
+    // Only the smooth distance falloff is sampled on scenery.
+    this.scenery.canvas.width = Math.ceil(innerWidth / SCENERY_FOG_DIVISOR)
+    this.scenery.canvas.height = Math.ceil(innerHeight / SCENERY_FOG_DIVISOR)
+  }
+
+  dispose() {
+    this.quad.dispose()
+    for (const { map, material } of [this.ground, this.scenery]) {
+      map.dispose()
+      material.dispose()
+    }
+  }
+
+  draw(board: Board, s: Snapshot) {
+    const { renderer } = board
+    paintFog(board, s, this.ground.canvas, true)
+    if (!renderer) return ctx.drawImage(this.ground.canvas, 0, 0)
+    const clipped = s.sight.some((a) => a.height < 1)
+    this.ground.material.stencilWrite = clipped
+    this.scenery.material.visible = clipped
+    if (clipped) {
+      paintFog(board, s, this.scenery.canvas, false)
+      this.scenery.map.needsUpdate = true
+    }
+    this.ground.map.needsUpdate = true
+    renderer.render(this.scene, this.camera)
+  }
+}
+
+function paintFog(board: Board, s: Snapshot, canvas: HTMLCanvasElement, clipElevation: boolean) {
+  const fc = canvas.getContext('2d')!
+  fc.setTransform(canvas.width / innerWidth, 0, 0, canvas.height / innerHeight, 0, 0)
   const z = board.zoom,
     w = innerWidth,
     h = innerHeight
@@ -37,7 +94,7 @@ export function drawFog(board: Board, s: Snapshot) {
     const gradient = fc.createRadialGradient(p.x, p.y / tilt, r * 0.78, p.x, p.y / tilt, r * 1.1)
     gradient.addColorStop(0, 'black')
     gradient.addColorStop(1, 'transparent')
-    const clipped = a.height < 1
+    const clipped = clipElevation && a.height < 1
     if (clipped) {
       // Clip each sight disk to the tiles its observer sees. This leaves raised
       // shelves in fog, past their first tiles, for a scout on the low ground.
@@ -73,5 +130,4 @@ export function drawFog(board: Board, s: Snapshot) {
     if (clipped) fc.restore()
   }
   fc.restore()
-  ctx.drawImage(fog, 0, 0)
 }

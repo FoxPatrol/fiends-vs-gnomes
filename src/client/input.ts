@@ -7,10 +7,37 @@ import { keyAct, view } from './views.ts'
 import { boxed, nextSelection, sameType } from './selection.ts'
 import { builder, cartSelected, dead, grouped, ui } from './state.ts'
 import { isBuilding } from '../shared/balance.ts'
-import { hunter, type Kind } from '../shared/model.ts'
+import { hunter, mid, trainer, type Entity, type Kind } from '../shared/model.ts'
 
 // The last plain click: where, when, and the thing it meant, for a double-click
 let lastClick: { x: number; y: number; time: number; id: number } | undefined
+// Sends the selected Carts, Moles, Sellswords and Builders to a tile, or sets the waypoint of selected buildings that make units.
+// True when the hero stays out of it.
+function sendUnits(x: number, y: number, under: Entity[] = []) {
+  const { s, board } = ui
+  const own = (kind: Kind) => grouped().filter((b) => b.owner === s.me && b.kind === kind)
+  const wagons = own('Cart'),
+    diggers = own('Mole'),
+    walkers = [...own('Sellsword'), ...own('Builder')],
+    at = { x, y }
+  sendGroup('cart', wagons, { key: 'drive', ...at })
+  sendGroup('mine', diggers, at)
+  sendGroup('send', walkers, at)
+  if (board.group.includes(s.me)) return false
+  if (!(wagons.length + diggers.length + walkers.length)) {
+    const homes = grouped().filter((b) => b.owner === s.me && trainer(b)),
+      self = homes.find((b) => under.includes(b))
+    // On the building itself a right-click removes its waypoint, or repairs it when it has none.
+    if (!homes.length || (self && !self.waypoint)) return false
+    if (self) {
+      sendGroup('waypoint', [self], { x: self.x, y: self.y })
+      return true
+    }
+    sendGroup('waypoint', homes, at)
+  }
+  board.click = { ...mid({ ...at, size: 1 }), time: performance.now() }
+  return true
+}
 function mapClick(e: PointerEvent) {
   const { board } = ui
   const r = el('mini').getBoundingClientRect()
@@ -18,10 +45,13 @@ function mapClick(e: PointerEvent) {
     x: ((e.clientX - r.left) * board.w.w) / r.width,
     y: ((e.clientY - r.top) * board.w.h) / r.height,
   }
-  if (e.button === 2)
-    cartSelected() ? cart('drive', { x: Math.floor(pt.x), y: Math.floor(pt.y) }) : move(pt, e.shiftKey)
-  else if (board.skill === 'Long Blink' || board.skill === 'Scan') {
+  if (e.button === 2) {
+    if (!sendUnits(Math.floor(pt.x), Math.floor(pt.y))) move(pt, e.shiftKey)
+  } else if (board.skill === 'Long Blink' || board.skill === 'Scan') {
     send('spell', { key: board.skill, x: Math.floor(pt.x), y: Math.floor(pt.y) })
+    cancel()
+  } else if (board.skill === 'Attack') {
+    move(pt, false, true)
     cancel()
   } else board.focus(pt)
 }
@@ -96,6 +126,7 @@ export function listenInput() {
     } else if (k === 'escape') select(() => act('escape'))
     else if (k === 'p') select(() => act('pause'))
     else if (id) select(() => act(id))
+    else if (k === 'a' && s.hunter && !ui.panel && !dead()) select(() => act('attackMove'))
     else if (k === 's' && !view() && !dead()) select(() => (cartSelected() ? cart('stop') : send('stop')))
   }
   const overlay = el('overlay')
@@ -131,15 +162,7 @@ export function listenInput() {
         hud()
         return
       }
-      const own = (kind: Kind) => grouped().filter((b) => b.owner === s.me && b.kind === kind)
-      const wagons = own('Cart'),
-        diggers = own('Mole'),
-        fighters = own('Sellsword'),
-        at = { x: tile.x, y: tile.y }
-      sendGroup('cart', wagons, { key: 'drive', ...at })
-      sendGroup('mine', diggers, at)
-      sendGroup('send', fighters, at)
-      if (wagons.length + diggers.length + fighters.length && !board.group.includes(s.me)) return hud()
+      if (sendUnits(tile.x, tile.y, under)) return hud()
       // Shift queues a walk, also onto a building, so a stray click never drops the route.
       if (!e.shiftKey && obj && !obj.ghost && !hunter(obj) && (s.hunter || (builder() && isBuilding(obj.kind))))
         send('target', { id: obj.id })
@@ -147,12 +170,21 @@ export function listenInput() {
     } else if (board.build) {
       if (!s.speed) return
       const b = board.ghost()
-      send('build', { key: board.build, tier: board.tier, x: b.x, y: b.y })
-      if (!e.shiftKey) cancel()
+      send('build', {
+        key: board.build,
+        tier: board.tier,
+        x: b.x,
+        y: b.y,
+        id: board.build === 'Shaft' ? board.selected : undefined,
+      })
+      if (!e.shiftKey || board.build === 'Shaft') cancel()
     } else if (board.skill) {
       if (!s.speed) return
       if (board.skill === 'Jump') cart('jump', tile)
-      else {
+      else if (board.skill === 'Attack') {
+        if (obj && !obj.ghost && !hunter(obj)) send('target', { id: obj.id })
+        else move(board.tile(x, y, 2), false, true)
+      } else {
         const kind = board.preview!.target,
           target = kind === 'Ground' ? undefined : board.aimed()
         // A miss keeps the spell aimed.

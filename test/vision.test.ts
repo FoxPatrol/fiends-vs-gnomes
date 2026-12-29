@@ -34,6 +34,10 @@ test('Low ground cannot see a higher Gnome while an observer above can see below
   assert.ok(distance(mid(r.unit), mid(p.unit)) < 9)
   assert.equal(visible(g, r, p.unit), false)
   assert.equal(visible(g, p, r.unit), true)
+  p.spells.push('Veil')
+  g.command(p, { action: 'spell', key: 'Veil' })
+  assert.equal(p.unit.stealthKind, 'Veil')
+  assert.deepEqual(g.view(r.id).silhouettes, [])
 })
 
 test('Low ground sees only the foot of a ramp and a gate across it, and the ramp sees all the high ground', () => {
@@ -99,9 +103,11 @@ test('Watch Lantern reveals Prowl to a tower and the Gnome', () => {
   g.command(r, { action: 'spell', key: 'Prowl' })
   run(1)
   assert.equal(r.unit.hp, 500)
+  assert.equal(g.view(p.id).silhouettes?.length, 1)
   build('Lantern', site.towers[1])
   run(5)
   assert.equal(r.unit.hp, 499)
+  assert.deepEqual(g.view(p.id).silhouettes, [])
   assert.ok(g.view().units.some((a) => a.id === 0))
 })
 
@@ -122,8 +128,18 @@ test('An enemy cast shows without its target, and its spot only where the viewer
   assert.equal(seenBy(2).x, 35)
   assert.equal(seenBy(0).x, undefined)
   cast({ key: 'Snare', x: 17, y: 20 })
-  assert.equal(seenBy(0).x, 17.5)
-  assert.equal(seenBy(0).radius, 2)
+  assert.equal(seenBy(2).x, 17.5)
+  assert.equal(seenBy(2).radius, 2)
+  // The Fiend sees the wind-up, but never the area.
+  assert.equal(seenBy(0).key, 'Snare')
+  assert.equal(seenBy(0).x, undefined)
+  assert.equal(seenBy(0).radius, undefined)
+  // Nor does a Gnome learn what the Fiend scans, even where he sees the spot.
+  r.unit.cast = { key: 'Scan', start: g.t, end: g.t + 1, x: 20.5, y: 20.5, radius: 13 }
+  const scan = g.view(1).units.find((u) => u.id === 0)!.cast!
+  assert.equal(scan.key, 'Scan')
+  assert.equal(scan.x, undefined)
+  assert.equal(scan.radius, undefined)
 })
 
 test('Inspecting a temporary Barrier does not break the player snapshot', () => {
@@ -377,4 +393,27 @@ test('Drops out of sight are not sent, and drops in sight are', () => {
   }
   assert.deepEqual(sent(FARTHER_X), [0, 0], 'out of sight for both sides')
   assert.deepEqual(sent(NEAR_X), [1, 1], 'in sight for both sides')
+})
+
+test('Stealth spells show only a silhouette within enemy sight', () => {
+  for (const key of ['Prowl', 'Silent Claws', 'Veil'] as const) {
+    const { g, r, p } = arena()
+    Object.assign(r.unit, FIEND_AT)
+    Object.assign(p.unit, GNOME_AT)
+    const [caster, viewer] = key === 'Veil' ? [p, r] : [r, p]
+    caster.spells.push(key)
+    g.command(caster, { action: 'spell', key })
+    const { id, kind, x, y, size } = caster.unit
+    const view = g.view(viewer.id)
+    assert.deepEqual(view.silhouettes, [{ id, kind, x, y, size, stealthStart: g.t }])
+    assert.ok(!view.units.some((u) => u.id === id))
+    assert.ok(!visible(g, viewer, caster.unit))
+    assert.deepEqual(g.view(caster.id).silhouettes, [])
+    caster.unit.x = FARTHER_X
+    assert.deepEqual(g.view(viewer.id).silhouettes, [])
+    caster.unit.x = x
+    caster.unit.hidden = g.t
+    assert.deepEqual(g.view(viewer.id).silhouettes, [])
+    assert.ok(g.view(viewer.id).units.some((u) => u.id === id))
+  }
 })

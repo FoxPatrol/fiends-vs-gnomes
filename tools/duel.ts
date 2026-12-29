@@ -25,7 +25,7 @@ try {
   await a.click('[data-act="spell:Veil"]')
   await a.mouse.click(683 + 4 * zoom, 321 + 7 * zoom * tilt, { button: 'right' })
   await a.waitForTimeout(2500)
-  await a.mouse.click(683 + 3.5 * zoom, 321 + 0.5 * zoom * tilt)
+  await a.mouse.click(683 + 0.5 * zoom, 321 + 2.5 * zoom * tilt)
   await a.waitForFunction(() => document.querySelectorAll('#deck .gear .no').length === 6)
   console.log('Visible inventory selected')
   await b.keyboard.press('b')

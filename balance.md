@@ -116,7 +116,7 @@ A gold crystal gives twice as much*.
 
 ### Deep Shafts
 
-Built by a shaft builder (1 C, trained at the Burrow in 5 s, used up, at most 5 at once).
+Built by a shaft builder (1 C, 8 health, trained at the Burrow in 5 s, used up, at most 5 at once) within 8 tiles of it.
 
 | Level | Cost | Gold/s | Size |
 |---|---|---|---|
@@ -151,7 +151,7 @@ Built by a shaft builder (1 C, trained at the Burrow in 5 s, used up, at most 5 
 
 Carts: 5 seats 1,024 g (100 health), 10 seats 4,096 g (1,000), 15 seats 20,480 g (10,000).
 
-Moles and Sellswords move at 10/3 tiles per second, Carts at 5.
+Moles, Sellswords and shaft builders move at 10/3 tiles per second, Carts at 5.
 
 ### Abilities
 
@@ -179,11 +179,23 @@ Moles and Sellswords move at 10/3 tiles per second, Carts at 5.
 | Damage | 5 |
 | Seconds per attack | 1.5 |
 | Move speed | 5.25 |
+| Attack-move reach | 1.42 from his center to the edge of the target (0.71 × his size), same for a Hound |
 | Vision* | 9 (16 on Drowned Reach) |
-| Regeneration | none; 10% of max/s in the Pit* |
+| Regeneration | 10% of max/s within 4 tiles of the Heartwell at Pit center* |
 | Start | 40 gold, 0 crystal |
 | Income | 1 gold per damage to buildings, plus 1 gold/s |
 | Crystal | 1 per 64,000 gold, one way; Shift buys 10 at once (640,000 g) |
+
+For both hunters, measure from the unit center. The Imp Bazaar counter is 2.5 tiles west and 4 north of Pit center. Trading requires staying in the Pit within 6.25 tiles of the counter. Spawn and Recall put the hunter center 3 tiles west and 2 south of Pit center, in both ranges.
+
+Pit footprints use tile offsets from the center. Positive x points east and positive y points south.
+
+| Prop | Center (x, y) | Width × depth |
+|---|---|---|
+| Heartwell | 0, 0 | 2 × 2 |
+| Imp Bazaar | −2.5, −5 | 3 × 2 |
+| Claw Rack | 2.5, −5 | 3 × 2 |
+| Fang Vault | 5, −2 | 2 × 2 |
 
 ### Items (6 slots, sell for full price)
 

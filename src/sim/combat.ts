@@ -8,9 +8,10 @@ import {
   crowding,
   fireDelay,
   acquireRange,
+  attackReach,
   towerReveal,
 } from '../shared/balance.ts'
-import { type Entity, mid, distance, hunter, structure } from '../shared/model.ts'
+import { atWell, type Entity, mid, distance, hunter, structure } from '../shared/model.ts'
 import { TEXT } from '../shared/text.ts'
 import { dt, HEAL_TEXT_MIN, HEAL_TEXT_SECONDS, HIT_LIFT, SHOT_LINGER } from './consts.ts'
 import { stat, crowd, auraOf, regenRate, immuneUntil } from './rules.ts'
@@ -77,7 +78,7 @@ export function heal(g: Game, p: Player) {
   } else {
     const before = u.hp
     u.hp = Math.min(u.max, u.hp + dt * regenRate(g, p, u.max))
-    if (g.atPit(p) && u.hp > before) recordHeal(g, p, u, u.hp - before)
+    if (atWell(g.w.pit, u) && u.hp > before) recordHeal(g, p, u, u.hp - before)
   }
 }
 function recordHeal(g: Game, p: Player, u: Entity, amount: number) {
@@ -89,17 +90,31 @@ function recordHeal(g: Game, p: Player, u: Entity, amount: number) {
     p.healEventAt = g.t
   }
 }
-// An idle Fiend attacks the nearest Gnome he can see.
-export function acquire(g: Game, p: Player) {
-  const u = p.unit
-  const nearby = g.players
-    .slice(1)
+// Attacks the nearest Gnome he can see. An attack-move only takes what is in reach of his claws.
+// With `all`, any enemy will do, but Gnomes come first.
+export function acquire(g: Game, p: Player, all = false) {
+  const u = p.unit,
+    from = u.motion ?? mid(u),
+    sweep = p.order?.sweep
+  const away = (a: Entity) => {
+    const center = mid(a)
+    if (!sweep) return distance(from, center)
+    // To the nearest edge, so a wide building counts as soon as his side touches it.
+    const edge = (d: number) => Math.max(0, Math.abs(d) - a.size / 2)
+    return Math.hypot(edge(center.x - from.x), edge(center.y - from.y))
+  }
+  const range = sweep ? attackReach(u.size) : acquireRange
+  const rank = (a: Entity) => (a.kind === 'Gnome' ? 0 : range) + away(a)
+  const nearby = g.units
     .filter(
-      (q) =>
-        q.active && q.unit.kind === 'Gnome' && visible(g, p, q.unit) && distance(mid(u), mid(q.unit)) <= acquireRange,
+      (a) =>
+        a.hp > 0 &&
+        (a.kind === 'Gnome' || (all && !hunter(a) && a.ward <= g.t)) &&
+        away(a) <= range &&
+        visible(g, p, a),
     )
-    .sort((a, b) => distance(mid(u), mid(a.unit)) - distance(mid(u), mid(b.unit)))[0]
-  if (nearby) g.order(p, nearby.unit, 'Attacking', nearby.unit.id)
+    .sort((a, b) => rank(a) - rank(b))[0]
+  if (nearby) g.order(p, nearby, 'Attacking', nearby.id, p.order?.queue, sweep)
 }
 // Reloads a Tower or Sellsword, and fires at the nearest target in range.
 export function fire(g: Game, a: Entity, targets: Entity[], livingSpirits: Entity[], boost: number) {

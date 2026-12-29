@@ -1,7 +1,7 @@
-import { isBuilding, type BuildingKind, type ItemName, type OwnedItem, type SpellKey } from './balance.ts'
+import { den, isBuilding, type BuildingKind, type ItemName, type OwnedItem, type SpellKey } from './balance.ts'
 import type { Difficulty } from './rooms.ts'
 export type Role = 'Fiend' | 'Gnome' | 'Hound' | 'Spirit'
-export type Kind = Role | 'Mole' | 'Sellsword' | 'Cart' | 'Barrier' | BuildingKind
+export type Kind = Role | 'Mole' | 'Sellsword' | 'Cart' | 'Builder' | 'Barrier' | BuildingKind
 export type Stealth = 'Prowl' | 'Silent Claws' | 'Veil' | 'Spawn'
 export type Winner = '' | 'Gnomes' | 'Fiend'
 // Every command the server accepts. Each one must also be handled in Game.command.
@@ -21,6 +21,7 @@ export const actions = [
   'train',
   'send',
   'mine',
+  'waypoint',
   'cart',
   'revive',
 ] as const
@@ -65,12 +66,13 @@ type Tiered = { tier?: number }
 // What each action carries. A new action fails to compile until it has a line here.
 export type Fields = {
   give: { id: number; key: 'gold' | 'resource' } & Tiered
-  // With `queue`, the point goes behind the moves already ordered.
-  move: Point & { queue?: boolean }
+  // With `queue`, the point goes behind the moves already ordered. With `attack`, a hunter fights what he meets on the way.
+  move: Point & { queue?: boolean; attack?: boolean }
   stop: object
   target: { id: number }
   spell: { key: SpellKey; id?: number } & Partial<Point>
-  build: { key: BuildingKind } & Point & Tiered
+  // For a Shaft, `id` is the Apprentice that digs it.
+  build: { key: BuildingKind; id?: number } & Point & Tiered
   sell: Units
   upgrade: Units
   trade: { id: number; key: 'buy' | 'sell' } & Tiered
@@ -80,6 +82,8 @@ export type Fields = {
   train: { id: number; key: 'Mole' | 'Sellsword' | 'Cart' | 'Builder' } & Tiered
   send: Units & Point
   mine: Units & Point
+  // Where new units of a building walk. A point inside the building removes it.
+  waypoint: Units & Point
   cart: Units & { key: CartOrder } & Partial<Point>
   revive: { key: 'Spirit' | 'Hound' }
 }
@@ -94,6 +98,7 @@ export type RawCommand = {
   key?: string
   tier?: number
   queue?: boolean
+  attack?: boolean
 }
 export type Entity = Box & {
   id: number
@@ -105,6 +110,8 @@ export type Entity = Box & {
   ready: number
   finish: number
   demolishAt?: number
+  // Only its owner receives this.
+  waypoint?: Point
   hit: number
   ward: number
   surge: number
@@ -173,6 +180,7 @@ export type Snapshot = {
   speed: number
   remaining: number
   units: Entity[]
+  silhouettes?: Pick<Entity, 'id' | 'kind' | 'x' | 'y' | 'size' | 'stealthStart'>[]
   rubble: Rubble[]
   drops: Drop[]
   shots: Shot[]
@@ -189,7 +197,6 @@ export type Snapshot = {
   spells: SpellKey[]
   cooldown: Partial<Record<SpellKey, number>>
   claws: number
-  builders: number
   damage: number
   earned: number
   order: string
@@ -227,6 +234,32 @@ export function overlaps(a: Box, b: Box) {
 export function inside(a: Point, b: Box) {
   return a.x >= b.x && a.x < b.x + b.size && a.y >= b.y && a.y < b.y + b.size
 }
+const denProps = Object.values(den.props)
+
+// Static terrain for pathfinding and landing previews. Props leave sight and the painted floor unchanged.
+export function walkable(w: World, x: number, y: number) {
+  if (!'.DS'.includes(w.rows[y]?.[x] ?? '#')) return false
+  if (!inside({ x, y }, w.pit)) return true
+  const center = mid(w.pit)
+  const dx = x + 0.5 - center.x,
+    dy = y + 0.5 - center.y
+  return !denProps.some((p) => Math.abs(dx - p.x) < p.width / 2 && Math.abs(dy - p.y) < p.depth / 2)
+}
+
+export function pitSpawn(pit: Box) {
+  const center = mid(pit)
+  return { x: center.x + den.spawn.x, y: center.y + den.spawn.y }
+}
+export function atShop(pit: Box, unit: Entity) {
+  const pos = unit.motion ?? mid(unit)
+  const center = mid(pit)
+  const shop = den.props['imp-bazaar']
+  const counter = { x: center.x + shop.x, y: center.y + shop.y + shop.depth / 2 }
+  return inside(pos, pit) && distance(pos, counter) <= den.shopRadius
+}
+export function atWell(pit: Box, unit: Entity) {
+  return distance(unit.motion ?? mid(unit), mid(pit)) <= den.wellRadius
+}
 export function legalGround(w: World, b: Box) {
   if (gap(b, w.pit) < 2) return false
   for (let y = b.y; y < b.y + b.size; y++)
@@ -263,6 +296,9 @@ export function hunter(a: Entity) {
 
 export const isRole = (kind: string): kind is Role =>
   kind === 'Fiend' || kind === 'Gnome' || kind === 'Hound' || kind === 'Spirit'
+
+// The buildings that make units, so they can have a waypoint.
+export const trainer = (a: Entity) => a.kind === 'Burrow' || a.kind === 'Hall'
 
 export function structure(a: Entity) {
   return isBuilding(a.kind) || a.kind === 'Barrier'

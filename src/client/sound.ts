@@ -6,6 +6,7 @@ import {
   CLAW_GAP,
   DIG_FADE,
   ERROR_GAP,
+  FIEND_HIT_DELAY,
   HEARING_RANGE,
   ICE_SHOT_GAP,
   PACK_GAIN,
@@ -119,8 +120,8 @@ export function activate() {
         .catch(() => console.warn('Missing audio cue', name))
   }
 }
-// Returns a function that fades the sound out early
-export function play(name: Cue, delay = 0.16, pitch = 1) {
+// `wait` is the seconds before it sounds. Returns a function that fades the sound out early
+export function play(name: Cue, delay = 0.16, pitch = 1, wait = 0) {
   const ctx = context,
     buffers = decoded.get(name)
   if (!ctx || !buffers?.length || !level || document.hidden || ctx.currentTime - (played.get(name) ?? -60) < delay)
@@ -133,7 +134,7 @@ export function play(name: Cue, delay = 0.16, pitch = 1) {
   source.playbackRate.value = pitch * (0.97 + Math.random() * 0.06)
   source.connect(gain)
   gain.connect(master)
-  source.start()
+  source.start(ctx.currentTime + wait)
   return () => {
     gain.gain.setTargetAtTime(0, ctx.currentTime, DIG_FADE / 4)
     source.stop(ctx.currentTime + DIG_FADE)
@@ -150,15 +151,19 @@ export function listen(s: Snapshot, last: Snapshot | undefined, cam: Point) {
   if (last.t < start && s.t >= start) play('hunt_start')
   if (s.riding !== last.riding) play('cart', 0.6)
   const near = s.hits.filter((hit) => hit.t > last.t && distance(hit, cam) < HEARING_RANGE)
-  if (near.length) play('claw_hit', CLAW_GAP)
+  // Hounds share the cue, but only the Fiend's swing needs the wait. His shot lands at the point and time of its hit.
+  const swung = near.every((hit) => s.shots.some((o) => o.fiend && o.t === hit.t && distance(o.b, hit) === 0))
+  if (near.length) play('claw_hit', CLAW_GAP, 1, swung ? FIEND_HIT_DELAY : 0)
   // A hit building that left the snapshot was destroyed; demolition makes no hit
   if (near.some((hit) => last.units.some((b) => b.id === hit.id) && !s.units.some((b) => b.id === hit.id)))
     play('building_break', BREAK_GAP)
   for (const shot of s.shots)
     if (shot.t > last.t && distance(shot.b, cam) < HEARING_RANGE) {
       // A killed Gnome is only in the last snapshot
-      if (shot.hunt) play(struckFlesh(shot.b, [...last.units, ...s.units]) ? 'claw_flesh' : 'claw_hit', CLAW_GAP)
-      else {
+      if (shot.hunt) {
+        const cue = struckFlesh(shot.b, [...last.units, ...s.units]) ? 'claw_flesh' : 'claw_hit'
+        play(cue, CLAW_GAP, 1, shot.fiend ? FIEND_HIT_DELAY : 0)
+      } else {
         const cue = shot.spell ? 'bolt' : shotCue(shot.a, s.units)
         play(cue, cue === 'tower_ice' ? ICE_SHOT_GAP : SHOT_GAP)
       }

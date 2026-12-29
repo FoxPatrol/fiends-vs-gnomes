@@ -54,7 +54,7 @@ For development, `npm run dev` serves the TypeScript client through Vite. Refres
 4. Guests choose **Ready?**. Settings changes clear readiness. The host chooses **Play**. The first 40 seconds belong to the Gnomes. Shared games run in real time, including while a menu is open.
 5. Lobby chat reaches everyone. **Enter** opens team chat during the match and sends a typed message. **Esc** dismisses chat. Spirits stay with the Gnomes. Hounds move to hunter chat and lose access to their old chat history. After victory the host can bring everyone back to the same lobby.
 
-The client reconnects after an interruption or reload. If you closed the tab, open the same server address in the same browser profile and choose **Friends → Back to** your room code. Your private seat token stays in the browser. During a match the character remains vulnerable for 60 seconds before a bot takes control. You can reclaim it even after takeover. Lobby reservations expire after 60 seconds. Hosting transfers to a connected player when the host leaves or the grace period expires. **Leave room** gives up your seat immediately. A match with nobody connected expires after 15 minutes.
+The client reconnects after an interruption or reload. If you closed the tab, open the same server address in the same browser profile and choose **Friends → Back to** your room code. Your private seat token stays in the browser. During a match the character remains vulnerable for 60 seconds before a bot takes control. You can reclaim it even after takeover. If the Fiend's player leaves or stays away for 60 seconds, the Gnomes win. Lobby reservations expire after 60 seconds. Hosting transfers to a connected player when the host leaves or the grace period expires. **Leave room** gives up your seat immediately. A match with nobody connected expires after 15 minutes.
 
 ### Public hosting without Docker
 
@@ -78,6 +78,8 @@ For private Tailscale play instead, use `node tools/private.ts` on Windows with 
 | Left-click | Select, place, or target a spell |
 | Right-click | Move, attack, repair, or cancel placement |
 | Shift + right-click | Add a stop to your route, on the map or the minimap |
+| Right-click with a Digsite or Recruiter selected | Set the waypoint its new units walk to, on the map or the minimap. New Moles mine a crystal set as waypoint. Right-click the building itself to remove the waypoint |
+| A, then left-click (Fiend and Hound) | Attack-move: go there and attack everything in reach on the way. The red circle shows the reach. Also works on the minimap |
 | Arrows, middle drag, wheel | Pan and zoom |
 | Minimap | Click to look or right-click to travel |
 | Space | Turn camera follow on or off. Turning it on reselects your character |
@@ -85,6 +87,9 @@ For private Tailscale play instead, use `node tools/private.ts` on Windows with 
 | Z X C V | Use abilities. Hover to read each effect |
 | Q W E R T, A S D F G | Press the button with that key in the open tray |
 | Q / W / R on your building | Upgrade / sell (press W again to confirm) / repair |
+| A on your Digsite | Train an Apprentice |
+| D / F on your Digsite | Open the Digger Mole or Cart grid. There Q W E R A S D F buy tier 1 to 8, and Esc goes back |
+| Q W E R A S D F on your Apprentice | Pick a Shaft of level 1 to 8, then left-click a spot near the Apprentice. The Shaft uses the Apprentice up |
 | 1 / 2 | Previous / next page of the shop or level to train |
 | 3 in the shop | Sell mode: Q W E and A S D sell from your bag |
 | Shift | Hold to trade, give or buy crystal ten at a time, or to place buildings repeatedly |
@@ -96,7 +101,7 @@ Raised green plots have four-tile ramps with arrows pointing uphill. Movement us
 
 Upgrading towers stop shooting until complete. Selling starts a two-second demolition. The building stays solid and can still be hit. You get a full refund if it survives until removal. Click a visible unit, building or crystal seam to inspect it in the tray at the bottom, including the Fiend’s equipment and relevant stats. Floating numbers show actual damage, Pit healing and market transactions. Overhead bars show timed states and spell channels. Buildings visibly indicate upgrades and reduced Foundry income. Use **Menu** to adjust the music and effects separately.
 
-Select a completed Exchange, Digsite or Recruiter for trading and training. Digger Moles automatically walk to a nearby crystal seam. Select one and right-click another seam to retarget it. Select a Sellsword and right-click to deploy it. It shoots automatically in range.
+Select a completed Exchange, Digsite or Recruiter for trading and training. Digger Moles automatically walk to a nearby crystal seam. Select one and right-click ground to walk it there, or another seam to mine it. The minimap works too. Select a Sellsword and right-click to deploy it. It shoots automatically in range.
 
 ## Carts and second roles
 
@@ -122,6 +127,6 @@ The hunter earns a bounty when a Gnome dies and at least one more remains. This 
 
 ## Scope
 
-All three generated maps are playable. A white square on the minimap marks the Gnome's recommended base. Construction uses an eight-tile reach, two tiles of Pit clearance and instant payment. Moving units can overlap. Buildings occupy their footprint during construction. The final Pauldron and Sellsword combine shields with health. Deep Shaft builders are a timed Burrow resource. Fog respects elevation. Units on lower ground cannot see higher terrain, and a turret attacking them is revealed.
+All three generated maps are playable. A white square on the minimap marks the Gnome's recommended base. Construction uses an eight-tile reach, two tiles of Pit clearance and instant payment. Moving units can overlap. Buildings occupy their footprint during construction. The final Pauldron and Sellsword combine shields with health. Fog respects elevation. Units on lower ground cannot see higher terrain, and a turret attacking them is revealed.
 
 Bots can ride in your carts and choose post-death roles. They do not operate their own transport fleets. Numbers and tier requirements live in [balance.ts](src/shared/balance.ts). See [game-design.md](game-design.md) for the full design.

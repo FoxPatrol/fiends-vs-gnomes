@@ -24,7 +24,7 @@ import {
   type OwnedItem,
   type Tier,
 } from '../shared/balance.ts'
-import { hunter, inside, isRole, mid, type Entity } from '../shared/model.ts'
+import { atShop, hunter, isRole, type Entity } from '../shared/model.ts'
 import { nameOf, TEXT } from '../shared/text.ts'
 import { builder, cartSelected, dead, grouped, hero, nextLevel, ownBuildings, selected, ui } from './state.ts'
 import { rate, short, time } from './figures.ts'
@@ -68,12 +68,16 @@ export type View = {
   bulk?: boolean
   chip?: string
   fixed?: boolean
+  // An open grid: Escape and the arrow go back to its building.
+  back?: boolean
 }
 export type DockCells = { B?: Cell; Z?: Cell; X?: Cell; C?: Cell; V?: Cell }
 export type Line = keyof typeof ui.levels
+export type Grid = Exclude<typeof ui.grid, ''>
 
 const QWER: Key[] = ['Q', 'W', 'E', 'R']
 const ASDF: Key[] = ['A', 'S', 'D', 'F']
+const GRID_KEYS = [...QWER, ...ASDF]
 const BUILD_KEYS: [Key, BuildingKind][] = [
   ['Q', 'Lantern'],
   ['W', 'Wall'],
@@ -81,7 +85,6 @@ const BUILD_KEYS: [Key, BuildingKind][] = [
   ['R', 'Hall'],
   ['T', 'Tower'],
   ['A', 'Library'],
-  ['S', 'Shaft'],
   ['D', 'Burrow'],
   ['F', 'Mint'],
   ['G', 'Granary'],
@@ -100,8 +103,6 @@ const SPELL_KEYS = ['Z', 'X', 'C', 'V'] as const
 
 export function maxLevel(line: Line) {
   if (line === 'shop') return Math.max(...Object.values(gear).map((items) => items.length))
-  if (line === 'Shaft') return buildings.Shaft.length
-  if (line === 'Burrow') return moles.length
   return swords.length
 }
 
@@ -113,9 +114,9 @@ const met = (need: Tier['need']) =>
   !need || ui.s.units.some((a) => a.owner === ui.s.me && a.kind === need[0] && a.ready <= ui.s.t && a.level >= need[1])
 const requires = (need: NonNullable<Tier['need']>) => TEXT.game.requires(need[0], need[1])
 
-const atPit = () => {
+const nearShop = () => {
   const h = hero()
-  return !!h && inside(mid(h), ui.board.w.pit)
+  return !!h && atShop(ui.board.w.pit, h)
 }
 const levelPages = (label: string) => ({ label, down: 'level:-1', up: 'level:1' })
 const count = (kind: string) => ui.s.units.filter((a) => a.owner === ui.s.me && a.kind === kind).length
@@ -174,6 +175,7 @@ function titleOf(a: Entity) {
 }
 
 function iconOf(a: Entity) {
+  if (a.kind === 'Builder') return `logo:Gnome:${a.owner}:0`
   return isRole(a.kind) ? `logo:${a.kind}:${a.owner}:${a.look ?? 0}` : `unit:${a.kind}:${a.level}`
 }
 
@@ -233,45 +235,58 @@ function marketCells(): Slots {
   }
 }
 
-// Second row of the Digsite: Apprentice, Digger Mole and Ferry Cart on the level the page shows.
-function burrowCells(view: View) {
-  const { s, levels } = ui
-  const lvl = levels.Burrow
-  const mole = moles[lvl - 1]
-  const cart = carts[lvl - 1]
-  view.pages = levelPages(TEXT.tray.level(lvl))
-  const cells: Slots = {
-    A: {
-      act: 'train:Builder',
-      icon: 'unit:Mole:1',
-      name: nameOf('Builder'),
-      cost: builderCost,
-      badge: TEXT.tray.count(s.builders, limits.Builder),
-      state: pick(builderCost),
-    },
-    D: {
-      act: 'train:Mole',
-      icon: 'unit:Mole:1',
-      name: nameOf('Mole'),
-      ...priced(mole),
-      badge: String(count('Mole')),
-      hint: TEXT.tray.crystalRate(rate(mole.rate)),
-      state: pick(mole),
-    },
+// Second row of the Digsite: each key opens the grid of one unit.
+function burrowCells(): Slots {
+  const grid = (kind: Grid, badge: string): Cell => ({
+    act: 'grid:' + kind,
+    icon: `unit:${kind === 'Cart' ? 'Cart' : 'Mole'}:1`,
+    name: nameOf(kind),
+    badge,
+  })
+  const trained = count('Builder')
+  const apprentice: Cell = {
+    act: 'train:Builder:1',
+    icon: `logo:Gnome:${ui.s.me}:0`,
+    name: nameOf('Builder'),
+    ...priced(builderCost),
+    badge: TEXT.tray.count(trained, limits.Builder),
   }
-  if (cart) {
-    const owned = s.units.some((a) => a.owner === s.me && a.kind === 'Cart' && a.level === lvl)
-    cells.F = {
-      act: 'train:Cart',
-      icon: `unit:Cart:${lvl}`,
-      name: nameOf('Cart'),
-      ...priced(cart),
-      badge: String(cart.seats),
-      mark: owned ? 'done' : undefined,
-      state: pick(cart),
-    }
+  return {
+    A:
+      trained >= limits.Builder
+        ? { ...apprentice, mark: 'done', state: 'off' }
+        : { ...apprentice, state: pick(builderCost) },
+    D: grid('Mole', String(count('Mole'))),
+    F: grid('Cart', TEXT.tray.count(count('Cart'), carts.length)),
   }
-  return cells
+}
+
+// The open grid of the Digsite: tier 1 on Q, tier 2 on W, up to tier 8 on F.
+function gridCells(kind: Grid): Slots {
+  const { s } = ui
+  const buy = (tier: number, cost: { g: number; c: number }) => ({
+    act: `train:${kind}:${tier}`,
+    ...priced(cost),
+    state: pick(cost),
+  })
+  const cells: Cell[] =
+    kind === 'Mole'
+      ? moles.map((mole, i) => ({
+          ...buy(i + 1, mole),
+          icon: `unit:Mole:${i + 1}`,
+          name: TEXT.tray.tierName(nameOf(kind), i + 1),
+          badge: String(i + 1),
+          hint: TEXT.tray.crystalRate(rate(mole.rate)),
+        }))
+      : carts.map((cart, i) => ({
+          ...buy(i + 1, cart),
+          icon: `unit:Cart:${i + 1}`,
+          name: TEXT.tray.tierName(nameOf(kind), i + 1),
+          badge: String(i + 1),
+          hint: TEXT.tray.seats(0, cart.seats),
+          mark: s.units.some((a) => a.owner === s.me && a.kind === 'Cart' && a.level === i + 1) ? 'done' : undefined,
+        }))
+  return Object.fromEntries(cells.map((cell, i) => [GRID_KEYS[i], cell]))
 }
 
 // Second row of the Recruiter: the Sellsword on the level the page shows.
@@ -282,7 +297,7 @@ function hallCells(view: View) {
   view.pages = levelPages(TEXT.tray.level(lvl))
   return {
     S: {
-      act: 'train:Sellsword',
+      act: `train:Sellsword:${lvl}`,
       icon: `unit:Sellsword:${lvl}`,
       name: nameOf('Sellsword'),
       ...priced(sword),
@@ -299,13 +314,19 @@ function buildingView(a: Entity, view: View) {
     view.cells = {}
     return
   }
+  if (a.kind === 'Burrow' && ui.grid) {
+    view.title = nameOf(ui.grid)
+    view.cells = gridCells(ui.grid)
+    view.back = true
+    return
+  }
   const next = nextLevel(a)
   const cells: Slots = {}
   if (next) cells.Q = upgradeCell(next)
   cells.W = sellCell(TEXT.tray.sell)
   cells.R = { act: 'repair', icon: 'glyph:Fix', name: TEXT.tray.repair }
   if (a.kind === 'Market') Object.assign(cells, marketCells())
-  else if (a.kind === 'Burrow') Object.assign(cells, burrowCells(view))
+  else if (a.kind === 'Burrow') Object.assign(cells, burrowCells())
   else if (a.kind === 'Hall') Object.assign(cells, hallCells(view))
   else Object.assign(cells, putStats(ASDF, statsOf(a)))
   view.cells = cells
@@ -375,6 +396,8 @@ function unitView(a: Entity): View {
   }
   if (isBuilding(a.kind) && a.owner === s.me && !dead()) {
     buildingView(a, view)
+  } else if (a.kind === 'Builder' && a.owner === s.me && !dead()) {
+    view.cells = a.ready > s.t ? {} : shaftCells()
   } else if (a.kind === 'Cart' && s.role === 'Gnome' && !dead()) {
     const enter = {
       act: s.riding === a.id ? 'cart:exit' : 'cart:board',
@@ -388,6 +411,7 @@ function unitView(a: Entity): View {
     if (!dead()) view.cells.S = { act: 'stop', icon: 'glyph:Stop', name: TEXT.tray.stop }
     if (s.role === 'Spirit') view.cells.R = auraStat()
     if (s.hunter) {
+      if (!dead()) view.cells.A = { act: 'attackMove', icon: 'glyph:Attack', name: TEXT.tray.attackMove }
       view.bag = hunterGear(a)
       view.portrait = undefined
     }
@@ -458,14 +482,12 @@ function chooseView(): View {
   }
 }
 
-function buildCell(kind: BuildingKind): Cell {
-  const { s, levels } = ui
-  const level = kind === 'Shaft' ? levels.Shaft : 1
+function buildCell(kind: BuildingKind, level = 1): Cell {
   const tier = buildings[kind][level - 1]
   const placed = count(kind)
   const max = limits[kind]
   const cell: Cell = {
-    act: 'place:' + kind,
+    act: kind === 'Shaft' ? `place:Shaft:${level}` : 'place:' + kind,
     icon: `unit:${kind}:${level}`,
     name: nameOf(kind),
     hint: descriptions[kind],
@@ -473,8 +495,17 @@ function buildCell(kind: BuildingKind): Cell {
   }
   if (max !== undefined && placed >= max) return { ...cell, mark: 'done', state: 'off' }
   if (tier.need && !met(tier.need)) return { ...cell, mark: 'lock', state: 'off', hint: requires(tier.need) }
-  if (kind === 'Shaft' && s.builders === 0) return { ...cell, mark: 'lock', state: 'off', hint: TEXT.game.trainBurrow }
   return { ...cell, state: pick(tier) }
+}
+
+// The Apprentice's grid: one Shaft per level, from Q on.
+function shaftCells(): Slots {
+  return Object.fromEntries(
+    buildings.Shaft.map((_, i) => [
+      GRID_KEYS[i],
+      { ...buildCell('Shaft', i + 1), name: TEXT.tray.tierName(nameOf('Shaft'), i + 1), badge: String(i + 1) },
+    ]),
+  )
 }
 
 function buildView(): View {
@@ -484,7 +515,6 @@ function buildView(): View {
     title: TEXT.tray.build,
     cols: 5,
     cells,
-    pages: levelPages(TEXT.tray.shaftLevel(ui.levels.Shaft)),
     portrait: { icon: `logo:Gnome:${ui.s.me}:0` },
   }
 }
@@ -504,7 +534,7 @@ function shopCell(name: ItemName, item: Item, tier: number): Cell {
   // The keys sell from the bag now, but a click still buys.
   if (selling) return { ...cell, state: 'quiet' }
   if (done) return { ...cell, mark: 'done', state: 'off' }
-  if (!atPit()) return { ...cell, hint: item.label + ' · ' + TEXT.hud.returnPit, state: 'quiet' }
+  if (!nearShop()) return { ...cell, hint: item.label + ' · ' + TEXT.hud.returnPit, state: 'quiet' }
   return { ...cell, state: pick(item) }
 }
 
@@ -520,7 +550,7 @@ function shopView(): View {
   }
   const k = shift ? bulk : 1
   const cost = { g: crystalPrice.g * k, c: crystalPrice.c * k }
-  const pit = atPit()
+  const pit = nearShop()
   return {
     title: TEXT.tray.shop,
     cols: 4,

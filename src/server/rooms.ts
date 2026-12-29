@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { Game } from '../sim/game.ts'
+import { defeat } from '../sim/afterlife.ts'
 import { maps, mobility, support } from '../shared/balance.ts'
 import {
   preferences,
@@ -49,7 +50,7 @@ type Room = {
 }
 const allowed = new Set<string>(actions)
 const isAction = (name: string): name is Action => allowed.has(name)
-const groupActions = new Set<Action>(['sell', 'upgrade', 'mine', 'send', 'cart'])
+const groupActions = new Set<Action>(['sell', 'upgrade', 'mine', 'waypoint', 'send', 'cart'])
 export function order(msg: Packet): Command | undefined {
   if (typeof msg.action !== 'string' || !isAction(msg.action)) return
   if (msg.key !== undefined && (typeof msg.key !== 'string' || msg.key.length > 32)) return
@@ -351,6 +352,8 @@ export class Rooms {
     player.left = true
     player.order = undefined
     player.nextThink = 0
+    // Nobody plays on for the Fiend. The next step ends the match for the Gnomes.
+    if (!player.id && !room.game!.winner) return defeat(room.game!, player)
     if (player.riding) room.game!.command(player, { action: 'cart', id: player.riding, key: 'exit' })
     const mint = room.game!.own(player, 'Mint')[0]
     if (mint)

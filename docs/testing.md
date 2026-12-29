@@ -41,7 +41,7 @@ Fiends vs Gnomes has four kinds of check. Unit tests in `test/` run the simulati
 - **Trap: an idle Fiend attacks.** He attacks any Gnome he can see within 12 tiles, and kills a new one in about two seconds. His base sight on Cinder Hollow is 9 tiles, so that is the real limit there. A browser flow that needs a living Gnome near him must hide the Gnome, as `tools/duel.ts` does with Veil, or keep him out of sight.
 - **Trap: fixed screen positions.** `tools/roles.ts` clicks fixed pixels, `tools/duel.ts` builds its clicks from a camera `zoom` and `tilt`, and `tools/stage.ts` holds copies of the client's camera numbers. These assume a 1366 by 768 viewport, the Cinder Hollow layout and the current camera. A change to any of these moves the clicks.
 - **Trap: the sound count.** `tools/roles.ts` asserts exactly 48 distinct mp3 or wav responses: 7 mp3 (build, bolt, spirit, magic, gold, cart, glade) and 41 wav (the pack, the four flesh hits, the fourteen tower shots, the two Recall cues and the ten interface files). The `import.meta.glob` in `src/client/sound.ts` loads every file in `src/client/sounds/`. Adding or removing a sound breaks this assertion. It counts files only: which cue a shot plays is checked in `test/shot-cue.test.ts` and `test/struck.test.ts`.
-- **Trap: model list is hand-kept.** The draw test in `test/models.test.ts` lists its kinds by hand, at level 1. Map pieces and loot (`boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine`, `ramp-beacon`) are not in it. A new building must be added to the list by hand, or it is not drawn in a test. This is a limitation.
+- **Trap: model list is hand-kept.** The draw test in `test/models.test.ts` lists its kinds by hand, at level 1. Map pieces and loot (including the four Pit props, `boulder`, `crystal-seam`, `den-pillar`, `gold-pickup`, `gold-seam`, `hunter-cache`, `pine`, `ramp-beacon`) are not in it. A new building must be added to the list by hand, or it is not drawn in a test. This is a limitation.
 - **Trap: `npm run check` only checks the types of the browser scripts.** A wrong selector or flow shows up only when the script runs against a server.
 - The menu and lobby controls are button rows, not selects. Click `#<control> [data-value=<choice>]` and wait for its `aria-pressed=true`, which in the lobby comes with the server's answer. The first screen has no role field: choose with `#choices` after joining.
 - **Trap: screenshots.** `SHOTS` writes to fixed paths under `/tmp` (`tools/browser.ts`, `tools/roles.ts`, `tools/multi.ts`, `tools/duel.ts`). Nothing is written to the project.
@@ -84,16 +84,18 @@ One file per game area. Put a new test in the file of its area.
 
 | File | What it owns |
 |---|---|
-| `movement` | Paths, plot gates, straight lines, queued moves, speed, stuns and teleports between tiles, for players, carts and workers |
+| `movement` | Paths from the hunter spawn, plot gates, Pit collisions, the shop aisle, straight lines, queued moves, attack-moves, speed, stuns and teleports between tiles, for players, carts and workers |
+| `collision` | Units that block, pass, plug a corridor, crowd one tile, share a seam, land beside each other or overlap after stealth |
 | `spells` | Casts, travel, refusals, failed casts, cooldowns, orders with odd keys |
-| `economy` | Build, upgrade, sell, trade, gifts, bulk orders, train, income, limits, the Pit shop, display names |
+| `economy` | Build, upgrade, sell, trade, gifts, bulk orders, train, Apprentices and their Shafts, waypoints, income, limits, the Imp Bazaar and Heartwell at spawn, on the move and after Recall for hunters, display names |
 | `combat` | Fiend attacks, towers, armour, repairs, damage and bounty numbers |
 | `vision` | Fog, height, stealth, inspection, what a snapshot must not reveal |
 | `roles` | Death and return as Spirit or Hound, top bar, carts with passengers, practice tools |
-| `rooms` | The order filter, lobby, chat, reconnect, host migration, rematch |
+| `rooms` | The order filter, lobby, chat, reconnect, host migration, the Fiend leaving, rematch |
 | `terrain` | Client ramps, and the placement preview agreeing with the server |
 | `models`, `fiend` | GLB models, levels, gear, poses and casts, and Quills that never dip under the ground in any clip |
 | `pose` | A caster of Snare or Recall who faces up the screen stands upright again after the spell's pose |
+| `income` | Floating income text: who shows it, how much, and to which side |
 | `selection`, `turn` | Click and box selection, body turns |
 | `views` | What each key and button of the bottom bar does, per role and selection |
 | `balance` | The tables in `balance.md`, and the player counts in `maps.md`, agreeing with `src/shared/balance.ts` |
@@ -125,7 +127,7 @@ All four scripts use Playwright's Chromium and need a running server. `npm run t
 |---|---|---|
 | `tools/browser.ts` | `test:browser` | Solo play: the top bar keeping its size and its clock centred, minimap seams, the follow toggle, a click on the hidden Fiend's logo and on your own, a right-click that keeps the build tray open, a Shift+right-click that queues a stop, building a Mint, Wall and Tower, a click on the ground behind a building, repair, pause, speed, upgrade, the end dialog, and the practice modes (bots idle, funds, shop with its constant size, Quills purchase and sale by click and by key, Recall) |
 | `tools/roles.ts` | `test:browser` | The top bar keeping its size when a Gnome becomes a Spirit, Veteran difficulty, Gnome and Fiend decks, cart seats and jump, Spirit with Hex, Hound health and shop, volume and music saved in `localStorage`, audio starts and loaded sound files |
-| `tools/multi.ts` | `test:multiplayer` | Private lobby: wrong code, taken name, room code, open rooms list, copied invite, loadouts, bots, launch, team chat routing, reconnect from a new browser context, leaving |
+| `tools/multi.ts` | `test:multiplayer` | Private lobby: wrong code, taken name, room code, open rooms list, copied invite, loadouts, the Fiend's own spells, bots, launch, team chat routing, reconnect from a new browser context, leaving |
 | `tools/duel.ts` | `test:duel` | Two human seats on Cinder Hollow, a real-time Gnome against a Fiend: head start, inventory and a live Quills purchase seen by the Gnome under Veil, the Fiend's own attack when Veil ends, victory and defeat dialogs, and a rematch on Drowned Reach |
 
 Environment variables read by these scripts. Grep `process.env` in `tools/` to confirm the list:

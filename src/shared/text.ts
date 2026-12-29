@@ -1,4 +1,5 @@
 // What players read for a kind or an item. The code and the model files keep the old names.
+// The only place a renamed building, unit or item is spelled out: every other text calls nameOf.
 const NAMES: Record<string, string> = {
   Mint: 'Foundry',
   Market: 'Exchange',
@@ -17,6 +18,7 @@ const NAMES: Record<string, string> = {
   Boots: 'Footgear',
 }
 export const nameOf = (kind: string): string => NAMES[kind] ?? kind
+const BAZAAR = 'Imp Bazaar'
 
 export const TEXT = {
   server: {
@@ -60,7 +62,7 @@ export const TEXT = {
   game: {
     fiend: 'Fiend',
     chooseSide: 'Choose your side from 5:00',
-    sentSupplies: (kind: string, id: number) => 'Sent supplies to ' + kind + ' ' + id,
+    sentSupplies: (kind: string, id: number) => 'Sent supplies to ' + nameOf(kind) + ' ' + id,
     inventoryFull: 'Inventory full',
     sellFirst: (item: string) => 'Sell your existing ' + nameOf(item) + ' first',
     requires: (kind: string, level: number) => 'Requires ' + nameOf(kind) + ' ' + level,
@@ -92,12 +94,12 @@ export const TEXT = {
     targetBuilding: (range: number) => 'Target an allied building within ' + range + ' tiles',
     barrierGround: (range: number) => 'Needs open ground within ' + range + ' tiles',
     castFailed: (key: string) => key + ' failed · Target lost or blocked',
-    returnPit: 'Return to the Pit to trade',
+    returnPit: 'Move closer to the ' + BAZAAR,
     needCrystal: 'Need more crystal',
     blockedPit: 'Blocked ground or too close to the Pit',
-    trainBurrow: 'Train an Apprentice at the Digsite',
+    trainBurrow: `Train an ${nameOf('Builder')} at the ${nameOf('Burrow')}`,
     moveToBuild: (range: number) => 'Move within ' + range + ' tiles to build',
-    buildBurrow: 'Build a Digsite closer to crystals',
+    buildBurrow: `Build a ${nameOf('Burrow')} closer to crystals`,
   },
   spells: {
     Hex: 'Target a visible enemy within 6 tiles. Cast for 1s to halve attack speed for 6s.',
@@ -110,12 +112,12 @@ export const TEXT = {
     Blink: 'Cast for 1s to teleport up to 8 tiles, to ground you can see.',
     'Long Blink': 'Cast for 1s to teleport anywhere on the map.',
     Fleet: 'Passive · Move 50% faster.',
-    Veil: 'Turn invisible and move 50% faster for 10s.',
+    Veil: 'Fade to a shimmer and move 50% faster for 10s.',
     Rally: 'Cast for 3s to teleport to a friendly Gnome within 40 tiles.',
     Recall: 'Channel for 1s to return to the Pit to heal and trade.',
-    Prowl: 'Hide and gain speed for 10s. Attacking ends Prowl.',
-    'Silent Claws': 'Attack unseen for 15s. Three uses.',
-    Scan: 'Cast for 1s to reveal a zone anywhere on the map for 12s. Requires Footgear 8.',
+    Prowl: 'Fade and gain speed for 10s. Attacking ends Prowl.',
+    'Silent Claws': 'Attack while faded for 15s. Three uses.',
+    Scan: `Cast for 1s to reveal a zone anywhere on the map for 12s. Requires ${nameOf('Boots')} 8.`,
   } as Record<string, string>,
   combat: {
     damage: (hp: number) => '-' + hp,
@@ -125,6 +127,8 @@ export const TEXT = {
     bought: (crystal: number, gold: number) => '+' + crystal + 'c -' + gold + 'g',
     sold: (crystal: number, gold: number) => '-' + crystal + 'c +' + gold + 'g',
     bounty: (gold: number) => '+' + gold + 'g',
+    goldIncome: (gold: string) => '+' + gold + 'g',
+    crystalIncome: (crystal: string) => '+' + crystal + 'c',
     refund: (gold: number, crystal: number) =>
       [gold && '+' + gold + 'g', crystal && '+' + crystal + 'c'].filter(Boolean).join(' '),
   },
@@ -133,16 +137,11 @@ export const TEXT = {
     controls:
       '<h3>Controls</h3><p>Left-click to select or place. Right-click to move or cancel. Hold Shift and right-click to add more stops to your route. Click the minimap to look, right-click to travel. Pan with arrows or drag with the middle mouse button. Scroll to zoom. B opens Build or Shop. Z X C V cast spells. Q W E R T A S D F G press the buttons in the tray. 1 and 2 turn its pages, and Shift held makes a buy or sell ten times. S stops when no tray is open. Space follows your hero. P pauses in solo. Enter opens team chat in multiplayer. Esc closes.</p>',
     gnome1: '<h2>How to play</h2><h3>Gnome</h3><p>Kill the Fiend with towers. ',
-    gnome2:
-      ' Then place a free Foundry for gold. Fit a Wall in the plot entrance and a Tower just inside. Buildings must be within 8 tiles of you. Leave a one-tile escape route. Hunters cannot fit.</p>',
-    gnome3:
-      '<p>Right-click a wall to keep repairing it. Upgrade your Foundry for income, then your walls and towers. Towers stop firing during upgrades. Click a visible Fiend to inspect equipment. Selling takes two seconds. An Exchange unlocks higher tiers and crystal trading. Train Digger Moles at a Digsite for crystal. Right-click a seam with a Mole selected to change its mine.</p>',
-    fiend:
-      '<h3>Fiend</h3><p>Kill every Gnome. Scout the small squares on the minimap. Right-click a unit to pursue it, or move behind its wall to break through. Each point of building damage earns one gold. Recall to heal and buy gear in the central Pit. You have one life.</p>',
-    roles:
-      '<h3>Second roles</h3><p>If another Gnome survives, you can choose a side at 5:00. Spirits buff towers and Digger Moles within 3 tiles. Hounds hunt alongside the Fiend. Both respawn in 60s.</p>',
-    carts:
-      '<h3>Carts</h3><p>Train one at a Digsite. Select the cart to enter it or take all nearby allies aboard. Right-click ground to drive. Fly over crosses obstacles and Drop all releases everyone. Try these roles and carts from Menu during a solo match.</p>',
+    gnome2: ` Then place a free ${nameOf('Mint')} for gold. Fit a ${nameOf('Wall')} in the plot entrance and a ${nameOf('Tower')} just inside. Buildings must be within 8 tiles of you. Leave a one-tile escape route. Hunters cannot fit.</p>`,
+    gnome3: `<p>Right-click a wall to keep repairing it. Upgrade your ${nameOf('Mint')} for income, then your walls and towers. Towers stop firing during upgrades. Click a visible Fiend to inspect equipment. Selling takes two seconds. An ${nameOf('Market')} unlocks higher tiers and crystal trading. Train ${nameOf('Mole')}s at a ${nameOf('Burrow')} for crystal. Right-click a seam with a ${nameOf('Mole')} selected to change its mine. Right-click ground with a ${nameOf('Burrow')} or ${nameOf('Hall')} selected to set where its new units go. Right-click the building to remove that waypoint.</p>`,
+    fiend: `<h3>Fiend</h3><p>Kill every Gnome. Scout the small squares on the minimap. Right-click a unit to pursue it, or move behind its wall to break through. Each point of building damage earns one gold. Recall to the Pit. Heal near the Heartwell and trade near the ${BAZAAR}. You have one life.</p>`,
+    roles: `<h3>Second roles</h3><p>If another Gnome survives, you can choose a side at 5:00. Spirits buff towers and ${nameOf('Mole')}s within 3 tiles. Hounds hunt alongside the Fiend. Both respawn in 60s.</p>`,
+    carts: `<h3>Carts</h3><p>Train one at a ${nameOf('Burrow')}. Select the cart to enter it or take all nearby allies aboard. Right-click ground to drive. Fly over crosses obstacles and Drop all releases everyone. Try these roles and carts from Menu during a solo match.</p>`,
     end: '<p>Hover over commands for requirements and ability details. The match ends when the Fiend or all Gnomes die.</p>',
     credits: '<p>Some sound effects are made with ElevenLabs (elevenlabs.io).</p>',
   },
@@ -154,7 +153,7 @@ export const TEXT = {
     perSecond: (n: string) => '+' + n + '/s',
     goldTip: (n: string) => n + ' gold',
     crystalTip: (n: string) => n + ' crystal',
-    molesTip: (n: string, cap: string) => 'Digger Moles: ' + n + ' of ' + cap,
+    molesTip: (n: string, cap: string) => nameOf('Mole') + 's: ' + n + ' of ' + cap,
     pauseTip: 'Pause or resume (P)',
     speedTip: 'Change game speed',
     chatTip: 'Team chat (Enter)',
@@ -167,7 +166,8 @@ export const TEXT = {
     trySpirit: 'Try Spirit',
     tryHound: 'Try Hound',
     retireGnome: 'Trying a Spirit or Hound retires your Gnome for the match. Another Gnome must survive.',
-    returnPit: 'Return to the Pit to buy and sell.',
+    returnPit: `Move closer to the ${BAZAAR} to trade.`,
+    attackMoveHint: 'Left-click ground to go there and attack everything on the way · Right-click to cancel',
     snareHint: 'Click ground within 6 tiles to stun the Fiend · Right-click to cancel',
     hexHint: 'Click the visible Fiend within 6 tiles · Right-click to cancel',
     aimHint: (key: string, target: string, range?: number) =>
@@ -176,8 +176,8 @@ export const TEXT = {
       (target === 'Gnome' ? 'an allied Gnome' : target === 'Building' ? 'an allied building' : 'ground') +
       (range ? ' within ' + range + ' tiles' : ' anywhere on the map') +
       ' · Right-click to cancel',
-    richSeam: 'A rich crystal deposit. Digger Moles mine crystal here at twice the normal rate (+100%).',
-    seam: 'A crystal deposit that Digger Moles mine at the normal rate.',
+    richSeam: `A rich crystal deposit. ${nameOf('Mole')}s mine crystal here at twice the normal rate (+100%).`,
+    seam: `A crystal deposit that ${nameOf('Mole')}s mine at the normal rate.`,
     funds: (gold: string, crystal: string) => '+' + gold + ' gold<small>+' + crystal + ' crystal</small>',
   },
   tray: {
@@ -195,8 +195,8 @@ export const TEXT = {
     seats: (used: number, total: number) => used + ' / ' + total + ' seats',
     selected: (n: number) => n + ' selected',
     level: (n: number) => 'Level ' + n,
+    tierName: (name: string, tier: number) => name + ' ' + tier,
     shopLevel: (n: number) => 'Lv ' + n,
-    shaftLevel: (n: number) => 'Shaft ' + n,
     count: (n: number, max: number) => n + '/' + max,
     addCrystal: (n: number) => 'Add ' + n + ' crystal',
     sellCrystal: (n: number) => 'Sell ' + n + ' crystal',
@@ -209,6 +209,7 @@ export const TEXT = {
     previous: 'Previous',
     next: 'Next',
     close: 'Close',
+    back: 'Back',
     sellAll: 'Sell all',
     confirmSell: 'Confirm sell',
     confirm: 'Confirm?',
@@ -216,6 +217,7 @@ export const TEXT = {
     upgradeAll: 'Upgrade all',
     repair: 'Repair',
     attack: 'Attack',
+    attackMove: 'Attack-move',
     follow: 'Follow',
     stop: 'Stop',
     enter: 'Enter',
@@ -236,7 +238,7 @@ export const TEXT = {
       crystal: 'Mining',
       aura: 'Aura',
     } as Record<string, string>,
-    auraName: (range: number) => 'Towers and Moles within ' + range + ' tiles',
+    auraName: (range: number) => `${nameOf('Tower')}s and ${nameOf('Mole')}s within ${range} tiles`,
     auraText: (percent: number) => '+' + percent + '%',
     crowding: (percent: number) => 'Crowding −' + percent + '% income',
   },

@@ -1,12 +1,12 @@
 # Build the Ramp Beacon
 
-Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=ramp-beacon`. Compare the [study](draft.png), [draft mesh](draft.glb) and [finished Demon](../imp-demon/preview.png). Deliver just this asset.
+Read the [shared Blender instructions](../BLENDER.md) first. Work from the repository root with `slug=ramp-beacon`. Use [Highland Road](preview.png) as the current reference. The original wooden post study is superseded.
 
-**Terrain** · One marker, four per ramp. Target 0.55 wide and 1.75 high.
+**Terrain** · One marker, four per ramp. Target 0.78 wide and 1.75 high above ground.
 
 ## Model
 
-Build a short dark post with a flared foot, two brass bands and a small amber spear-shaped lens. Widen the study shaft toward the renderer proportions. Keep the upper rim darker than the lens.
+Build a tapered stone plinth with linked diamonds on all four faces. Frame the amber panes with dark corner posts under a chamfered slate roof. Extend the foot 0.65 tiles below ground to meet sloping corners.
 
 ## Rig and pivots
 
@@ -14,7 +14,7 @@ One centered, grounded mesh for instancing. Zero bones, separate moving parts or
 
 ## Motion at 24 fps
 
-Stationary. Match each foot to its own ramp height. Keep all posts vertical and the amber tip fixed.
+Stationary. Match each foot to its own ramp height. Keep all posts vertical and the amber light fixed.
 
 ## Acceptance shot
 

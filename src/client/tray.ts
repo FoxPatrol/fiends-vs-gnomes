@@ -53,12 +53,11 @@ function bar(hp?: number, max?: number, enemy = false, text = hp + ' / ' + max) 
   )
 }
 
-// Price in gold and crystal, in short form; two lines when both are asked for.
+// Price in gold and crystal, in short form; two lines when both are asked for. A part you can't pay is marked.
 function price(cost: { g: number; c: number }) {
-  const parts = [
-    cost.g && '<i>' + short(cost.g) + goldIcon + '</i>',
-    cost.c && '<i>' + short(cost.c) + crystalIcon + '</i>',
-  ].filter(Boolean)
+  const part = (n: number, have: number, coin: string) =>
+    n && '<i' + (have < n ? ' class="lack"' : '') + '>' + short(n) + coin + '</i>'
+  const parts = [part(cost.g, ui.s.gold, goldIcon), part(cost.c, ui.s.crystal, crystalIcon)].filter(Boolean)
   return '<b class="' + cls(parts.length > 1 && 'two') + '">' + parts.join('') + '</b>'
 }
 
@@ -282,8 +281,10 @@ function head(v: View) {
   const shift = v.bulk ? '<span class="' + cls('x10', ui.shift && 'lit') + '">' + TEXT.tray.shiftTen + '</span>' : ''
   const close = v.fixed
     ? '<i class="cl nil"></i>'
-    : '<button class="cl" data-act="cancel" aria-label="' +
-      TEXT.tray.close +
+    : '<button class="cl" data-act="' +
+      (v.back ? 'grid:' : 'cancel') +
+      '" aria-label="' +
+      (v.back ? TEXT.tray.back : TEXT.tray.close) +
       '">' +
       svg(ARROW_VIEW, ARROW) +
       '</button>'

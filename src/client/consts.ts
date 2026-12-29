@@ -4,6 +4,8 @@ export const PACK_GAIN = 0.8
 export const HEARING_RANGE = 21
 // Minimum seconds between plays of the same cue
 export const CLAW_GAP = 0.28
+// Seconds from the Fiend's blow in the simulation to the contact in his swing animation
+export const FIEND_HIT_DELAY = 0.2
 export const BREAK_GAP = 0.2
 export const SHOT_GAP = 0.19
 // A level 13 Tower fires every 0.2 s. Half of that leaves room for snapshots that arrive late or early.
@@ -24,6 +26,8 @@ export const MODEL_FILES: Record<string, string> = { 'pit-pillar': 'den-pillar' 
 export const HOUND_MODELS = ['hellhound', 'mastiff', 'two-heads']
 // Each Gnome's own color, by seat from 1. The logos in the top bar are drawn with these: tools/player-logos.ts.
 export const GNOME_COLORS = ['#4bddab', '#5b8def', '#f2c83f', '#a873e8', '#f08a3c', '#f07fb4', '#e8ecec']
+// The Builder is drawn smaller than a Gnome, with the Gnome's model until it has its own.
+export const APPRENTICE_SCALE = 0.75
 // Levels before a worn item changes its look.
 export const LEVELS_PER_FORM = 6
 // Levels that share one model file. Kinds not listed have one file.
@@ -38,11 +42,19 @@ export const LEVELS_PER_MODEL: Record<string, number> = {
 }
 // The Fiend's gear files, one per body part group.
 export const FIEND_GEAR = ['claws', 'boots', 'heart', 'armour', 'effigy', 'salve', 'ring']
-export const FIEND_SCALE = 0.9
+export const FIEND_SCALE = 1.8
 // Tiles one loop of his one-second Walk clip covers. His speed divided by this keeps his feet planted.
-export const FIEND_STRIDE = 2.4
+export const FIEND_STRIDE = 4.8
 // Tiles his health bar sits above him on screen, clear of his helm when he faces away.
 export const FIEND_BAR_LIFT = 1.9
+export const FIEND_MODEL_BAR_LIFT = 3.8
+// Circles on the ground: fewest segments, tiles between points, height over the floor, line width in tiles and fill
+// opacity in hex.
+export const CIRCLE = { segments: 64, step: 0.4, lift: 0.03, line: 0.07, alpha: '25' }
+// Half the size in tiles of the cross that marks where a unit goes.
+export const MARK_SIZE = 0.25
+// Fill opacity, in hex, of the small attack-move circle under the hunter. Fainter ones vanish on grass.
+export const REACH_ALPHA = '66'
 // How fast bodies turn, per second. At 8 a turn is about 90% done after 0.3 s.
 export const TURN_RATE = 8
 // A size 4 shaft is drawn at true size, so its bucket lifts this many times the authored distance.
@@ -52,6 +64,16 @@ export const RECOIL_TIMES = [0, 0.083, 0.167, 0.292, 0.417]
 export const RECOIL_LIFTS = [0, 0.08, -0.05, 0.015, 0]
 // Head start seconds left at which the top bar clock turns orange
 export const URGENT_SECONDS = 10
+// Floating text color of each kind. Damage and other events use the default.
+export const EVENT_COLORS: Record<string, string> = {
+  heal: '#9affbf',
+  buy: '#ffe18a',
+  sell: '#ffe18a',
+  bounty: '#ffe18a',
+  goldIncome: '#ffe18a',
+  crystalIncome: '#8fd3ff',
+}
+export const EVENT_COLOR = '#ffae91'
 // From this value on, the top bar shortens numbers so they fit their box
 export const SHORT_FROM = 10_000
 // The same for per-second rates
@@ -98,7 +120,6 @@ export const FX = {
   teeth: 10,
   sparks: 14,
   wisps: 3,
-  hexSides: 6,
   radius: 0.78,
   lift: 0.64,
   trail: 1.25,
@@ -121,14 +142,10 @@ export const FX = {
   ramDip: 0.9,
   keyTilt: -0.68,
   legSwing: 0.65,
-  dash: 0.28,
-  gap: 0.11,
   anchorRadius: 0.45,
   coilWidth: 0.21,
   coilHeight: 0.08,
   coilStep: 0.1,
-  shieldOpacity: 0.36,
-  shieldPulse: 0.12,
   badgeSlope: 0.75,
   castOffset: 1.26,
   castHeight: 0.48,
@@ -168,7 +185,7 @@ export const DIG = {
   settle: 0.5,
   close: 0.75,
   collapse: 0.32,
-  fiend: { radius: 1.23, offset: 0.62, depth: 2.8, stoop: 0.98, crouch: 0.25, swing: 1.15 },
+  fiend: { radius: 2.46, offset: 1.24, depth: 5.6, stoop: 0.98, crouch: 0.5, swing: 1.15 },
   hound: { radius: 0.99, offset: 0.52, depth: 2.6, stoop: 0.45, crouch: 0.08, swing: 1.02 },
   lean: 0.55,
   twist: 0.28,
@@ -249,7 +266,6 @@ export const BOLA = {
   flash: 0.26,
   twist: 0.71,
   coilWidth: 0.72,
-  fadeTrail: 0.5,
   acceleration: 0.38,
   roughness: 0.48,
   trail: 0.093,
@@ -330,3 +346,84 @@ export const PORTRAIT = {
   stillAt: 0.3,
   maxStep: 0.1,
 }
+
+export const STEALTH = {
+  shiftPixels: 2,
+  shade: 0.9,
+  mix: 0.55,
+  light: 0.008,
+  fallbackAlpha: 0.07,
+  lifetime: 0.6,
+  onset: 0.2,
+  puffs: 16,
+  dust: 12,
+  spiral: 2.4,
+  delay: 0.055,
+  burst: 0.16,
+  fadeStart: 0.22,
+  spread: 0.91,
+  curl: 0.93,
+  lift: 3.65,
+  variation: 0.29,
+  base: 0.32,
+  radius: 0.57,
+  grain: 0.032,
+  opacity: 0.8,
+  dustOpacity: 0.86,
+  dustColor: '#f1e2ca',
+  fiend: FIEND_SCALE * 1.72,
+}
+
+// Highland Road artwork in floor texels, downhill along X.
+export const RAMP = {
+  scale: 16,
+  length: 48,
+  width: 64,
+  course: 8,
+  curb: 6,
+  chip: 1.5,
+  seam: 0.6,
+  joints: [
+    [24, 44],
+    [17, 39],
+    [28, 47],
+    [19, 41],
+    [24, 46],
+    [16, 38],
+  ],
+  slabs: ['#bba891', '#aa9784', '#c7b59d', '#b3a18f', '#bcad9c'],
+  border: ['#716b69', '#827b77', '#645f61'],
+  moss: [
+    [7, 6],
+    [24, 55],
+    [39, 6],
+    [31, 28],
+    [16, 42],
+  ],
+  mossSize: 3,
+  arrow: 'M 9 19 L 1 32 L 9 45 L 13 45 L 6 32 L 13 19 Z',
+  marks: [7, 26],
+  outline: 2.8,
+  bevel: 1,
+}
+
+// Draw scenery after the floor so only their exposed surfaces mark the stencil.
+export const SCENERY_ORDER = 10
+export const SCENERY_FOG_DIVISOR = 4
+export const FOG_QUAD_SIZE = 2
+
+export const DEN_ART = {
+  props: {
+    heartwell: { turn: 0, color: '#52ffc2' },
+    'imp-bazaar': { turn: 0, color: '#ffb038' },
+    'claw-rack': { turn: -0.16, color: '#ed9526' },
+    'fang-vault': { turn: -0.34, color: '#ae2545' },
+  },
+  shadow: { width: 1.53, depth: 0.94, feather: 1.38 },
+  cross: { period: 1.1, count: 3, size: 0.34, stroke: 0.09, lift: 0.78, blur: 6 },
+  fallbackWidth: 0.85,
+  labelOffset: 2,
+}
+
+// Basalt on the rock belt around raised plots.
+export const BASALT = { belt: 3, minHeight: 0.55, heightSpread: 0.66, setback: 0.39, shoulderHeight: 0.73 }

@@ -4,6 +4,8 @@ import { mapPlayers, maps, spells, type SpellKey } from '../shared/balance.ts'
 import { difficulties, type Difficulty } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
 
+const FIEND_ABILITIES: SpellKey[] = ['Recall', 'Prowl', 'Silent Claws', 'Scan']
+
 // A row of buttons of which one is chosen. A marker slides to it.
 export type Option = { value: string; label: string; html: string }
 export function pick(id: string, options: Option[], choose: (value: string) => void) {
@@ -71,3 +73,15 @@ export function spellOption(key: SpellKey): Option {
     '</span>'
   return { value: key, label: key, html }
 }
+
+// The Fiend's fixed spells. There is nothing to choose, so the buttons only show their tips.
+export const fiendAbilities = () =>
+  FIEND_ABILITIES.map((key) => {
+    const option = spellOption(key)
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'ability'
+    b.setAttribute('aria-label', option.label)
+    b.innerHTML = option.html
+    return b
+  })

@@ -5,6 +5,8 @@ import { Batch, type Part } from './shapes.ts'
 import { blue, gold, rock } from './paint.ts'
 import { mini } from './minimap.ts'
 import { paintRamp, rampPoint } from './terrain.ts'
+import { BASALT, DEN_ART as D } from './consts.ts'
+import { den } from '../shared/balance.ts'
 import { mid } from '../shared/model.ts'
 
 // Paints the floor, minimap and terrain mesh, and places the scenery models. Returns the terrain mesh.
@@ -67,8 +69,26 @@ export function buildLand(board: Board) {
         c.fillRect(i * z + 7, j * z + 4, 1, 1)
       }
       const spot = { x, y, z: height, turn: n * 5 }
-      if (k === '#')
-        stand('boulder', spot, [
+      if (k === '#') {
+        const { belt, minHeight, heightSpread } = BASALT
+        const cliff = w.heights
+          .slice(Math.max(0, j - belt), j + belt + 1)
+          .some((row) => row.slice(Math.max(0, i - belt), i + belt + 1).includes('H'))
+        const place: Place = { ...spot }
+        if (cliff) {
+          place.scaleY = minHeight + heightSpread * n
+          // Keep the taller columns and their broken feet off the lanterns.
+          const rampAt = (dx: number, dy: number) => Number(w.heights[j + dy]?.[i + dx] === 'R')
+          const dx = rampAt(-1, 0) - rampAt(1, 0)
+          const dy = rampAt(0, -1) - rampAt(0, 1)
+          if (dx || dy) {
+            place.x += dx * BASALT.setback
+            place.y += dy * BASALT.setback
+            place.z = board.ground.at(place.x, place.y)
+            place.scaleY = Math.min(place.scaleY, BASALT.shoulderHeight)
+          }
+        }
+        stand(cliff ? 'basalt' : 'boulder', place, [
           [
             'ball',
             x,
@@ -81,6 +101,7 @@ export function buildLand(board: Board) {
             n * 5,
           ],
         ])
+      }
       if (k === 'T')
         stand('pine', { ...spot, z: 0 }, [
           ['cone', x, y, 1.15, 1.68, 2 + n, 1.68, n > 0.5 ? '#25614a' : '#194837', n * 5],
@@ -111,6 +132,28 @@ export function buildLand(board: Board) {
     c.arc(center.x * z, center.y * z, r * z, 0, Math.PI * 2)
     c.stroke()
   }
+  for (const name of Object.keys(den.props) as (keyof typeof den.props)[]) {
+    const { turn, color } = D.props[name]
+    const x = center.x + den.props[name].x,
+      y = center.y + den.props[name].y
+    c.save()
+    c.translate(x * z, y * z)
+    c.rotate(-turn)
+    c.scale(D.shadow.width * z, D.shadow.depth * z)
+    const shade = c.createRadialGradient(0, 0, 0, 0, 0, D.shadow.feather)
+    shade.addColorStop(0, '#1c0b21eb')
+    shade.addColorStop(1, '#1c0b2100')
+    c.fillStyle = shade
+    c.fillRect(-D.shadow.feather, -D.shadow.feather, D.shadow.feather * 2, D.shadow.feather * 2)
+    if (!board.renderer) {
+      c.fillStyle = color
+      c.beginPath()
+      c.arc(0, 0, D.fallbackWidth, 0, Math.PI * 2)
+      c.fill()
+    }
+    c.restore()
+    stand(name, { x, y, z: 0, turn }, [['gem', x, y, 1, 1, 1, 1, color]])
+  }
   for (const i of [-5, 5])
     for (const j of [-5, 5])
       stand('pit-pillar', { x: center.x + i, y: center.y + j, z: 0, turn: 0 }, [
@@ -124,7 +167,7 @@ export function buildLand(board: Board) {
       board.models.load(name, () => {
         board.land.remove(batch.group)
         batch.dispose()
-        board.models.place(name, places)
+        board.models.place(board.land, name, places)
       })
   }
   const tex = new T.CanvasTexture(board.floor)

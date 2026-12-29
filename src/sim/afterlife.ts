@@ -4,6 +4,7 @@ import { TEXT } from '../shared/text.ts'
 import { dt } from './consts.ts'
 import { disembark } from './transport.ts'
 import { entity, type Player } from './player.ts'
+import { landing } from './movement.ts'
 import type { Game } from './game.ts'
 
 // Death, and the return as a Spirit or a Hound.
@@ -21,7 +22,6 @@ export function defeat(g: Game, p: Player, reward = true) {
     p.death = Math.max(g.t, dt)
     if (p.id) {
       p.gold = p.crystal = 0
-      p.builders = []
       p.spells = []
       if (g.t >= start && g.players.some((q) => q.id && !q.death && q.active) && reward) {
         const bounty = eliminationGold(g.players.length - 1)
@@ -65,5 +65,6 @@ export function revive(g: Game, p: Player, role: Role, practice = false) {
   p.lastSeen = undefined
   p.attackAt = 0
   p.nextThink = g.t
+  Object.assign(p.unit, landing(g, p.unit, spawn))
   g.units.push(p.unit)
 }

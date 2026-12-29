@@ -1,3 +1,4 @@
+import { RAMP } from './consts.ts'
 import type { World, Point, Plot, Box, Entity } from '../shared/model.ts'
 import { legalGround, distance, mid, overlaps } from '../shared/model.ts'
 
@@ -45,43 +46,70 @@ export class Terrain {
     )
   }
 }
-// Paint tapered stone steps and uphill arrows directly into the terrain texture.
+// The same tile artwork rotates with the entrance on all four sides.
 export function paintRamp(c: CanvasRenderingContext2D, p: Plot, scale: number) {
   c.save()
   const start = rampPoint(p, 0, 0),
     { x, y } = p.outward
   c.scale(scale, scale)
   c.transform(x, y, Math.abs(y), Math.abs(x), start.x, start.y)
-  const grad = c.createLinearGradient(0, 0, 3, 0)
-  grad.addColorStop(0, '#e1c387')
-  grad.addColorStop(0.55, '#ac8c63')
-  grad.addColorStop(1, '#65503f')
-  c.fillStyle = grad
-  c.fillRect(0, 0, 3, 4)
-  for (let i = 0; i < 6; i++) {
-    c.fillStyle = '#362a2580'
-    c.fillRect(i * 0.5 + 0.425, 0, 0.075, 4)
-    c.fillStyle = '#ffedbd88'
-    c.fillRect(i * 0.5, 0, 0.065, 4)
-  }
-  for (const i of [0, 3.8]) {
-    c.fillStyle = '#392a20'
-    c.fillRect(0, i, 3, 0.2)
-    c.fillStyle = '#ffce69'
-    c.fillRect(0, i + 0.055, 3, 0.09)
-  }
-  c.lineJoin = 'round'
-  for (const d of [0.7, 1.65]) {
+  const { length, width, course, curb, chip, seam, slabs, border } = RAMP
+  c.scale(1 / RAMP.scale, 1 / RAMP.scale)
+  c.fillStyle = '#51463e'
+  c.fillRect(0, 0, length, width)
+  function stone(left: number, top: number, bottom: number, color: string) {
+    const right = left + course - seam
+    bottom -= seam
     c.beginPath()
-    c.moveTo(d + 0.55, 1.08)
-    c.lineTo(d, 2)
-    c.lineTo(d + 0.55, 2.92)
-    c.strokeStyle = '#5e472b'
-    c.lineWidth = 0.32
+    c.moveTo(left, top + chip)
+    c.lineTo(left + chip, top)
+    c.lineTo(right, top)
+    c.lineTo(right, bottom - chip)
+    c.lineTo(right - chip, bottom)
+    c.lineTo(left, bottom)
+    c.closePath()
+    c.fillStyle = color
+    c.fill()
+    c.beginPath()
+    c.moveTo(left, bottom)
+    c.lineTo(left, top + chip)
+    c.lineTo(left + chip, top)
+    c.lineTo(right, top)
+    c.strokeStyle = '#fff0cc85'
+    c.lineWidth = RAMP.bevel
     c.stroke()
-    c.strokeStyle = '#ffeab5'
-    c.lineWidth = 0.155
-    c.stroke()
+  }
+  let slab = 0
+  for (const [row, joints] of RAMP.joints.entries()) {
+    const left = row * course
+    let top = curb
+    for (const bottom of [...joints, width - curb]) {
+      stone(left, top, bottom, slabs[slab++ % slabs.length])
+      top = bottom
+    }
+    stone(left, 0, curb, border[row % border.length])
+    stone(left, width - curb, width, border[(row + 1) % border.length])
+  }
+  for (const [u, v] of RAMP.moss) {
+    c.fillStyle = '#748036'
+    c.fillRect(u, v, RAMP.mossSize, RAMP.mossSize)
+    c.fillStyle = '#a1aa4c'
+    c.fillRect(u, v, chip, chip)
+  }
+  const arrow = new Path2D(RAMP.arrow)
+  c.lineJoin = 'round'
+  for (const d of RAMP.marks) {
+    c.save()
+    c.translate(d, 0)
+    c.strokeStyle = '#4b3426'
+    c.lineWidth = RAMP.outline
+    c.stroke(arrow)
+    c.fillStyle = '#ffc444'
+    c.fill(arrow)
+    c.strokeStyle = '#ffe696'
+    c.lineWidth = RAMP.bevel
+    c.stroke(arrow)
+    c.restore()
   }
   c.restore()
 }

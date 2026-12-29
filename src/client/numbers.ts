@@ -1,11 +1,12 @@
 import { distance, mid, type BuildingHit, type Snapshot } from '../shared/model.ts'
+import { incomeTexts } from './income.ts'
 import { ctx } from './paint.ts'
 import type { Board } from './board.ts'
 
 // Floating damage and event numbers. They live on one Board, so a new map starts empty.
 export class Numbers {
   numbers: (BuildingHit & { born: number })[] = []
-  eventNumbers: { id: number; x: number; y: number; t: number; label: string; kind: string; born: number }[] = []
+  eventNumbers: { id: number; x: number; y: number; label: string; kind: string; born: number; payer?: number }[] = []
   private seenEvents = new Set<number>()
   // Queues the hits and events that are new since the previous snapshot.
   impacts(previous: Snapshot | undefined, s: Snapshot) {
@@ -30,6 +31,7 @@ export class Numbers {
         this.eventNumbers.push({ ...event, label: event.text, born })
       this.seenEvents.add(event.id)
     }
+    for (const n of incomeTexts(previous, s)) this.eventNumbers.push({ ...n, payer: n.id, born })
     if (this.seenEvents.size > 2000) this.seenEvents = new Set(s.events.map((event) => event.id))
   }
   // Floats each number up and fades it out, stacking the ones that land on the same spot.
@@ -66,8 +68,10 @@ export class Numbers {
         pt = board.screen(n)
       const cell = Math.round(n.x * 2) + ':' + Math.round(n.y * 2)
       const stack = eventStacks.get(cell) ?? 0
-      eventStacks.set(cell, stack + 1)
-      const unit = board.state?.units.find((a) => distance(mid(a), n) < 1.5)
+      // Income comes every second: stacking it would make the older number jump.
+      if (n.payer === undefined) eventStacks.set(cell, stack + 1)
+      const units = board.state?.units
+      const unit = units?.find((a) => a.id === n.payer) ?? units?.find((a) => distance(mid(a), n) < 1.5)
       const top = unit ? Math.max(unit.size * 0.65, board.models.top(unit.id) * 0.8) * board.zoom : 24
       const y = pt.y - top - 22 - age * 58 - stack * 19
       ctx.globalAlpha = Math.min(1, (1 - age) * 2.8)
@@ -76,9 +80,11 @@ export class Numbers {
       ctx.fillStyle =
         n.kind === 'heal'
           ? '#9affbf'
-          : n.kind === 'buy' || n.kind === 'sell' || n.kind === 'bounty'
+          : n.kind === 'buy' || n.kind === 'sell' || n.kind === 'bounty' || n.kind === 'goldIncome'
             ? '#ffe18a'
-            : '#ffae91'
+            : n.kind === 'crystalIncome'
+              ? '#8fd3ff'
+              : '#ffae91'
       ctx.strokeText(n.label, pt.x, y)
       ctx.fillText(n.label, pt.x, y)
     }

@@ -150,6 +150,7 @@ test('Hound shares hunter vision, equipment, donations, recall and a 60s respawn
   Object.assign(p.unit, p.plot.gate)
   Object.assign(r.unit, q.unit)
   assert.ok(visible(g, r, q.unit))
+  g.command(r, { action: 'stop' }) // Clear any target acquired on release before testing friendly fire.
   g.command(r, { action: 'target', id: p.id })
   assert.ok(!r.order)
   g.command(p, { action: 'spell', key: 'Recall' })

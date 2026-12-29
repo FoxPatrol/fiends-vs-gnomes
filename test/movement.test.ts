@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Grid } from '../src/sim/map.ts'
 import { fiendSpeed, gnomeSpeed, hz, ownedSpeed, quick, start } from '../src/shared/balance.ts'
-import { distance, mid, overlaps, type Command } from '../src/shared/model.ts'
+import { pitSpawn, walkable, distance, mid, overlaps, type Command } from '../src/shared/model.ts'
 import { arena, match, worlds } from './setup.ts'
+import { entity } from '../src/sim/player.ts'
 import { moveSpeed } from '../src/sim/rules.ts'
 import { makeCart } from '../src/sim/economy.ts'
 import { TEXT } from '../src/shared/text.ts'
@@ -15,7 +16,7 @@ test('Every marked gate seals its plot for a two-tile hunter and leaves a back d
     for (const plot of w.plots) {
       const dest = { ...plot.stand, size: 1 },
         gate = { ...plot.gate, size: 2 }
-      const pit = { x: w.pit.x + 5, y: w.pit.y + 5, size: 2 }
+      const pit = { ...pitSpawn(w.pit), size: 2 }
       assert.equal(grid.path(pit, dest).score, 0, w.name + ' ' + plot.id)
       grid.mark(gate, 77)
       assert.ok(grid.path(pit, dest).score > 0)
@@ -161,13 +162,21 @@ test('A straight line needs the whole body to pass', () => {
 test('Moles, Sellswords and Carts glide like players, and go around a wall built on their way', () => {
   for (const [kind, speed] of Object.entries(ownedSpeed)) {
     const { g, p } = arena()
-    if (kind === 'Mole') g.w.rows[22] = '.'.repeat(31) + '*' + '.'.repeat(8)
+    if (kind === 'Mole') {
+      g.w.rows[22] = '.'.repeat(31) + '*' + '.'.repeat(8)
+      g.w.mines.push({ x: 31, y: 22 })
+    }
     makeCart(g, p, p.unit, 1, true)
     const u = g.own(p, 'Cart')[0]
     if (kind !== 'Cart') Object.assign(u, { kind, passengers: undefined })
     Object.assign(u, { x: 20, y: 22 })
     const x = kind === 'Mole' ? 31 : 30
-    const modes: Record<typeof kind, 'cart' | 'mine' | 'send'> = { Cart: 'cart', Mole: 'mine', Sellsword: 'send' }
+    const modes: Record<typeof kind, 'cart' | 'mine' | 'send'> = {
+      Cart: 'cart',
+      Mole: 'mine',
+      Sellsword: 'send',
+      Builder: 'send',
+    }
     g.command(p, { action: modes[kind], key: 'drive', id: u.id, x, y: 22 } as Command)
     let before = mid(u)
     for (let i = 0; i < 6 * hz; i++) {
@@ -184,6 +193,30 @@ test('Moles, Sellswords and Carts glide like players, and go around a wall built
     assert.equal(u.motion, undefined)
     if (kind === 'Mole') assert.ok(p.mining > 0)
   }
+})
+
+test('A Mole walks where its owner sends it and stops mining, until it is sent beside a crystal again', () => {
+  const { g, p, q, run } = arena(2)
+  g.w.rows[22] = '.'.repeat(31) + '*' + '.'.repeat(8)
+  g.w.mines.push({ x: 31, y: 22 })
+  const mole = entity(g.nextId++, p.id, 'Mole', { x: 30, y: 22 }, 1, 50)
+  g.units.push(mole)
+  const send = (x: number, y: number, by = p) => g.command(by, { action: 'mine', id: mole.id, x, y })
+  send(31, 22)
+  g.step()
+  assert.ok(p.mining > 0)
+  send(24, 27, q)
+  run(4)
+  assert.deepEqual([mole.x, mole.y], [30, 22], 'only the owner moves it')
+  send(24, 27)
+  // Longer than the retry that brings a lost Mole back to its crystal.
+  run(8)
+  assert.deepEqual([mole.x, mole.y, mole.motion], [24, 27, undefined])
+  assert.equal(p.mining, 0)
+  assert.equal(g.view(p.id).units.find((a) => a.id === mole.id)!.incomeRate, 0)
+  send(31, 23)
+  run(5)
+  assert.ok(p.mining > 0)
 })
 
 test('A Cart stopped or jumping between two tiles does not keep its old spot', () => {
@@ -227,7 +260,7 @@ test('A move order right after a teleport starts from the new place', () => {
   run(3)
   g.command(p, { action: 'move', x: 30, y: 30 })
   g.step()
-  assert.ok(distance(p.unit.motion!, mid(friend)) < 0.3)
+  assert.ok(distance(p.unit.motion!, mid(friend)) < 1.3)
 })
 
 test('Player motion exposes fractional positions and keeps the last direction while stopped', () => {
@@ -274,6 +307,49 @@ test('Queued moves run in order, and any new order drops them', () => {
   assert.deepEqual(at(), held)
 })
 
+test('An attack-move fights what he touches on the way, Gnomes first, then walks on', () => {
+  const { g, r, p, run } = arena()
+  Object.assign(r.unit, { x: 20, y: 30 })
+  Object.assign(p.unit, { x: 2, y: 38 })
+  // The first Wall stands one tile clear of the way, the second right beside it.
+  const [clear, wall] = [
+    { x: 23, y: 33 },
+    { x: 26, y: 32 },
+  ].map((at, i) => {
+    const a = entity(500 + i, 1, 'Wall', at, 2, 200)
+    g.units.push(a)
+    g.grid.mark(a, a.id)
+    return a
+  })
+  g.command(r, { action: 'move', x: 34, y: 30, attack: true })
+  run(0.1)
+  assert.equal(r.order?.target, undefined)
+  run(2)
+  assert.equal(clear.hp, 200)
+  assert.equal(r.order?.target, wall.id)
+  // A Gnome in reach takes over from the Wall.
+  Object.assign(p.unit, { x: r.unit.x, y: r.unit.y - 1, hp: 1000, max: 1000 })
+  run(0.1)
+  assert.equal(r.order?.target, p.unit.id)
+  // Also from a fresh order, with both in reach and the Wall just as near.
+  g.command(r, { action: 'move', x: 34, y: 30, attack: true })
+  run(0.05)
+  assert.equal(r.order?.target, p.unit.id)
+  // He slips away, so the Wall falls and the walk ends at its goal.
+  Object.assign(p.unit, { x: 2, y: 38 })
+  wall.hp = 1
+  run(8)
+  assert.equal(g.byId(wall.id), undefined)
+  assert.equal(clear.hp, 200)
+  assert.deepEqual({ x: r.unit.x, y: r.unit.y }, { x: 34, y: 30 })
+})
+
+test('A Gnome cannot attack-move', () => {
+  const { g, p } = arena()
+  g.command(p, { action: 'move', x: 24, y: 20, attack: true })
+  assert.equal(p.order?.sweep, undefined)
+})
+
 test('The move queue has a cap', () => {
   const { g, p } = arena()
   for (let i = 0; i < MAX_QUEUE + 5; i++) g.command(p, { action: 'move', x: 25, y: 20, queue: true })
@@ -289,4 +365,51 @@ test('A stop that cannot be reached does not end the route', () => {
   g.command(p, { action: 'move', x: 20, y: 17, queue: true })
   run(6)
   assert.deepEqual([p.unit.x, p.unit.y], [20, 17])
+})
+
+test('Pit props block both body sizes even on wall-breaking routes, leaving a clear aisle', () => {
+  for (const w of worlds) {
+    const grid = new Grid(w)
+    const center = mid(w.pit)
+    for (const [dx, dy] of [
+      [-3, -5],
+      [2, -5],
+      [5, -2],
+      [0, 0],
+    ]) {
+      const x = center.x + dx,
+        y = center.y + dy
+      assert.equal(walkable(w, x, y), false)
+      for (const size of [1, 2]) {
+        assert.equal(grid.fits(x, y, size), false)
+        assert.equal(grid.fits(x, y, size, true), false)
+      }
+    }
+    const start = { ...pitSpawn(w.pit), size: 2 }
+    assert.ok(grid.fits(start.x, start.y, start.size))
+    for (const dy of [-4, -3]) {
+      const west = { x: center.x - 5, y: center.y + dy, size: 2 }
+      const east = { x: center.x + 2, y: west.y, size: 2 }
+      assert.equal(grid.path(start, west).score, 0)
+      assert.ok(grid.clearLine(west, east))
+    }
+  }
+})
+
+test('Hunters route around the Heartwell and Gnomes cannot Blink into it', () => {
+  const { g, r, p } = arena()
+  Object.assign(p.unit, { x: 8, y: 12 })
+  g.command(p, { action: 'spell', key: 'Blink', x: 8, y: 8 })
+  assert.equal(p.unit.cast, undefined)
+  Object.assign(p.unit, { x: 30, y: 30 })
+  Object.assign(r.unit, { x: 4, y: 7 })
+  const goal = { x: 10, y: 7 }
+  assert.equal(g.grid.clearLine(r.unit, goal), false)
+  g.command(r, { action: 'move', ...goal })
+  for (let i = 0; i < 3 * hz && r.order; i++) {
+    g.step()
+    const c = r.unit.motion ?? mid(r.unit)
+    assert.ok(Math.abs(c.x - 8) >= 2 || Math.abs(c.y - 8) >= 2)
+  }
+  assert.equal(distance(r.unit, goal), 0)
 })

@@ -4,7 +4,17 @@ import type { Board } from '../src/client/board.ts'
 import { num } from '../src/client/figures.ts'
 import { ui } from '../src/client/state.ts'
 import { dockCells, keyAct, view, type Cell, type Key } from '../src/client/views.ts'
-import { bulk, gear, gifts, market, spirits, type BuildingKind } from '../src/shared/balance.ts'
+import {
+  builder,
+  bulk,
+  buildings,
+  gear,
+  gifts,
+  market,
+  moles,
+  spirits,
+  type BuildingKind,
+} from '../src/shared/balance.ts'
 import { TEXT } from '../src/shared/text.ts'
 import { hurt } from '../src/sim/combat.ts'
 import type { Game } from '../src/sim/game.ts'
@@ -22,6 +32,7 @@ const TOWER = { x: 20, y: 17 }
 const HOME = { x: 22, y: 20 }
 const MARKET = { x: 22, y: 25 }
 const HALL = { x: 24, y: 20 }
+const SHAFT_KEYS = 'QWERASDF'
 
 // Points the client state at seat's snapshot. ids is the board selection, lead first; no ids means nothing inspected.
 function look(g: Game, seat: number, ids: number[] = [], panel = '') {
@@ -42,7 +53,8 @@ function look(g: Game, seat: number, ids: number[] = [], panel = '') {
   ui.s = g.view(seat)
   ui.multi = { playing: false } as never
   ui.panel = panel
-  ui.levels = { shop: 1, Shaft: 1, Burrow: 1, Hall: 1 }
+  ui.levels = { shop: 1, Hall: 1 }
+  ui.grid = ''
   ui.selling = false
   ui.confirmSell = false
   ui.shift = false
@@ -60,7 +72,6 @@ const BUILD_ROWS: [Key, string][] = [
   ['R', 'place:Hall'],
   ['T', 'place:Tower'],
   ['A', 'place:Library'],
-  ['S', 'place:Shaft'],
   ['D', 'place:Burrow'],
   ['F', 'place:Mint'],
   ['G', 'place:Granary'],
@@ -88,13 +99,6 @@ test('build panel: a built Mint is marked done', () => {
   look(g, p.id, [], 'build')
   assert.equal(shown('F')?.mark, 'done')
   assert.equal(shown('F')?.state, 'off')
-})
-
-test('build panel: Digit1 and Digit2 turn the Shaft level page', () => {
-  const { g, p } = arena()
-  look(g, p.id, [], 'build')
-  assert.equal(keyAct('Digit1'), 'level:-1')
-  assert.equal(keyAct('Digit2'), 'level:1')
 })
 
 const OWN_ROWS: [BuildingKind, { x: number; y: number }, boolean][] = [
@@ -162,28 +166,54 @@ for (const [name, shift, crystal, gold] of MARKET_ROWS) {
   })
 }
 
-test('burrow: A trains a Builder, S nothing, D a Mole, F a Cart while the Cart level exists', () => {
+test('burrow: A trains a Builder, D and F open a grid, and each grid buys tier 1 on Q, tier 2 on W and so on', () => {
   const { g, p, build, run } = arena()
   p.gold = FUNDS
   const burrow = build('Burrow', HOME)
   run(BUILT_SECONDS)
   look(g, p.id, [burrow.id])
-  assert.equal(keyAct('KeyA'), 'train:Builder')
-  assert.equal(keyAct('KeyS'), undefined)
-  assert.equal(keyAct('KeyD'), 'train:Mole')
-  assert.equal(keyAct('KeyF'), 'train:Cart')
-  ui.levels.Burrow = 4
-  assert.equal(keyAct('KeyF'), undefined)
+  const acts = (keys: string) => keys.split('').map((key) => keyAct('Key' + key))
+  assert.deepEqual(acts('ASDF'), ['train:Builder:1', undefined, 'grid:Mole', 'grid:Cart'])
+  const tiers = { Mole: 8, Cart: 3 }
+  for (const kind of ['Mole', 'Cart'] as const) {
+    ui.grid = kind
+    const want = Array.from({ length: 8 }, (_, i) => (i < tiers[kind] ? `train:${kind}:${i + 1}` : undefined))
+    assert.deepEqual(acts('QWERASDF'), want)
+    assert.equal(view()?.back, true)
+  }
 })
 
-test('burrow: F shows the Cart at level 3', () => {
+test('every Mole tier has a key in its grid', () => assert.ok(moles.length <= 8))
+
+test('builder: a trained Apprentice gives one Shaft per tier on Q to F', () => {
   const { g, p, build, run } = arena()
-  p.gold = FUNDS
+  p.gold = p.crystal = FUNDS
   const burrow = build('Burrow', HOME)
   run(BUILT_SECONDS)
-  look(g, p.id, [burrow.id])
-  ui.levels.Burrow = 3
-  assert.equal(keyAct('KeyF'), 'train:Cart')
+  g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
+  run(builder.seconds)
+  look(g, p.id, [g.own(p, 'Builder').at(-1)!.id])
+  const want = buildings.Shaft.map((_, i) => `place:Shaft:${i + 1}`)
+  assert.deepEqual(
+    SHAFT_KEYS.split('').map((key) => keyAct('Key' + key)),
+    want,
+  )
+})
+
+test('builder: an Apprentice still training gives no key', () => {
+  const { g, p, build, run } = arena()
+  p.gold = p.crystal = FUNDS
+  const burrow = build('Burrow', HOME)
+  run(BUILT_SECONDS)
+  g.command(p, { action: 'train', key: 'Builder', id: burrow.id })
+  look(g, p.id, [g.own(p, 'Builder').at(-1)!.id])
+  assert.ok(SHAFT_KEYS.split('').every((key) => keyAct('Key' + key) === undefined))
+})
+
+test('build panel: key S gives nothing', () => {
+  const { g, p } = arena()
+  look(g, p.id, [], 'build')
+  assert.equal(keyAct('KeyS'), undefined)
 })
 
 test('hall: S trains a Sellsword', () => {
@@ -192,7 +222,7 @@ test('hall: S trains a Sellsword', () => {
   const hall = build('Hall', HALL)
   run(BUILT_SECONDS)
   look(g, p.id, [hall.id])
-  assert.equal(keyAct('KeyS'), 'train:Sellsword')
+  assert.equal(keyAct('KeyS'), 'train:Sellsword:1')
 })
 
 const SHOP_ROWS: [Key, string][] = [

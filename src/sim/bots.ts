@@ -1,4 +1,4 @@
-import { hunter, distance, mid, gap, inside, sees, type Entity, type Point } from '../shared/model.ts'
+import { atShop, atWell, hunter, distance, mid, gap, inside, sees, type Entity, type Point } from '../shared/model.ts'
 import {
   buildReach,
   buildings,
@@ -52,7 +52,8 @@ export function think(g: Game, p: Player) {
       gap(a, u) +
       (a.kind === 'Gnome' ? -14 : a.kind === 'Tower' ? -2 : a.kind === 'Spirit' ? 6 : a.kind === 'Wall' ? 14 : 0)
     const victim = enemies.sort((a, b) => score(a) - score(b))[0]
-    if (g.atPit(p) && (!victim || gap(victim, u) > 3)) {
+    const home = atShop(g.w.pit, u) && atWell(g.w.pit, u)
+    if (home && (!victim || gap(victim, u) > 3)) {
       p.retreat = false
       const plan: ItemName[] = ['Claw', 'Pauldron', 'Bracers', 'Armour', 'Claw', 'Claw']
       const next = plan[p.items.length]
@@ -97,7 +98,7 @@ export function think(g: Game, p: Player) {
       (!victim || victim.kind === 'Wall') &&
       p.gold >= 500 &&
       p.earned - p.raidGold >= 300 &&
-      !g.atPit(p)
+      !home
     ) {
       p.retreat = true
       return

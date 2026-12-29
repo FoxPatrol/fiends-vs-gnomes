@@ -60,7 +60,7 @@ One Node process, `src/server/main.ts`, serves the built browser client over HTT
 
 ### Socket limits and backpressure
 
-- `maxPayload` is 2048 bytes. A larger frame closes the socket. Each socket has a budget of 60 messages, refilled at 30 per second. A group order (`ids`, for sell, upgrade, mine, send and cart, up to `MAX_GROUP` ids) is one message, because the 24-command queue would drop the rest of a big group; it costs extra budget by size (`GROUP_COST` in `consts.ts`). Messages over budget, invalid JSON and messages without a string `action` are dropped without a reply.
+- `maxPayload` is 2048 bytes. A larger frame closes the socket. Each socket has a budget of 60 messages, refilled at 30 per second. A group order (`ids`, for sell, upgrade, mine, waypoint, send and cart, up to `MAX_GROUP` ids) is one message, because the 24-command queue would drop the rest of a big group; it costs extra budget by size (`GROUP_COST` in `consts.ts`). Messages over budget, invalid JSON and messages without a string `action` are dropped without a reply.
 - Backpressure: above 100 KB buffered, snapshots (messages with `units`) are skipped unless the game has a winner. Solo sockets do the same. Room chat and room info are kept until 1 MB, where the socket is closed.
 - Liveness: the server pings every 10 s and drops a socket that missed a pong (10 to 20 s). Room sockets also answer the app-level `heartbeat`, which the client sends every 5 s.
 
@@ -116,12 +116,13 @@ The Fiend takes slot 0 and gnomes take slots 1 and up. Gnomes get the spells the
 | Situation | Time | Result |
 |---|---|---|
 | Lobby seat offline | 60 s (`grace`, `src/shared/rooms.ts`) | Seat removed. |
-| Match seat offline | 60 s | `bot()` takes the seat and sets `player.left`, shown in `stats`. The token still works. Resume clears `left`. |
+| Match seat offline | 60 s | `bot()` takes the seat and sets `player.left`, shown in `stats`. The token still works. Resume clears `left`. The Fiend's seat ends the match instead. |
 | Lobby room with no connected seat | 60 s | Room deleted. |
 | Match room with no connected seat | 15 min (900000 ms) | Room deleted. |
-| Explicit `leave` | Immediate | Match: slot becomes a bot with `left` set, so the top bar crosses it out. Seat removed. |
+| Explicit `leave` | Immediate | Match: slot becomes a bot with `left` set, so the top bar crosses it out. Seat removed. The Fiend's seat also ends the match. |
 
 - **Host migration.** `Rooms.migrate` makes the first connected seat host. It runs at once when the host leaves, and after the grace time when the host is offline. With nobody connected, the host falls back to the first seat.
+- **No bot replaces a human Fiend.** `bot()` calls `defeat` on that player, and the next `game.step()` makes the Gnomes win. A match that already has a winner keeps it.
 - `bot()` clears the seat's order and resets its `nextThink`. It exits a cart. If the player owns a Mint, its plot moves to the one nearest that Mint.
 
 ### Chat
@@ -183,6 +184,7 @@ Compose and Make read `FVG_MODE` and `FVG_PORT`, not the server. Flags: `--dev` 
 
 ## Decisions
 
+- 2026-12-29: The match ends with a Gnome win when the Fiend's player leaves, or after the usual 60 s offline. The user asked for it. The wait stays, so a reload or a short network drop does not lose the match. Rejected: a bot Fiend that plays on, which was the rule before.
 - 2026-12-27: Runtime dependencies stay `three` and `ws`. The agent asks the user before adding any package, because the user chose this rule. Rejected: adding packages on the agent's own judgment.
 - 2026-12-27: Work is committed straight to `main` and pushed to a public GitHub repository, both only when the user asks. The reference `.SC2Map` stays local and out of git. Rejected: automatic commits and feature branches.
 - Date unknown: Rooms live in memory, with exactly one server instance and no database, because nothing has to outlive a match. A restart drops running matches. Rejected: a database. If ranks come later, start with SQLite.

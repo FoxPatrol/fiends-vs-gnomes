@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { maps } from '../shared/balance.ts'
-import { distance, mid, overlaps, legalGround, type Point, type Box, type World } from '../shared/model.ts'
+import { walkable, distance, mid, overlaps, legalGround, type Point, type Box, type World } from '../shared/model.ts'
 
 export function loadMap(index: number): World {
   const name = maps[index],
@@ -102,12 +102,10 @@ export class Grid {
   constructor(world: World) {
     this.w = world.w
     this.h = world.h
-    this.terrain = Uint8Array.from(
-      world.rows
-        .join('')
-        .split('')
-        .map((c) => +'.DS'.includes(c)),
-    )
+    // Static obstacles must still block a hunter looking for a route through destructible walls.
+    this.terrain = new Uint8Array(this.w * this.h)
+    for (let y = 0; y < this.h; y++)
+      for (let x = 0; x < this.w; x++) this.terrain[x + y * this.w] = +walkable(world, x, y)
     this.occupancy = new Int32Array(this.w * this.h)
     this.via = new Int32Array(this.w * this.h)
     this.cost = new Int32Array(this.w * this.h)
@@ -151,6 +149,20 @@ export class Grid {
         if (!this.fits(col, row, 1)) return false
     }
     return true
+  }
+  // Like path, with other units as solid obstacles on every tile they touch.
+  pathAround(bodies: Box[], from: Box, goal: Box, adjacent = false, ignore = false) {
+    const taken: number[] = []
+    for (const b of bodies)
+      for (let y = Math.floor(b.y); y < b.y + b.size; y++)
+        for (let x = Math.floor(b.x); x < b.x + b.size; x++) {
+          const k = x + y * this.w
+          if (this.terrain[k]) taken.push(k)
+          this.terrain[k] = 0
+        }
+    const route = this.path(from, goal, adjacent, ignore)
+    for (const k of taken) this.terrain[k] = 1
+    return route
   }
   path(from: Box, goal: Box, adjacent = false, ignore = false) {
     const { w, cost, via } = this,

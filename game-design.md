@@ -39,7 +39,7 @@ One Fiend hunts a handful of fragile Gnomes. Gnomes build walls, towers and an e
 ### 2.2 Win conditions
 
 - **Fiend wins** when no living Gnome remains.
-- **Gnomes win** when the Fiend dies. It has one life.
+- **Gnomes win** when the Fiend dies. It has one life. They also win when the player who is the Fiend leaves, or stays disconnected for 60 seconds.
 - Spirits and Hounds never count for either condition.
 - If the Fiend and the last Gnome die on the same tick, the Gnomes win.
 
@@ -51,6 +51,9 @@ The map is a square grid of tiles. Buildings snap to it.
 
 - A **Gnome** is 1 tile wide. The **Fiend** and **Hounds** are 2 tiles wide.
 - So a 1-tile gap lets Gnomes through and stops the Fiend. This is the single most important rule in the game: good players leave themselves a back door.
+- **Units are solid.** No unit can walk through another, friend or enemy. They walk around each other. A unit that plugs a narrow passage stops the others, who wait 3 seconds and then give up.
+- **Stealth is the exception.** A stealthed unit passes through others, and they through it, so a bump never gives it away. If stealth ends on top of someone, one of them steps aside.
+- Whoever teleports, respawns or leaves a cart where someone stands arrives beside them. A Mole that finds no room at its crystal takes the next one.
 
 ### 3.2 Maps
 
@@ -62,7 +65,7 @@ Three maps at launch, chosen by the lobby host. Details and pictures are in [map
 | Blackbriar Basin | 16 | 5 to 8 |
 | Drowned Reach | 21 | 6 to 8 |
 
-- **The Pit** near the middle: the Fiend's spawn, healing spot, shop and teleport target. Gnomes cannot build near it.
+- **The Pit** near the middle: the Fiend's spawn and Recall destination. The central Heartwell heals hunters. The Imp Bazaar to its northwest handles purchases, sales and crystal. Hunters arrive within reach of both and can trade while healing. The Claw Rack and Fang Vault are decorations. Inventory inspection works anywhere. All four props block movement and landings. The passage between the shop and well fits the Fiend. Gnomes cannot build near it.
 - **Plots** come in many shapes, each with exactly one entrance, 4 tiles wide.
 - **Crystals** line a wall inside each plot. **Gold crystals**, in the plots near the Pit, give twice as much.
 - **Gold pickups** lie around the map for Gnomes, more when there are more Gnomes.
@@ -76,7 +79,7 @@ Three maps at launch, chosen by the lobby host. Details and pictures are in [map
 - Gnomes share vision with each other. Upper ground sees lower ground. A ramp counts as upper ground, so a unit on it sees into the plot. Sight from lower ground reveals only the first higher tiles that touch it, such as the foot of a ramp; a turret firing on a unit below is revealed to it.
 - The Fiend starts knowing the terrain but nothing about where anyone went.
 - Buildings the Fiend has seen stay on its map as greyed "last seen" images.
-- **Everything that exists can be seen and clicked** once in vision. There are no hidden or untargetable buildings.
+- **Everything except undetected stealthed units can be seen and clicked** once in vision. There are no hidden or untargetable buildings.
 
 ## 4. Gnomes
 
@@ -104,15 +107,16 @@ Gnomes may give each other gold or crystal from 10 seconds into the match. Holdi
 | **Tower** | 2x2 | none | Shoots the Fiend and Hounds. 13 tiers. Very low health at every tier. |
 | **Market** | 4x4 | | 3 tiers. Unlocks towers and Mint levels, trades gold and crystal. |
 | **Library** | 4x4 | | Unlocks the last towers and the Watch Lantern. |
-| **Mole Burrow** | 4x4 | 1 | Trains Moles, automated shaft builders and carts. |
+| **Mole Burrow** | 4x4 | 1 | Trains Moles, shaft builders and carts. |
 | **Deep Shaft** | 1x1 to 4x4 | by space | Automated gold income, 8 levels, bought with crystal. |
 | **Granary** | 2x2 | 3 | Raises the Mole limit. |
 | **Sellsword Hall** | 2x2 | | Hires Sellswords. |
-| **Watch Lantern** | 2x2 | | Reveals an invisible Fiend. Sees far. |
+| **Watch Lantern** | 2x2 | | Reveals a stealthed Fiend. Sees far. |
 
 - **Defence gates income:** higher Mint levels need a wall of a certain tier or a certain market.
 - **Markets gate firepower:** tower tiers 3+ need a Market, 5+ the second tier, 7+ the third, 10+ the Library.
 - Upgrades happen in place and take a few seconds.
+- **Income floats up** every second from each building that makes gold and each Mole that digs crystal. Only the Gnomes' side sees it.
 - **Destroyed buildings** block their spot for a moment: nothing can be built there for 1 second. Selling does not block the spot.
 - **Selling** refunds everything spent, and the refund floats up from the building. Selling a Mint leaves a **gold cache** on the ground, larger for higher levels, that the Fiend or a Hound can walk over to collect.
 
@@ -125,9 +129,11 @@ There is no limit on Gnomes per base, but crowding costs you:
 
 ### 4.5 Moles, Sellswords and carts
 
-- **Moles** are workers that mine crystal. 8 kinds, each a separate purchase. Limited by the Mole limit.
+- **Moles** are workers that mine crystal. Their owner can select them and send them to any ground, or to a crystal to mine it. 8 kinds, each a separate purchase. Limited by the Mole limit.
 - **Sellswords** are fighting units, 11 kinds, up to 10 per Gnome. They are a second way to kill the Fiend, and the last one is the endgame weapon.
+- **Shaft builders** (shown as Apprentices) are units that walk where their owner sends them. Each one can dig one Deep Shaft near itself, which uses it up. The Fiend can see and kill them.
 - **Carts** carry 5, 10 or 15 Gnomes and can jump. One of each size.
+- A Burrow or Sellsword Hall can have a **waypoint**, which only its owner sets and sees. New units walk there. New Moles mine it if it is a crystal. Without one, Moles walk to the closest crystal and the others wait beside the building.
 - The **market** sells crystal for gold and back. Each purchase raises the price, each sale lowers it.
 
 ### 4.6 Repair
@@ -138,7 +144,7 @@ Stand next to a damaged building to repair it. The source file does not show its
 
 At the start each Gnome picks **one support and one movement ability**, once per match.
 
-Every active spell, on both sides, takes at least a one-second cast. Only stealth (Veil, Prowl, Silent Claws) is instant. While aiming, the player sees the range, the area it will hit and the targets in reach. A cast that ends without a valid target or free ground does not start its cooldown.
+Every active spell, on both sides, takes at least a one-second cast. Only stealth (Veil, Prowl, Silent Claws) is instant. Casting kicks up smoke that rises and disperses. In sight, enemies see a faint distortion in the shape of the caster. Until detected, the caster has no enemy label or minimap marker and cannot be targeted directly. While aiming, the player sees the range, the area it will hit and the targets in reach. Only the caster sees the area, never a friend or an enemy: they see the cast and the projectile. The board shows no other circles, except the reach of an attack-move and of a cart's jump. A cast that ends without a valid target or free ground does not start its cooldown.
 
 | Support | Effect |
 |---|---|
@@ -152,7 +158,7 @@ Every active spell, on both sides, takes at least a one-second cast. Only stealt
 | Blink | Short teleport after a one-second cast, short cooldown. Only to ground your side can see when the cast starts |
 | Long Blink | Long teleport that ignores fog |
 | Fleet (passive) | Always 50% faster |
-| Veil | Invisible, faster and able to pass through units |
+| Veil | Stealthed, faster and able to pass through units |
 | Rally | After a three-second cast, teleport to where the ally stands |
 
 ## 5. The Fiend
@@ -160,7 +166,8 @@ Every active spell, on both sides, takes at least a one-second cast. Only stealt
 ### 5.1 The character
 
 - Big, faster than a Gnome, melee, one life. While idle, automatically pursues and attacks visible Gnomes within 12 tiles.
-- Heals in the Pit and with helmets. No regeneration otherwise.
+- Attack-move (**A**, then left-click): the Fiend or a Hound walks to the spot and attacks every visible enemy in reach of the claws, Gnomes first, then walks on. A filled red circle shows this reach while aiming.
+- Heals near the Heartwell and with helmets. No regeneration otherwise.
 
 ### 5.2 Gold and crystal
 
@@ -173,7 +180,7 @@ A wall that barely holds is a gold mine for the Fiend.
 
 ### 5.3 Items
 
-Bought at the Pit shop. **6 inventory slots.** Anything sells back for its **full price**, so a build can be swapped at any visit. A sold item leaves its slot empty, the others stay in place, and the next purchase takes the first empty slot.
+Bought at the Imp Bazaar. Buying a Pauldron while in Heartwell range immediately fills the new health bar. Other purchases leave healing uninterrupted. **6 inventory slots.** Anything sells back for its **full price**, so a build can be swapped at any visit. A sold item leaves its slot empty, the others stay in place, and the next purchase takes the first empty slot.
 
 | Line | Gives | Rule |
 |---|---|---|
@@ -192,8 +199,8 @@ The Fiend and the Hounds buy the same lines at the same prices. **Quills** point
 | Ability | Effect |
 |---|---|
 | **Recall** | Channel a teleport to the Pit for one second. Long cooldown. |
-| **Prowl** | Invisible and a third faster, passes through units. Attacking ends it. |
-| **Silent Claws** | Attack while invisible. 3 uses per match. |
+| **Prowl** | Stealthed and a third faster, passes through units. Attacking ends it. |
+| **Silent Claws** | Attack while stealthed. 3 uses per match. |
 | **Scan** | After a one-second cast, reveal an area anywhere on the map. Comes with the better boots. |
 | **Spell immunity** (passive) | After an enemy spell hits, immune to further spells for a while. |
 | **Pack speed** (passive) | Allied hunters nearby move faster. |
@@ -211,10 +218,10 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 | Spirit ability | Effect |
 |---|---|
 | Hex | After a one-second targeted cast, the enemy attacks 50% slower for 6 s |
-| Veil | Invisible, faster, passes through units |
+| Veil | Stealthed, faster, passes through units |
 | Surge | After a one-second targeted cast, one building works 50% faster |
 | Haste | After a one-second cast, the Spirit moves faster |
-| Auras (passive) | Nearby towers hit 10% harder, nearby Moles mine 10% faster |
+| Auras (passive) | Nearby towers hit 10% harder, nearby Moles mine 10% faster. No ring shows the reach; boosted ones carry a small gear |
 
 ## 7. Controls and screen
 
@@ -222,6 +229,7 @@ Dead Gnomes can come back **from 5:00 on** (those who die earlier wait until the
 |---|---|
 | Right click | Move, attack, repair, mine (depends on what is clicked) |
 | Shift + right click | Walk there after the moves already ordered. Up to 16 stops wait behind the current one |
+| Right click with a Burrow or Sellsword Hall selected | Set its waypoint. On the building itself: remove the waypoint, or repair if it has none |
 | Left click | Select, units before buildings; click again for the next one in the same place |
 | Double click | Select all your units or buildings of that type (Moles: of that level) |
 | Hold left and drag | Select all your units and buildings in the box. In the panel, left click a logo to keep only that one, right click to remove it |
@@ -243,8 +251,8 @@ Accessibility: all sides and states are told apart by shape and icon, not colour
 
 | Case | Rule |
 |---|---|
-| Player disconnects | Character stays in the world. 60 seconds to reconnect with the same link, then a bot takes over. They can reclaim it later. |
-| Player leaves on purpose | A bot takes over, whatever the role. |
+| Player disconnects | Character stays in the world. 60 seconds to reconnect with the same link, then a bot takes over a Gnome, Spirit or Hound, who can be reclaimed later. If it was the Fiend, the Gnomes win. |
+| Player leaves on purpose | A bot takes over a Gnome, Spirit or Hound. If it was the Fiend, the Gnomes win at once. |
 | Seeing hidden things by hacking the client | The server only sends what you can see. |
 
 ## 9. Not in version 1

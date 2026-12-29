@@ -3,7 +3,7 @@ import { distance, hunter, mid, type Entity, type Point, type Snapshot } from '.
 import type { Board } from './board.ts'
 import { FX, SPELL_COLOR as colors } from './consts.ts'
 import { ctx, tilt, clamp, type Paint } from './paint.ts'
-import { anchor, around, bola, burst, dome, eye, flag, gear, glow, line, oval, portal, TAU } from './spellArt.ts'
+import { anchor, around, bola, burst, eye, flag, gear, glow, line, oval, TAU } from './spellArt.ts'
 
 const raised = (p: Point, h: number) => ({ x: p.x, y: p.y - h })
 const fraction = (t: number) => clamp(t, 0, 1)
@@ -11,15 +11,9 @@ type Cast = NonNullable<Entity['cast']>
 
 function channel(board: Board, paint: Paint, cast: Cast, a: Entity, p: Point, t: number) {
   const z = board.zoom,
-    { key, x, y, target, radius } = cast,
+    { key, x, y, target } = cast,
     c = colors[key]
   if (key === 'Snare' && board.renderer) {
-    if (x !== undefined && y !== undefined && radius) {
-      ctx.save()
-      ctx.setLineDash([FX.pad, FX.pad])
-      paint.area({ x, y }, radius, c)
-      ctx.restore()
-    }
     return
   }
   const f = fraction((t - cast.start) / (cast.end - cast.start))
@@ -30,15 +24,11 @@ function channel(board: Board, paint: Paint, cast: Cast, a: Entity, p: Point, t:
   const hand = { x: p.x + side * r * FX.lift, y: p.y - r * FX.edge }
   const orb = { x: p.x + side * z * FX.castOffset, y: p.y - z * FX.castHeight }
   const size = z * (FX.bolt + f * FX.bolt)
-  portal(p, r, c, t * FX.turn, f)
   glow(orb, size, c)
   line(hand, orb, c)
   if (dest) {
-    if (radius) paint.area(dest, radius, c)
-    if (key === 'Blink' || key === 'Long Blink') portal(board.screen(dest), r, c, -t * FX.turn, f)
     if (key === 'Barrier') paint.box({ ...dest, size: 2 }, c)
     const end = board.screen(key === 'Barrier' ? mid({ ...dest, size: 2 }) : dest)
-    if (target !== undefined) paint.ring(dest, FX.radius, c)
     if (key === 'Rally') flag(end, z)
     const beam = key === 'Hex' || key === 'Ward' || key === 'Surge'
     const tip = raised(end, beam ? z * FX.lift : 0)
@@ -164,14 +154,8 @@ function active(a: Entity, s: Snapshot, p: Point, z: number, dir: Point | undefi
         i * t * FX.turn,
       )
   }
-  if (a.ward > t) {
-    if (a.kind === 'Barrier') burst(p, z * FX.sweep, colors.Barrier, (t - a.ward + durations.Barrier) / FX.portal)
-    else {
-      const f = fraction((t - a.ward + durations.Ward) / FX.burst)
-      const r = z * (a.size * FX.lift + FX.bolt)
-      dome(center, r * (FX.bolt + f * (1 - FX.bolt)), f, t)
-    }
-  }
+  if (a.ward > t && a.kind === 'Barrier')
+    burst(p, z * FX.sweep, colors.Barrier, (t - a.ward + durations.Barrier) / FX.portal)
   if (a.hex) {
     smoke(center, z, (t - a.hex + durations.Hex) / FX.burst)
     smoke(center, z, (t - a.hex) / FX.burst)
@@ -196,17 +180,6 @@ function active(a: Entity, s: Snapshot, p: Point, z: number, dir: Point | undefi
     const c = colors[key]
     const age = t - (a.stealthStart ?? t)
     if (dir) ribbon(center, z, c, t, dir)
-    ctx.save()
-    ctx.globalAlpha = age < FX.burst ? FX.edge : FX.fade
-    for (let i = 0; i < FX.wisps; i++) {
-      ctx.beginPath()
-      const angle = t * FX.turn + (i * TAU) / FX.wisps
-      ctx.ellipse(center.x, center.y, z * FX.radius, z * FX.bolt, -FX.bolt, angle, angle + Math.PI / 2)
-      ctx.strokeStyle = c
-      ctx.lineWidth = FX.line
-      ctx.stroke()
-    }
-    ctx.restore()
     if (key === 'Silent Claws') {
       const hit = s.shots.findLast((v) => v.fiend && v.t >= t - age)
       for (let i = -1; i <= 1; i++) {
@@ -240,7 +213,6 @@ export class SpellFx {
       const p = board.screen(sight),
         r = z * sight.radius
       const angle = (durations.Scan + t - sight.end) * FX.sweep
-      paint.ring(sight, sight.radius, colors.Scan)
       ctx.fillStyle = colors.Scan + '20'
       ctx.beginPath()
       ctx.moveTo(p.x, p.y)
@@ -274,7 +246,6 @@ export class SpellFx {
           for (const pt of [trace.from, trace.to]) {
             if (!pt) continue
             const q = board.screen(pt)
-            portal(q, z * FX.radius, colors[key], t * FX.turn, 1)
             gate(key, q, z, 1 - f, t)
             if (key === 'Rally') flag(q, z)
             burst(q, z * FX.trail, colors[key], f)
@@ -291,15 +262,10 @@ export class SpellFx {
       const margin = z * FX.margin
       if (p.x < -margin || p.x > innerWidth + margin || p.y < -margin || p.y > innerHeight + margin) continue
       active(a, s, p, z, dir, !board.renderer)
-      if (a.kind === 'Spirit') {
-        paint.ring(pos, spirits.aura, colors.Hex + '55')
-        paint.ring(pos, spirits.aura * ((t / FX.sweep) % 1), colors.Hex + '36')
-      }
       if ((a.kind === 'Tower' || a.kind === 'Mole') && sources.some((b) => distance(mid(a), mid(b)) <= spirits.aura)) {
         gear(raised(p, z * FX.lift), z * FX.gait, colors.Hex, t * FX.turn)
       }
       if (hunter(a)) {
-        if ((a.immuneUntil ?? 0) > t && a.stun <= t) dome(raised(p, z * FX.lift), z * FX.trail, 1, t)
         if (dir && hunters.some((b) => a !== b && distance(a, b) <= pack.range))
           ribbon(p, z * FX.radius, colors.Surge, t, dir)
       }

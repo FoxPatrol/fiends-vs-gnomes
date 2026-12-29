@@ -30,11 +30,25 @@ export class Paint {
     ctx.strokeStyle = col
     ctx.stroke()
   }
-  // The ground a spell will hit
-  area(pt: Point, r: number, col: string) {
+  // The ground a spell or attack will hit, only for a browser without WebGL. `alpha` is the fill's opacity in hex.
+  area(pt: Point, r: number, col: string, alpha = '25') {
     this.ring(pt, r, col)
-    ctx.fillStyle = col + '25'
+    ctx.fillStyle = col + alpha
     ctx.fill()
+  }
+  // Marks a spot to walk to.
+  cross(pt: Point, r: number, col: string) {
+    const p = this.screen(pt),
+      dx = r * this.zoom,
+      dy = dx * tilt
+    ctx.beginPath()
+    ctx.moveTo(p.x - dx, p.y - dy)
+    ctx.lineTo(p.x + dx, p.y + dy)
+    ctx.moveTo(p.x + dx, p.y - dy)
+    ctx.lineTo(p.x - dx, p.y + dy)
+    ctx.lineWidth = 2
+    ctx.strokeStyle = col
+    ctx.stroke()
   }
   text(x: number, y: number, msg: string, col: string) {
     ctx.font = 'bold 12px system-ui'
