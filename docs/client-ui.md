@@ -183,7 +183,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 
 ### Styling
 
-- `style.css` is imported by `main.ts`. It covers the menu, HUD, dialogs, chat and shared components. `rooms.css` is imported by `rooms.ts`. It covers the network form and the lobby. Both are global, because Vite bundles them into one page.
+- `style.css` is imported by `main.ts`. It covers the menu, HUD, dialogs, chat and shared components. `rooms.css` is imported by `rooms.ts`. It covers the network form and the lobby. Both are global, because Vite bundles them into one page. So a class name must not mean two things: the lobby's `.seat` is absolutely positioned, and the top bar's faces use `.top-seat` to stay clear of it.
 - Colours and sizes are CSS custom properties on `:root` in `style.css`. Some colours are literal values, including the inline `style` attribute in the objective text.
 - `#hud` covers the screen with `pointer-events: none`. Each HUD region opts back in with `pointer-events: auto`, so clicks reach the canvas through the empty space.
 - The `hidden` attribute is the way screens and panels show or hide. A global `[hidden] { display: none !important }` rule makes that work. Do not set `style.display` on these elements.

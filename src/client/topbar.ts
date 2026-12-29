@@ -99,7 +99,7 @@ function face(i: number) {
   const cls = (i === s.me ? ' me' : '') + (stat.left ? ' left-game' : stat.waiting ? ' waiting' : '')
   const title = escapeName(TEXT.hud.face(name, state)).replaceAll('"', '&quot;')
   return (
-    '<span class="seat" style="--c:' +
+    '<span class="top-seat" style="--c:' +
     GNOME_COLORS[i - 1] +
     '">' +
     btn('follow:' + i, logo(stat.role, i, stat.look), title, '', 'face' + cls, board.follow === i) +
