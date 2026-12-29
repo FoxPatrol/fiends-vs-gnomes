@@ -8,13 +8,14 @@ import {
   type ChatLine,
   type RoomEvent,
   type RoomInfo,
+  type OpenRoom,
   type Profile,
   type Settings,
   type Channel,
 } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
 import { actions, type Action, type World, type Snapshot, type Command } from '../shared/model.ts'
-import { MAX_GROUP } from './consts.ts'
+import { MAX_GROUP, MAX_LISTED } from './consts.ts'
 
 export interface Peer {
   guest?: boolean
@@ -36,6 +37,7 @@ type Seat = {
 }
 type Room = {
   code: string
+  open: boolean
   host: number
   next: number
   seats: Seat[]
@@ -122,6 +124,7 @@ export class Rooms {
   info(room: Room, you: Seat): RoomInfo {
     return {
       code: room.code,
+      open: room.open,
       host: room.host,
       you: you.id,
       settings: room.settings,
@@ -168,7 +171,23 @@ export class Rooms {
       peer.send(game.view(s.slot))
     }
   }
+  // The newest lobbies whose host chose to be listed. A private room's code must never appear here.
+  list(): OpenRoom[] {
+    return [...this.rooms.values()]
+      .filter((room) => room.open && !room.game && room.emptySince === undefined)
+      .reverse()
+      .slice(0, MAX_LISTED)
+      .map((room) => ({
+        code: room.code,
+        host: room.seats.find((s) => s.id === room.host)?.profile.name ?? '',
+        map: room.settings.map,
+        seats: room.settings.seats,
+        players: room.seats.map((s) => s.profile.role),
+      }))
+  }
   enter(peer: Peer, msg: Packet) {
+    // Guests came through one room's invite, so they don't see the others.
+    if (msg.action === 'list') return peer.send({ type: 'rooms', rooms: peer.guest ? [] : this.list() })
     const code = clean(msg.code, 10).toUpperCase()
     let room = this.rooms.get(code)
     if (msg.action === 'resume') {
@@ -185,13 +204,13 @@ export class Rooms {
       if (this.rooms.size >= 128) return fail(peer, 'The server is full. Try again later.')
       let id = randomCode()
       while (this.rooms.has(id)) id = randomCode()
-      room = { code: id, host: 1, next: 1, seats: [], settings: opts, lobby: [], roster: [] }
+      room = { code: id, open: msg.open === true, host: 1, next: 1, seats: [], settings: opts, lobby: [], roster: [] }
       this.rooms.set(id, room)
-    } else if (msg.action !== 'join' || !room) return fail(peer, 'Room not found. Check the code and server address.')
+    } else if (msg.action !== 'join' || !room) return fail(peer, TEXT.server.noRoom)
     if (room.game) return fail(peer, 'This match has started. Only returning players can reconnect.')
     if (room.seats.length >= room.settings.seats) return fail(peer, 'This room is full.')
     if (room.seats.some((s) => s.profile.name.toLowerCase() === who.name.toLowerCase()))
-      return fail(peer, 'That name is taken. Please choose another.')
+      return fail(peer, TEXT.server.nameTaken)
     const seat: Seat = {
       id: room.next++,
       profile: who,

@@ -14,12 +14,46 @@
       <canvas id="vista"></canvas>
       <section id="setup">
         <header>
-          <h1>Fiends vs Gnomes</h1>
-          <nav id="modes"></nav>
-          <div id="invited" hidden>Room invitation</div>
+          <button id="back-home"></button>
+          <h2 id="screen-title"></h2>
           <button class="help">?</button>
         </header>
-        <div id="solo">
+        <div id="home">
+          <div id="home-art"></div>
+          <h1>Fiends<br />vs Gnomes</h1>
+          <nav id="ways">
+            <button id="to-solo" class="gold"></button>
+            <button id="to-friends"></button>
+            <button id="to-rooms"></button>
+            <div class="status" role="status"></div>
+          </nav>
+          <div id="friends" hidden>
+            <div id="friends-head">
+              <button id="friends-back"></button>
+              <h2 id="friends-title"></h2>
+            </div>
+            <div id="name-row">
+              <input id="nickname" maxlength="20" autocomplete="nickname" />
+              <label for="nickname" id="name-pen"></label>
+            </div>
+            <label class="label" for="code" id="code-label"></label>
+            <div id="slots">
+              <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            </div>
+            <div class="status" role="status"></div>
+            <div class="or"><i></i><span id="or"></span><i></i></div>
+            <button id="host" class="gold"></button>
+            <button id="rejoin" class="link" hidden></button>
+          </div>
+        </div>
+        <div id="rooms" hidden>
+          <div id="room-list"></div>
+          <div id="rooms-foot">
+            <div class="status" role="status"></div>
+            <button id="new-room" class="gold"></button>
+          </div>
+        </div>
+        <div id="solo" hidden>
           <section class="side" id="gnome-side">
             <button class="role" data-role="gnome" aria-pressed="true"></button>
             <div class="spells">
@@ -47,28 +81,12 @@
             <div class="spells" id="abilities"></div>
           </section>
         </div>
-        <section id="network" hidden>
-          <div class="figure" id="net-gnome"></div>
-          <div id="entry">
-            <div id="name-row">
-              <span id="face"></span>
-              <input id="nickname" maxlength="20" autocomplete="nickname" />
-            </div>
-            <button id="create" class="gold"></button>
-            <div class="or"><i></i><span id="or"></span><i></i></div>
-            <div class="label" id="code-label"></div>
-            <input id="code" maxlength="6" autocomplete="off" spellcheck="false" />
-            <button id="join"></button>
-            <button id="rejoin" class="link" hidden></button>
-            <div role="status" id="entry-error"></div>
-          </div>
-          <div class="figure" id="net-fiend"></div>
-        </section>
       </section>
       <section id="lobby" hidden>
         <header>
           <h2 id="room-code"></h2>
           <button id="copy-code"></button><button id="copy-link"></button>
+          <span id="kind"></span>
           <div id="invite-status" role="status"></div>
           <input id="invite" readonly hidden />
           <button id="depart"></button>

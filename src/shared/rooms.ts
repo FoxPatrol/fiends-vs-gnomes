@@ -19,14 +19,19 @@ export type RoomInfo = {
   players: Member[]
   settings: Settings
   phase: 'lobby' | 'playing' | 'finished'
+  // Shown in the list of open rooms.
+  open: boolean
   invite?: string
   roster: string[]
 }
+// One open lobby, as anyone on the server sees it before joining. Players are their role choices, in seat order.
+export type OpenRoom = { code: string; host: string; map: number; seats: number; players: Preference[] }
 export type Channel = 'Lobby' | 'Gnomes' | 'Hunters'
 export type ChatLine = { name: string; text: string; channel: Channel }
 export type RoomEvent =
   | { type: 'ticket'; code: string; token: string }
   | { type: 'room'; room: RoomInfo }
+  | { type: 'rooms'; rooms: OpenRoom[] }
   | { type: 'chat'; line: ChatLine }
   | { type: 'history'; lines: ChatLine[] }
   | { type: 'error'; message: string }

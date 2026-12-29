@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Rooms, order, type Peer } from '../src/server/rooms.ts'
 import type { Snapshot } from '../src/shared/model.ts'
-import type { RoomInfo, ChatLine } from '../src/shared/rooms.ts'
+import type { RoomInfo, ChatLine, OpenRoom } from '../src/shared/rooms.ts'
 import { hz } from '../src/shared/balance.ts'
 import { worlds } from './setup.ts'
 import { defeat } from '../src/sim/afterlife.ts'
@@ -16,6 +16,7 @@ class Client implements Peer {
   state!: Snapshot
   lines: ChatLine[] = []
   error = ''
+  open: OpenRoom[] = []
   send(msg: Parameters<Peer['send']>[0]) {
     if ('world' in msg) return
     if ('me' in msg) {
@@ -31,6 +32,9 @@ class Client implements Peer {
         break
       case 'error':
         this.error = msg.message
+        break
+      case 'rooms':
+        this.open = structuredClone(msg.rooms)
         break
       case 'history':
         this.lines = msg.lines.slice()
@@ -309,4 +313,32 @@ test('Public guests can use the host invite and reconnect but cannot create game
   const c = Object.assign(new Client(), { guest: true })
   resume(c, b)
   assert.equal(c.state.me, b.state.me)
+})
+
+test('Only open lobbies are listed, without tokens, and never to guests', () => {
+  const { server, a, room } = setup()
+  const list = (peer = new Client()) => {
+    server.receive(peer, { action: 'list' })
+    return peer.open
+  }
+  assert.equal(a.info.open, false)
+  assert.deepEqual(list(), [])
+  const host = new Client()
+  server.receive(host, { action: 'create', open: true, profile: profile('H', 'Fiend'), settings })
+  assert.equal(host.info.open, true)
+  const shown = [{ code: host.info.code, host: 'H', map: 0, seats: 4, players: ['Fiend'] }]
+  assert.deepEqual(list(), shown)
+  assert.deepEqual(list(Object.assign(new Client(), { guest: true })), [])
+  // Only true opens a room, so a malformed message stays private.
+  server.receive(new Client(), { action: 'create', open: 'yes', profile: profile('Y'), settings })
+  assert.deepEqual(list(), shown)
+  server.disconnect(host)
+  assert.deepEqual(list(), [])
+  const back = new Client()
+  server.receive(back, { action: 'resume', code: host.info.code, token: host.token })
+  assert.deepEqual(list(), shown)
+  server.receive(back, { action: 'launch' })
+  assert.equal(back.info.phase, 'playing')
+  assert.deepEqual(list(), [])
+  assert.equal(room.open, false)
 })

@@ -6,12 +6,11 @@ const errors: string[] = []
 try {
   const a = await player(browser, errors, 'Aspen'),
     b = await player(browser, errors, 'Fang')
-  await a.click('#create')
+  await a.click('#host')
   await a.click('#skill [data-value=Off]')
   await a.click('#dash [data-value=Veil]')
   await a.waitForSelector('#launch:disabled')
   await b.fill('#code', await a.innerText('#room-code'))
-  await b.click('#join')
   await b.click('#choices [data-value=Fiend]')
   await b.click('#launch')
   await a.click('#launch')

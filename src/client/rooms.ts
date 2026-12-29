@@ -2,15 +2,18 @@ import './rooms.css'
 import { activate } from './sound.ts'
 import { line } from './glyphs.ts'
 import { img, logo } from './icons.ts'
+import { idle } from './idle.ts'
 import { mapOptions, pick, skillIcon, spellOption } from './pick.ts'
 import { maps, support, mobility, type SpellKey } from '../shared/balance.ts'
 import { TEXT } from '../shared/text.ts'
-import { COPIED_MS, GNOME_COLORS, MAX_SEATS } from './consts.ts'
+import { show, type Screen } from './setup.ts'
+import { CODE_LENGTH, COPIED_MS, GNOME_COLORS, LIST_MS, MAX_SEATS, RIGHT_MS, WRONG_MS } from './consts.ts'
 import {
   difficulties,
   preferences,
   type RoomInfo,
   type RoomEvent,
+  type OpenRoom,
   type ChatLine,
   type Difficulty,
   type Preference,
@@ -25,6 +28,7 @@ const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 const field = (id: string) => el(id) as HTMLInputElement
 const url = (code: string, origin = location.origin) => new URL('/?room=' + encodeURIComponent(code), origin).href
+const roomSocket = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/room'
 const guestOnly = document.documentElement.hasAttribute('data-guest')
 const activeKey = 'thornhold-active'
 const lastKey = 'thornhold-last'
@@ -65,6 +69,11 @@ export class Multiplayer {
   socket?: WebSocket
   ticket?: Ticket
   retry?: number
+  // The socket that asks for the open rooms while their list shows, and its timer.
+  browser?: WebSocket
+  asking?: number
+  // Messages kept back while a right code shows green.
+  held?: string[]
   lastSeen = 0
   delay = 500
   receiveGame: (msg: GameMessage) => void
@@ -79,35 +88,50 @@ export class Multiplayer {
     field('nickname').value = localStorage.getItem('thornhold-name') ?? ''
     const query = new URLSearchParams(location.search)
     const code = query.get('room')?.toUpperCase() ?? ''
-    field('code').value = code.slice(0, 6)
-    if (guestOnly) {
-      el('modes').hidden = true
-      el('invited').hidden = false
-      button('create').hidden = true
-      button('join').classList.add('gold')
+    const slots = Array.from({ length: CODE_LENGTH }, () => document.createElement('i'))
+    for (const slot of slots) slot.ariaHidden = 'true'
+    el('slots').prepend(...slots)
+    this.typed(code)
+    const buttons: [string, string, string][] = [
+      ['friends-back', 'left', ''],
+      ['back-home', 'left', ''],
+      ['host', 'crown', TEXT.setup.host],
+      ['new-room', 'plus', TEXT.setup.newRoom],
+    ]
+    for (const [id, icon, text] of buttons) {
+      button(id).innerHTML = line(icon) + text
+      if (!text) button(id).title = button(id).ariaLabel = TEXT.setup.back
     }
-    const markMode = pick(
-      'modes',
-      [
-        { value: 'solo', label: TEXT.setup.solo, html: line('solo') + TEXT.setup.solo },
-        { value: 'multi', label: TEXT.setup.friends, html: line('friends') + TEXT.setup.friends },
-      ],
-      (value) => mode(value === 'multi'),
-    )
-    for (const b of el('modes').querySelectorAll('button')) b.id = b.dataset.value + '-tab'
-    const mode = (multi: boolean) => {
-      el('network').hidden = !multi
-      el('solo').hidden = multi
-      markMode(multi ? 'multi' : 'solo')
-      if (!multi) history.replaceState(null, '', '/')
+    el('friends-title').textContent = guestOnly ? TEXT.setup.invited : TEXT.setup.friends
+    el('code-label').textContent = TEXT.setup.friendCode
+    el('or').textContent = TEXT.setup.or
+    el('name-pen').innerHTML = line('pen')
+    field('nickname').ariaLabel = TEXT.setup.name
+    field('nickname').placeholder = TEXT.setup.namePlaceholder
+    for (const [id, screen] of [
+      ['to-solo', 'solo'],
+      ['to-friends', 'friends'],
+      ['to-rooms', 'rooms'],
+      ['friends-back', 'home'],
+      ['back-home', 'home'],
+    ] as [string, Screen][])
+      button(id).onclick = () => this.go(screen)
+    button('host').onclick = () => this.create(false)
+    button('new-room').onclick = () => this.create(true)
+    field('code').oninput = () => {
+      this.typed(field('code').value)
+      if (field('code').value.length === CODE_LENGTH) this.join(field('code').value)
     }
-    button('join').onclick = () => this.start(false)
-    button('create').onclick = () => this.start(true)
-    el('network').onkeydown = (e) => {
-      if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
-        e.preventDefault()
-        this.start(!guestOnly && !field('code').value)
-      }
+    // The slots show the typing place at the end, so the hidden caret must stay there too.
+    field('code').onselect = field('code').onclick = () => field('code').setSelectionRange(CODE_LENGTH, CODE_LENGTH)
+    field('code').onkeydown = (e) => {
+      if (['ArrowLeft', 'ArrowUp', 'Home'].includes(e.key)) e.preventDefault()
+    }
+    field('nickname').onkeydown = (e) => {
+      if (e.key !== 'Enter' || el('friends').hidden) return
+      e.preventDefault()
+      if (field('code').value.length === CODE_LENGTH) this.join(field('code').value)
+      else field('code').focus()
     }
     this.marks = {
       choices: pick(
@@ -196,15 +220,92 @@ export class Multiplayer {
         this.resume()
       }
     }
-    mode(guestOnly || query.has('multiplayer') || !!code || !!active || !!sessionStorage.getItem('room-message'))
-    if (!el('network').hidden && !active) field('nickname').focus()
-    el('entry-error').textContent = sessionStorage.getItem('room-message') ?? ''
+    this.go(guestOnly || code ? 'friends' : query.has('multiplayer') ? 'rooms' : 'home')
+    this.error(sessionStorage.getItem('room-message') ?? '')
     sessionStorage.removeItem('room-message')
     if (active && active.code === code) {
       this.ticket = active
       this.resume()
       window.addEventListener('pointerdown', activate, { once: true })
+    } else if (code.length === CODE_LENGTH && !token) {
+      // An invite link goes straight in. With a seat here already, only the player's own click may take it from another tab.
+      if (field('nickname').value) {
+        this.join(code)
+        window.addEventListener('pointerdown', activate, { once: true })
+      } else this.error(TEXT.setup.nameThenEnter)
     }
+  }
+  go(screen: Screen) {
+    show(screen)
+    this.browse(screen === 'rooms')
+    if (!guestOnly && screen === 'home') history.replaceState(null, '', '/')
+    if (screen === 'friends') field(field('nickname').value ? 'code' : 'nickname').focus()
+  }
+  // Keeps the letters a code can have, and draws them in the slots.
+  typed(text: string) {
+    const code = text
+      .toUpperCase()
+      .replace(/[^A-Z2-9]/g, '')
+      .slice(0, CODE_LENGTH)
+    field('code').value = code
+    el('slots').className = ''
+    for (const [i, slot] of el('slots').querySelectorAll('i').entries()) {
+      slot.textContent = code[i] ?? ''
+      slot.className = i === code.length ? 'next' : ''
+    }
+  }
+  browse(on: boolean) {
+    clearInterval(this.asking)
+    this.browser?.close()
+    this.browser = undefined
+    if (!on) return
+    let drawn = ''
+    const ask = () => {
+      if (this.browser?.readyState === WebSocket.OPEN) return this.browser.send(JSON.stringify({ action: 'list' }))
+      if (this.browser?.readyState === WebSocket.CONNECTING) return
+      const ws = new WebSocket(roomSocket)
+      this.browser = ws
+      ws.onopen = ask
+      ws.onmessage = (e) => {
+        // Drawn again only when something changed, so a click never lands on a button that was just replaced.
+        if (ws !== this.browser || e.data === drawn) return
+        drawn = e.data
+        this.list(JSON.parse(e.data).rooms)
+      }
+    }
+    ask()
+    this.asking = window.setInterval(ask, LIST_MS)
+  }
+  list(rooms: OpenRoom[]) {
+    const full = (room: OpenRoom) => room.players.length >= room.seats
+    rooms.sort((a, b) => Number(full(a)) - Number(full(b)))
+    const list = el('room-list')
+    if (!rooms.length) {
+      list.innerHTML = '<div class="empty">' + logo('Gnome', 1) + logo('Gnome', 2) + logo('Gnome', 3) + '</div>'
+      list.firstElementChild!.append(span(TEXT.setup.noRooms, '', 'b'))
+      return
+    }
+    list.replaceChildren(
+      ...rooms.map((room) => {
+        const row = document.createElement('div')
+        row.className = 'room' + (full(room) ? ' full' : '')
+        row.innerHTML = img('map-' + room.map + '.png', 'thumb') + '<div class="who"></div><div class="faces"></div>'
+        row.querySelector('.who')!.append(span(room.host, '', 'b'), span(maps[room.map]))
+        let gnomes = 0
+        row.querySelector('.faces')!.innerHTML = Array.from({ length: room.seats }, (_, i) => {
+          const role = room.players[i]
+          if (role && role !== 'Fiend') gnomes++
+          return `<span class="face ${role?.toLowerCase() ?? 'free'}">${role ? face(role, Math.min(gnomes, GNOME_COLORS.length)) : ''}</span>`
+        }).join('')
+        const b = document.createElement('button')
+        b.innerHTML = full(room) ? TEXT.setup.full : line('door') + TEXT.setup.join
+        b.ariaLabel = full(room) ? TEXT.setup.full : TEXT.setup.joinRoom(room.host)
+        b.disabled = full(room)
+        b.onclick = () => this.join(room.code)
+        row.append(b)
+        return row
+      }),
+    )
   }
   get host() {
     return !!this.info && this.info.host === this.info.you
@@ -262,43 +363,52 @@ export class Multiplayer {
     this.send('settings', { settings })
     this.lobby(this.info!)
   }
-  start(create: boolean) {
+  create(open: boolean) {
+    const { map, gnomes, difficulty } = this.config
+    this.enter({ action: 'create', open, settings: { map, seats: Math.max(4, gnomes + 1), fill: true, difficulty } })
+  }
+  join(code: string) {
+    this.enter({ action: 'join', code })
+  }
+  enter(request: { action: 'create' | 'join' } & Record<string, unknown>) {
     const profile = this.profile()
-    const code = field('code').value.trim().toUpperCase()
     if (this.socket) return
     if (!profile.name) {
       field('nickname').focus()
-      return this.error('Enter a display name first.')
-    }
-    if (!create && !/^[A-Z2-9]{6}$/.test(code)) {
-      field('code').focus()
-      return this.error('Enter a six-character room code.')
+      const coded = request.action === 'join' && !el('friends').hidden
+      return this.error(coded ? TEXT.setup.nameThenEnter : TEXT.setup.nameFirst)
     }
     activate()
     localStorage.setItem('thornhold-name', profile.name)
-    this.open(
-      create
-        ? {
-            action: 'create',
-            profile,
-            settings: {
-              map: this.config.map,
-              seats: Math.max(4, this.config.gnomes + 1),
-              fill: true,
-              difficulty: this.config.difficulty,
-            },
-          }
-        : { action: 'join', code, profile },
-    )
+    this.open({ ...request, profile })
+    if (request.action === 'join' && !el('friends').hidden) el('slots').className = 'wait'
   }
+  // While a request is on its way, nothing else in the menu can be pressed.
   busy(b: boolean) {
-    for (const id of ['join', 'create', 'rejoin', 'solo-tab']) button(id).disabled = b
+    el('setup').inert = b
+  }
+  // The server said no before there was a seat. A taken name keeps the code. Anything else clears it for another try.
+  refused(message: string) {
+    el('slots').className = ''
+    if (message === TEXT.server.nameTaken) {
+      field('nickname').select()
+      return this.error(el('friends').hidden ? message : TEXT.setup.newNameThenEnter)
+    }
+    this.error(message)
+    const code = field('code').value
+    if (el('friends').hidden || code.length !== CODE_LENGTH) return
+    el('slots').className = 'wrong'
+    field('code').focus()
+    window.setTimeout(() => {
+      if (field('code').value === code && !this.socket) this.typed('')
+    }, WRONG_MS)
   }
   error(message: string) {
     if (this.playing) {
       this.line({ channel: 'Lobby', name: 'Server', text: message })
       this.chat(true)
-    } else el(this.info ? 'launch-status' : 'entry-error').textContent = message
+    } else if (this.info) el('launch-status').textContent = message
+    else for (const status of document.querySelectorAll('#setup .status')) status.textContent = message
   }
   resume() {
     clearTimeout(this.retry)
@@ -307,15 +417,16 @@ export class Multiplayer {
   }
   open(request: object) {
     this.busy(true)
-    el('entry-error').textContent = 'Connecting…'
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/room')
+    this.error(TEXT.setup.connecting)
+    const ws = new WebSocket(roomSocket)
     this.socket = ws
     this.lastSeen = Date.now()
     ws.onopen = () => ws.send(JSON.stringify(request))
     ws.onmessage = (e) => {
       if (ws !== this.socket) return
       this.lastSeen = Date.now()
-      this.receive(JSON.parse(e.data))
+      if (this.held) this.held.push(e.data)
+      else this.receive(JSON.parse(e.data))
     }
     ws.onclose = () => this.disconnected(ws)
   }
@@ -324,7 +435,7 @@ export class Multiplayer {
     this.socket = undefined
     if (!this.ticket) {
       this.busy(false)
-      this.error('Could not connect. Check the server address and try again.')
+      this.refused(TEXT.setup.noConnection)
       return
     }
     el('connection').hidden = false
@@ -375,6 +486,16 @@ export class Multiplayer {
         localStorage.setItem('seat-' + msg.code, msg.token)
         localStorage.setItem(lastKey, msg.code)
         history.replaceState(null, '', url(msg.code))
+        this.browse(false)
+        if (el('slots').className !== 'wait') return
+        el('slots').className = 'right'
+        this.error('')
+        this.held = []
+        window.setTimeout(() => {
+          const held = this.held ?? []
+          this.held = undefined
+          for (const data of held) this.receive(JSON.parse(data))
+        }, RIGHT_MS)
         return
       case 'room':
         this.info = msg.room
@@ -401,6 +522,7 @@ export class Multiplayer {
           this.socket!.close()
           this.socket = undefined
           this.busy(false)
+          return this.refused(msg.message)
         }
         return this.error(msg.message)
       case 'left':
@@ -437,6 +559,8 @@ export class Multiplayer {
   lobby(room: RoomInfo) {
     const { players, settings: opts } = room
     el('room-code').textContent = room.code
+    el('kind').innerHTML = line(room.open ? 'globe' : 'lock') + (room.open ? TEXT.lobby.openRoom : TEXT.lobby.private)
+    el('kind').title = room.open ? TEXT.lobby.openTip : TEXT.lobby.privateTip
     const pending = room.invite === ''
     button('copy-link').disabled = pending
     field('invite').value = pending ? '' : url(room.code, room.invite)
@@ -457,9 +581,11 @@ export class Multiplayer {
     for (const [i, picture] of [...el('table-map').children].entries()) (picture as HTMLElement).hidden = i !== opts.map
     el('table-name').textContent = maps[opts.map]
     // Hats in the order the server gives out Gnome seats.
-    let gnomes = 0
+    let gnomes = 0,
+      mine = 1
     const seats = players.map((p) => {
       if (p.role !== 'Fiend') gnomes++
+      if (p.id === room.you) mine = Math.min(gnomes, GNOME_COLORS.length)
       return this.seat(
         p.role,
         Math.min(gnomes, GNOME_COLORS.length),
@@ -477,6 +603,12 @@ export class Multiplayer {
       seat.style.top = 50 + 50 * Math.sin(angle) + '%'
     })
     el('players').replaceChildren(...seats)
+    // An Either seat shows dice, so nothing moves in it.
+    idle(
+      this.me.role === 'Either' ? null : document.querySelector('.seat.you .logo'),
+      this.me.role === 'Fiend' ? 'fiendHead' : 'gnomeHead',
+      mine,
+    )
     const bots = opts.fill ? opts.seats - players.length : 0
     const waiting = players.find((p) => p.id !== room.host && !p.ready)
     const reason = players.some((p) => !p.online)

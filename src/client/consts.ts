@@ -295,5 +295,38 @@ export const FORK = {
 }
 // Most players in a room, the Fiend included.
 export const MAX_SEATS = 8
+// Characters in a room code.
+export const CODE_LENGTH = 6
+// Milliseconds: how often the list of open rooms is asked for, how long a wrong code stays red before it clears,
+// and how long a right one stays green before the lobby opens.
+export const LIST_MS = 2000
+export const WRONG_MS = 900
+export const RIGHT_MS = 350
 // How long a copy button says so.
 export const COPIED_MS = 1600
+// How the menu shows a character, in the pictures of tools/menu-art.ts and moving in idle.ts: the rim light's colour,
+// the model's yaw, how far the picture reaches from its middle as a share of the model's largest side, how far below
+// the top the middle sits as a share of the height, and how far sideways as a share of the largest side.
+export const POSES = {
+  gnome: { rim: '#7fe8ff', yaw: 0.45, fit: 0.56, top: 0.5, across: 0 },
+  fiend: { rim: '#ff7a40', yaw: -0.45, fit: 0.56, top: 0.5, across: 0 },
+  gnomeHead: { rim: '#7fe8ff', yaw: 0.12, fit: 0.28, top: 0.25, across: 0 },
+  fiendHead: { rim: '#ff7a40', yaw: -0.45, fit: 0.27, top: 0.19, across: 0.15 },
+}
+// Lights and camera of those pictures. The still pictures show the Idle clip at stillAt seconds.
+export const PORTRAIT = {
+  sun: '#fff0cb',
+  sunPower: 3.4,
+  sunAt: [-5, 9, 7],
+  rimPower: 3,
+  rimAt: [6, 5, -6],
+  sky: '#e1faff',
+  ground: '#af9f85',
+  skyPower: 2,
+  cameraUp: 3,
+  cameraBack: 14,
+  near: 0.01,
+  far: 100,
+  stillAt: 0.3,
+  maxStep: 0.1,
+}

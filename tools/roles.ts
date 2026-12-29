@@ -49,6 +49,7 @@ try {
         }),
       ),
     )
+  await page.click('#to-solo')
   await page.click('#difficulty [data-value=Veteran]')
   await shot(page, 'newmenu')
   await page.locator('#play').click()

@@ -31,7 +31,7 @@ One Fiend hunts a handful of fragile Gnomes. Gnomes build walls, towers and an e
 
 ### 2.1 Phases
 
-1. **Lobby.** A player creates a room and shares its code or link. Players state a role preference. If several want the Fiend, one is picked at random.
+1. **Lobby.** A player creates a private room and shares its code or link, or an open room that anyone on the server can find in the list. Players state a role preference. If several want the Fiend, one is picked at random.
 2. **Head start (40 s).** Gnomes move faster, spread out and build. The Fiend has not appeared yet.
 3. **Hunt.** The Fiend appears at the Pit. There is no time limit.
 4. **End screen.** Winner, survival time per Gnome, damage, gold earned, "rematch" and "leave".

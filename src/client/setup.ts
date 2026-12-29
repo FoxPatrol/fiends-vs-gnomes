@@ -1,7 +1,8 @@
 import { landscape } from './art.ts'
 import { el } from './dom.ts'
 import { line } from './glyphs.ts'
-import { img, logo } from './icons.ts'
+import { img } from './icons.ts'
+import { idle } from './idle.ts'
 import { mapOptions, pick, skillIcon, spellOption } from './pick.ts'
 import { GNOME_COLORS } from './consts.ts'
 import { config } from './state.ts'
@@ -11,6 +12,25 @@ import { difficulties } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
 
 const FIEND_ABILITIES: SpellKey[] = ['Recall', 'Prowl', 'Silent Claws', 'Scan']
+
+export type Screen = 'home' | 'friends' | 'solo' | 'rooms'
+// Shows one screen of the menu. Friends opens over the home page's buttons, so the title and picture stay put.
+export function show(screen: Screen) {
+  el('home').hidden = screen === 'solo' || screen === 'rooms'
+  el('ways').hidden = screen !== 'home'
+  for (const id of ['friends', 'solo', 'rooms']) el(id).hidden = screen !== id
+  el('back-home').hidden = el('screen-title').hidden = !el('home').hidden
+  el('screen-title').textContent = screen === 'solo' ? TEXT.setup.solo : TEXT.setup.multiplayer
+  // One name field serves both ways into a room.
+  if (screen === 'friends') el('friends-head').after(el('name-row'))
+  if (screen === 'rooms') el('rooms-foot').prepend(el('name-row'))
+  for (const status of document.querySelectorAll('#setup .status')) status.textContent = ''
+  animate()
+}
+function animate() {
+  const role = el('solo').hidden ? null : document.querySelector<HTMLElement>('.role[aria-pressed="true"] .figure')
+  idle(role, config.hunt ? 'fiend' : 'gnome')
+}
 
 export function menu(start: () => void, help: () => void) {
   landscape(el('vista') as HTMLCanvasElement)
@@ -86,19 +106,17 @@ export function menu(start: () => void, help: () => void) {
   el('gnomes').replaceChildren(...hats)
   el('play').onclick = start
   el('play').innerHTML = line('swords') + TEXT.setup.play
-  el('net-gnome').innerHTML = img('menu-gnome.png', 'figure')
-  el('net-fiend').innerHTML = img('menu-fiend.png', 'figure')
-  el('face').innerHTML = logo('Gnome', 1)
-  el('create').innerHTML = line('plus') + TEXT.setup.newRoom
-  el('join').innerHTML = line('door') + TEXT.setup.join
-  el('or').textContent = TEXT.setup.or
-  el('code-label').textContent = TEXT.setup.roomCode
-  el('code').setAttribute('aria-label', TEXT.setup.roomCode)
-  el('nickname').setAttribute('aria-label', TEXT.setup.name)
-  ;(el('nickname') as HTMLInputElement).placeholder = TEXT.setup.namePlaceholder
+  el('home-art').innerHTML = img('menu-fiend.png', 'home-fiend') + img('menu-gnome.png', 'home-gnome')
+  for (const [id, icon, text] of [
+    ['to-solo', 'solo', TEXT.setup.solo],
+    ['to-friends', 'friends', TEXT.setup.friends],
+    ['to-rooms', 'globe', TEXT.setup.multiplayer],
+  ])
+    el(id).innerHTML = line(icon) + text
 
   function refresh() {
     for (const b of roles) b.setAttribute('aria-pressed', String((b.dataset.role === 'fiend') === config.hunt))
+    animate()
     markSupport(config.support)
     markMobility(config.mobility)
     markMap(String(config.map))

@@ -9,6 +9,7 @@ covers:
   - src/client/format.ts
   - src/client/setup.ts
   - src/client/pick.ts
+  - src/client/idle.ts
   - src/client/connection.ts
   - src/client/dialogs.ts
   - src/client/topbar.ts
@@ -55,19 +56,27 @@ The client UI is plain HTML and CSS laid over the 3D board. `index.html` holds t
 
 1. `index.html` loads `src/client/main.ts` as a module. That module imports `style.css` and the other client modules.
 2. At module start, `state.ts` restores the last solo setup from `sessionStorage` key `setup` into `config`. `main.ts` then calls `listenInput()`, creates the `Multiplayer` instance `ui.multi`, and calls `menu()`.
-3. The `Multiplayer` constructor reads `?room=` from the URL and the guest flag. It decides whether the setup screen opens in solo or network mode. It also resumes an active room from the `thornhold-active` session entry, or offers a "Back to CODE" button from `localStorage`.
+3. The `Multiplayer` constructor reads `?room=` from the URL and the guest flag. It opens the home page, or Friends for a guest or a link with a code, or the open rooms for `?multiplayer`. It also resumes an active room from the `thornhold-active` session entry, or offers a "Back to CODE" button from `localStorage`.
 4. Solo: "Play" calls `connect()`, which opens a WebSocket to `/play` and sends `start` with `config`. The first message with `world` makes `receiveGame` hide `#menu`, show `#game` and create the `Board`.
-5. Room: "New room" or "Join" calls `Multiplayer.start()`, which opens `/room` and sends `create`, `join` or `resume`. The server answers with a `ticket`, then `room` messages that drive the lobby. When the match starts, game messages arrive through `Multiplayer.receive` and go to the same `receiveGame` as solo.
+5. Room: Host, "New room", a full code or "Join" calls `Multiplayer.enter()`, which opens `/room` and sends `create` or `join`. `resume()` sends `resume`. The server answers with a `ticket`, then `room` messages that drive the lobby. When the match starts, game messages arrive through `Multiplayer.receive` and go to the same `receiveGame` as solo.
 6. When a winner exists, `result()` opens the results dialog. Solo offers Again. A room offers Lobby to the host, or Leave.
 
 ### Menu controls
 
-The solo menu is one screen: a card per role with its spells, and the map, the number of Gnomes, the bot difficulty and Play between them. `setup.ts::menu` fills the empty elements of `index.html` and writes every choice to `config`.
+The menu has four screens, and `setup.ts::show` switches them: home, Friends, Solo and the open rooms.
+
+- **Home** (`#home`) holds the title, the picture and three buttons. **Friends** (`#friends`) replaces only the buttons, so nothing else moves. Its sizes follow `--u`, one hundredth of a 16:9 page that fits the window.
+- **Solo** (`#solo`) has a card per role with its spells, and the map, the number of Gnomes, the bot difficulty and Play between them. `setup.ts::menu` fills it and writes every choice to `config`.
+- **Open rooms** (`#rooms`) and what Friends does with a code are in [lobby.md](lobby.md#ways-into-a-room).
+- There is one name field, `#name-row`. `show` moves it to the screen that needs it.
 
 - `pick.ts::pick` makes every "one of these" control in the menu and the lobby: a row of `data-value` buttons and a marker that slides to the pressed one. A click only calls back. The caller marks the choice with the function `pick` returned.
 - **Trap:** a hidden group measures 0, so the marker is placed by a `ResizeObserver` when its screen appears, without the slide.
 - `pick.ts::spellOption` holds a spell's tip. It is placed over the whole row, not over its button, so it never leaves the card. **Trap:** a `filter` or `position` on such a button makes it the tip's container and squeezes the tip to its width.
 - The number of Gnomes is a row of hats: a click on hat N sets N. Choosing a map also sets the number that suits it.
+- The players each map suits (`mapPlayers` in `balance.ts`) show under its picture, in the menu and the lobby. They are a hint, not a limit.
+- `idle.ts::idle` plays the Idle clip over one still picture: the chosen role in the menu, or your own seat in the lobby. It has one canvas and moves it, so only one character ever moves. The still picture stays while the model loads, without WebGL (or once its context is lost, until a reload) and when the player asked for less motion. The loop ends when the canvas is out of sight, as in a match, and the next `idle()` call starts it again.
+- **Trap:** `lobby()` replaces every seat on each `room` message, so it must call `idle` again after that.
 - The pictures of maps and characters are generated, see [art.md](art.md) and [maps.md](maps.md).
 
 ### Solo and room connections
@@ -96,7 +105,7 @@ The solo menu is one screen: a card per role with its spells, and the map, the n
 
 - One document-level click listener finds the nearest `button` and reads its `data-act`. The value has the form `action` or `action:key`. It goes to `act()`, which splits it with `split(':')`.
 - Every key and button press goes through `actions.ts::select`, which plays the shared selection cue. Send a new key through it too.
-- `act()` is the only dispatcher for buttons. It handles the room-only and solo-only early returns, then runs one branch per action, then calls `hud()`. Buttons built with `onclick` instead (for example `#play`, `#create`, `#join`) bypass it.
+- `act()` is the only dispatcher for buttons. It handles the room-only and solo-only early returns, then runs one branch per action, then calls `hud()`. Buttons built with `onclick` instead (for example `#play`, `#host`, `#new-room`) bypass it.
 - `btn(id, label, hint, key, cls)` builds the markup of a top bar or dialog button. The tray and dock build their own in `tray.ts`.
 - Keys are handled in `window.onkeydown`. The keys are listed under [Controls](../README.md#controls). It ignores all keys before the first snapshot, while the menu or a dialog is open, and with Alt, Ctrl or Meta. Held arrow keys live in `board.keys`. Every letter and digit goes through `views.ts::keyAct`, which returns the act of the button drawn on that key, so a key and a click cannot disagree. It reads `event.code`, so the keys keep their place on any keyboard layout. Only Space, Escape, P, Enter and S (stop, while the tray is closed) are fixed. Right-clicks are blocked globally.
 
@@ -183,7 +192,7 @@ The minimap canvas `#mini` sits in `#mapbox`, bottom-left. `drawMinimap` in `min
 
 ### Styling
 
-- `style.css` is imported by `main.ts`. It covers the menu, HUD, dialogs, chat and shared components. `rooms.css` is imported by `rooms.ts`. It covers the network form and the lobby. Both are global, because Vite bundles them into one page. So a class name must not mean two things: the lobby's `.seat` is absolutely positioned, and the top bar's faces use `.top-seat` to stay clear of it.
+- `style.css` is imported by `main.ts`. It covers the menu, HUD, dialogs, chat and shared components. `rooms.css` is imported by `rooms.ts`. It covers the lobby. Both are global, because Vite bundles them into one page. So a class name must not mean two things: the lobby's `.seat` is absolutely positioned, and the top bar's faces use `.top-seat` to stay clear of it.
 - Colours and sizes are CSS custom properties on `:root` in `style.css`. Some colours are literal values, including the inline `style` attribute in the objective text.
 - `#hud` covers the screen with `pointer-events: none`. Each HUD region opts back in with `pointer-events: auto`, so clicks reach the canvas through the empty space.
 - The `hidden` attribute is the way screens and panels show or hide. A global `[hidden] { display: none !important }` rule makes that work. Do not set `style.display` on these elements.

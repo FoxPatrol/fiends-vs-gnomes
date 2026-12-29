@@ -66,6 +66,10 @@ const LINES: Record<string, string> = {
   friends:
     '<circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-4 2.6-7 7-7s7 3 7 7M16 5a3.4 3.4 0 010 6.6M18 14c2.6.8 4 3 4 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  left: '<path d="M15 4l-8 8 8 8"/>',
+  pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
   range: '<circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/>',
   door: '<path d="M5 21V3h11v18M3 21h18M12 12v.1"/>',

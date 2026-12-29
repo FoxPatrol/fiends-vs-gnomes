@@ -1,5 +1,11 @@
 import type { Kind, Role } from './model.ts'
 export const maps = ['Cinder Hollow', 'Blackbriar Basin', 'Drowned Reach']
+// Fewest and most players each map suits, as in maps.md. A hint for the menu: any number may play any map.
+export const mapPlayers = [
+  [2, 4],
+  [5, 8],
+  [6, 8],
+]
 export const start = 40,
   hz = 20
 // Seconds before anything can be built where a building was destroyed.

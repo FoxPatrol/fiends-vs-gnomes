@@ -67,7 +67,7 @@ export async function player(browser: Browser, errors: string[], name: string, l
   p.setDefaultTimeout(15000)
   collectErrors(p, errors)
   await p.goto(link)
-  if (link === origin) await p.click('#multi-tab')
+  if (link === origin) await p.click('#to-friends')
   await p.fill('#nickname', name)
   return p
 }

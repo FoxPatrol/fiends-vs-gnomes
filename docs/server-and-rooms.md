@@ -78,7 +78,7 @@ Other actions are ignored. Closing the socket removes the game from `solos`, so 
 
 ### Room sockets (`/room`)
 
-Before a seat is attached, only `create`, `join` and `resume` work.
+Before a seat is attached, only `list`, `create`, `join` and `resume` work. `list` answers with `Rooms.list`: the newest open lobbies, at most `MAX_LISTED`, with code, host name, map, seats and role choices. A room is open only if `create` carried `open: true`, and it leaves the list while it plays or while nobody is connected. A private room must never be in it, and guests always get an empty list.
 
 | Phase | Accepted actions |
 |---|---|

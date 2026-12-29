@@ -27,12 +27,22 @@ covers:
 
 ## How it works
 
+### Ways into a room
+
+- **Friends, Host** creates a private room. **Multiplayer, New room** creates an open one (`create(open)`). The lobby shows which in `#kind`, and it can't change later.
+- **Friends, code.** `#code` is a clear input over six drawn slots (`#slots`), and `typed()` keeps only letters a code can have. The sixth letter joins, so there is no Join button. The slots' class is the state: `wait`, `right` (messages are held back for `RIGHT_MS` so the green shows) or `wrong`, which shakes and clears after `WRONG_MS`.
+- **A missing or taken name keeps the code.** The message asks for the name, and Enter in the name field joins.
+- **Invite link.** With a saved name it joins at once. With a seat token for that room it only offers "Back to CODE", because resuming takes the seat from another tab.
+- **Open rooms.** `browse()` opens its own socket and sends `list` every `LIST_MS` while the screen shows. Rows are drawn again only when the answer changed. Full rooms come last.
+- **Trap:** `busy()` makes `#setup` inert, which takes the focus away. Set the focus again only after `busy(false)`.
+
 ### Lobby, tickets and reconnect
 
 - `Multiplayer.info` holds the last `RoomInfo`. `lobby(room)` renders it with `textContent` only. It seats everyone around the table (`Multiplayer.seat`) and marks the host settings and your own choices. It also decides the launch button text and the reason it is disabled.
-- Only the host can change `#battlefield`, `#capacity` and `#skill`, where Off means no bots. `Multiplayer.set` sends all `settings` with one changed. `#choices`, `#assist` and `#dash` send `profile` the same way through `Multiplayer.choose`. Before a room exists, the profile comes from the solo menu's `config`, so you choose your role in the lobby.
+- Only the host can change `#battlefield`, `#capacity` and `#skill`, where Off means no bots. `Multiplayer.set` sends all `settings` with one changed. `#choices`, `#assist` and `#dash` send `profile` the same way through `Multiplayer.choose`. Before a room exists, the profile comes from the last solo choices in `config`.
 - All these controls are made with `pick` ([client-ui.md](client-ui.md#menu-controls)). A click changes `Multiplayer.info` at once, so a second click before the server answers doesn't undo the first. The next `room` message then replaces it.
 - Hat colours follow the order in which the server gives out Gnome seats, so they match the game unless an Either player is drawn as the Fiend.
+- Your own seat plays its Idle animation, and nobody else's does ([client-ui.md](client-ui.md#menu-controls)). An Either seat shows dice and stays still.
 - The table and its seats are sized in `vh`, so eight seats never reach the map at any window size. Seat counts run from 2 to `MAX_SEATS`.
 - On a `ticket` message, the client stores `{code, token}` in `sessionStorage` key `thornhold-active` (per tab). It also stores `seat-<code>` = token in `localStorage` (shared by all tabs in the browser), and `thornhold-last` = the code. The URL is rewritten to `/?room=CODE`.
 - If the socket closes while holding a ticket, `disconnected()` schedules `resume()`. The delay starts at 500 ms and doubles to a 5 s cap. A `ticket` message resets it. The `online` event resumes at once.
@@ -43,7 +53,7 @@ covers:
 
 ### Guest page mode
 
-The guest port serves the same `index.html` with `data-guest` added to `<html>` (`src/server/main.ts::guest`). `guestOnly` in `rooms.ts` reads that attribute. In guest mode the mode tabs are hidden, `#invited` is shown, and Create is hidden. Enter in the name field joins instead of creating. `rooms.css` has `[data-guest]` rules for the join button and the invite note. The server also refuses `create` from guest peers (`src/server/rooms.ts`, the `peer.guest` check), and it closes solo `/play` connections on the guest port. The CSS and the client check are presentation only. The server check is the real guard.
+The guest port serves the same `index.html` with `data-guest` added to `<html>` (`src/server/main.ts::guest`). `guestOnly` in `rooms.ts` reads that attribute. In guest mode the page opens at the code, and CSS hides Host and the way back to the home page. The server also refuses `create` from guest peers, gives them no open rooms (`src/server/rooms.ts`, the `peer.guest` check), and it closes solo `/play` connections on the guest port. The CSS and the client check are presentation only. The server check is the real guard.
 
 ### Escaping and innerHTML
 

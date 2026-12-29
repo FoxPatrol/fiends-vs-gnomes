@@ -116,6 +116,7 @@ try {
     config: { map: Number(args.map), gnomes: Number(args.gnomes) },
   })
   await page.goto(`http://127.0.0.1:${(server.httpServer!.address() as AddressInfo).port}/`)
+  await page.locator('#to-solo').click()
   if (args.role === 'Fiend') await page.locator('[data-role=fiend]').click()
   await page.locator('#play').click()
   await page.locator('#mini').waitFor()

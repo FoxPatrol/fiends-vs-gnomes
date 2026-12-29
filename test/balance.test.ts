@@ -15,6 +15,8 @@ import {
   gnomeSpeed,
   immunity,
   isSpell,
+  mapPlayers,
+  maps,
   market,
   mintCache,
   moles,
@@ -430,4 +432,10 @@ test('balance.md market start prices match market', () => {
   const sell = quantity(captured(text, /sells for ([\d,]+) g/))
   agreeAt('balance.md market start, buy price', buy, market.price)
   agreeAt('balance.md market start, sell price', sell, market.price - market.spread)
+})
+
+test('The player counts under the maps match maps.md', () => {
+  const doc = readFileSync(new URL('../maps.md', import.meta.url), 'utf8')
+  for (const [i, name] of maps.entries())
+    assert.match(doc, new RegExp(`^\\| ${name} \\|.*\\| ${mapPlayers[i][0]} to ${mapPlayers[i][1]} \\|`, 'm'))
 })

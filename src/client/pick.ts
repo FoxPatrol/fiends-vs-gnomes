@@ -1,6 +1,6 @@
 import { line } from './glyphs.ts'
 import { img } from './icons.ts'
-import { maps, spells, type SpellKey } from '../shared/balance.ts'
+import { mapPlayers, maps, spells, type SpellKey } from '../shared/balance.ts'
 import { difficulties, type Difficulty } from '../shared/rooms.ts'
 import { TEXT } from '../shared/text.ts'
 
@@ -51,8 +51,10 @@ export function pick(id: string, options: Option[], choose: (value: string) => v
 
 export const mapOptions: Option[] = maps.map((name, i) => ({
   value: String(i),
-  label: name,
-  html: img('map-' + i + '.png', 'thumb'),
+  label: TEXT.setup.mapFor(name, mapPlayers[i][0], mapPlayers[i][1]),
+  html:
+    img('map-' + i + '.png', 'thumb') +
+    `<span class="for">${line('friends')}${TEXT.setup.mapPlayers(mapPlayers[i][0], mapPlayers[i][1])}</span>`,
 }))
 // One to three claw marks.
 export const skillIcon = (difficulty: Difficulty) => line('claw' + (difficulties.indexOf(difficulty) + 1))
